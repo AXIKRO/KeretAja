@@ -12,6 +12,7 @@ export interface LocationInputProps {
   onChange: (val: LocationInputValue | null) => void;
   savedPlaces: SavedPlace[];
   onOpenPinPicker: () => void;
+  compact?: boolean;
 }
 
 const GMAPS_URL_PATTERN =
@@ -50,6 +51,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
   onChange,
   savedPlaces,
   onOpenPinPicker,
+  compact = false,
 }) => {
   const baseTestId = testId || id;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -239,19 +241,38 @@ export const LocationInput: React.FC<LocationInputProps> = ({
   };
 
   return (
-    <div className="input-group location-field" ref={containerRef}>
-      <div className="input-label">
-        <label htmlFor={`${id}-input`}>{label}</label>
-        {value && (
-          <span
-            className="badge badge-neutral"
-            data-testid={`${baseTestId}-source-badge`}
-          >
-            {value.source === 'google_maps_link' && <Link2 size={11} aria-hidden="true" />}
-            {sourceTagLabel(value.source)}
-          </span>
-        )}
-      </div>
+    <div className={`input-group location-field${compact ? ' is-compact' : ''}`} ref={containerRef}>
+      {!compact && (
+        <div className="input-label">
+          <label htmlFor={`${id}-input`}>{label}</label>
+          {value && (
+            <span
+              className="badge badge-neutral"
+              data-testid={`${baseTestId}-source-badge`}
+            >
+              {value.source === 'google_maps_link' && <Link2 size={11} aria-hidden="true" />}
+              {sourceTagLabel(value.source)}
+            </span>
+          )}
+        </div>
+      )}
+
+      {compact && (
+        <label htmlFor={`${id}-input`} className="sr-only">
+          {label}
+        </label>
+      )}
+
+      {compact && value && (value.source === 'google_maps_link' || value.source === 'gps' || value.source === 'pin') && (
+        <span
+          className="badge badge-info"
+          data-testid={`${baseTestId}-source-badge`}
+          style={{ alignSelf: 'flex-start', marginTop: 2, fontSize: 10, padding: '2px 7px' }}
+        >
+          {value.source === 'google_maps_link' && <Link2 size={10} aria-hidden="true" />}
+          {sourceTagLabel(value.source)}
+        </span>
+      )}
 
       <div className="location-input-wrap">
         <input
@@ -278,9 +299,23 @@ export const LocationInput: React.FC<LocationInputProps> = ({
               aria-label={`Hapus ${label}`}
               title="Hapus lokasi"
             >
-              <X size={15} aria-hidden="true" />
+              <X size={14} aria-hidden="true" />
             </button>
           )}
+          <button
+            type="button"
+            id={`${id}-pin-toolbar-btn`}
+            data-testid={`${baseTestId}-pin-btn`}
+            className="btn btn-ghost btn-icon"
+            onClick={() => {
+              setOpen(false);
+              onOpenPinPicker();
+            }}
+            aria-label={`Tandai ${label} di peta`}
+            title="Tandai di Peta"
+          >
+            <MapPin size={14} aria-hidden="true" />
+          </button>
           <button
             type="button"
             id={`${id}-gps-btn`}
@@ -294,52 +329,39 @@ export const LocationInput: React.FC<LocationInputProps> = ({
             {locatingGps ? (
               <span className="spinner" aria-hidden="true" />
             ) : (
-              <Crosshair size={15} aria-hidden="true" />
+              <Crosshair size={14} aria-hidden="true" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Quick Toolbar: Saved Places + Tandai di Peta */}
-      <div className="chip-row" style={{ marginTop: 2 }}>
-        <button
-          type="button"
-          id={`${id}-pin-toolbar-btn`}
-          data-testid={`${baseTestId}-pin-btn`}
-          className="chip"
-          onClick={() => {
-            setOpen(false);
-            onOpenPinPicker();
-          }}
-        >
-          <MapPin size={13} aria-hidden="true" />
-          Tandai di Peta
-        </button>
-
-        {savedPlaces.slice(0, 4).map((place) => {
-          const isActive =
-            value?.source === 'saved' &&
-            value.label === place.label &&
-            Math.abs(value.lat - place.lat) < 0.0001;
-          return (
-            <button
-              key={place.id}
-              type="button"
-              id={`${id}-saved-${place.id}`}
-              data-testid={`${baseTestId}-saved-${place.id}`}
-              className={`chip${isActive ? ' active' : ''}`}
-              onClick={() => handleSelectSavedPlace(place)}
-            >
-              {place.label}
-            </button>
-          );
-        })}
-      </div>
+      {!compact && savedPlaces.length > 0 && (
+        <div className="scroll-chip-row" style={{ marginTop: 2 }}>
+          {savedPlaces.slice(0, 4).map((place) => {
+            const isActive =
+              value?.source === 'saved' &&
+              value.label === place.label &&
+              Math.abs(value.lat - place.lat) < 0.0001;
+            return (
+              <button
+                key={place.id}
+                type="button"
+                id={`${id}-saved-${place.id}`}
+                data-testid={`${baseTestId}-saved-${place.id}`}
+                className={`chip${isActive ? ' active' : ''}`}
+                onClick={() => handleSelectSavedPlace(place)}
+              >
+                {place.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {resolvingLink && (
         <div
           className="timeline-sub"
-          style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBottom: 4 }}
           data-testid={`${baseTestId}-resolving`}
         >
           <span className="spinner" aria-hidden="true" />
@@ -351,7 +373,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
         <div
           role="alert"
           className="warning-banner delay"
-          style={{ padding: '8px 11px', fontSize: 12.5 }}
+          style={{ padding: '7px 10px', fontSize: 12, marginBottom: 4 }}
           data-testid={`${baseTestId}-error`}
         >
           {errorMsg}
@@ -365,6 +387,31 @@ export const LocationInput: React.FC<LocationInputProps> = ({
           aria-label={`Pilihan lokasi untuk ${label}`}
           data-testid={`${baseTestId}-dropdown`}
         >
+          {savedPlaces.length > 0 && query.trim().length < 2 && (
+            <>
+              <div className="section-title" style={{ margin: '4px 10px 4px', fontSize: 10 }}>
+                Tempat Tersimpan
+              </div>
+              {savedPlaces.slice(0, 4).map((place) => (
+                <button
+                  key={`dd-${place.id}`}
+                  type="button"
+                  id={`${id}-${compact ? 'saved' : 'dd-saved'}-${place.id}`}
+                  data-testid={`${baseTestId}-${compact ? 'saved' : 'dd-saved'}-${place.id}`}
+                  className="location-option"
+                  onClick={() => handleSelectSavedPlace(place)}
+                >
+                  <div>
+                    <div className="location-option-title">{place.label}</div>
+                    <div className="location-option-sub">{place.address}</div>
+                  </div>
+                  <span className="badge badge-neutral">Tersimpan</span>
+                </button>
+              ))}
+              <div className="divider" style={{ margin: '6px 0' }} />
+            </>
+          )}
+
           <button
             type="button"
             id={`${id}-dropdown-pin-btn`}

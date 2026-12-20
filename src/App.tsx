@@ -47,12 +47,12 @@ function formatWibClock(): string {
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(min-width: 900px)').matches;
+    return window.matchMedia('(min-width: 960px)').matches;
   });
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mql = window.matchMedia('(min-width: 900px)');
+    const mql = window.matchMedia('(min-width: 960px)');
     const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
     setIsDesktop(mql.matches);
     mql.addEventListener('change', onChange);
@@ -345,8 +345,7 @@ export const App: React.FC = () => {
 
         <div className="topbar-meta">
           <span
-            className="badge badge-neutral tabular-nums"
-            style={{ fontFamily: 'var(--font-mono)' }}
+            className="clock-pill"
             aria-label={`Waktu saat ini ${wibTime} WIB`}
           >
             {wibTime} WIB
@@ -370,7 +369,9 @@ export const App: React.FC = () => {
       )}
 
       <main
-        className={`main-content ${activeTab === 'map' ? 'is-map-view' : ''}`}
+        className={`main-content ${activeTab === 'map' ? 'is-map-view' : ''} ${
+          activeTab === 'plan' && isDesktop ? 'is-split-view' : ''
+        }`}
       >
         {activeTab === 'plan' && isDesktop && (
           <div className="split-layout">

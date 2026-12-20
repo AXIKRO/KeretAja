@@ -28,6 +28,27 @@ export interface StationDeparturesResponse {
 export interface ActiveTrainsResponse {
   wibTime: string;
   trains: ActiveTrainPosition[];
+  trackingMode?: string;
+  crowdsourcedCount?: number;
+}
+
+export interface TrainCheckinPayload {
+  trainNo: string;
+  clientId?: string;
+  lat: number;
+  lng: number;
+}
+
+export interface TrainCheckinResponse {
+  ok: boolean;
+  trainNo: string;
+  checkin: {
+    lat: number;
+    lng: number;
+    count: number;
+    updatedAt: string;
+    ageMin: number;
+  };
 }
 
 export interface RailGeometryFeature {
@@ -219,4 +240,13 @@ export function postReportVote(
       body: JSON.stringify(payload),
     },
   );
+}
+
+export function postTrainCheckin(
+  payload: TrainCheckinPayload,
+): Promise<TrainCheckinResponse> {
+  return requestJson<TrainCheckinResponse>('/api/v1/trains/checkin', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

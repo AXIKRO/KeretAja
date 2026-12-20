@@ -45,6 +45,7 @@ import {
 } from '../lib/calendarExport';
 import { addRoutineTrip } from '../lib/storage';
 import { LocationInput } from './LocationInput';
+import { Time24Input } from './Time24Input';
 
 export interface PlannerTabProps {
   stations: Station[];
@@ -75,7 +76,7 @@ interface PresetScenario {
 const PRESET_SCENARIOS: PresetScenario[] = [
   {
     id: 'preset-pondok-pinang-rk',
-    label: 'Pondok Pinang → Rangkasbitung 10:00',
+    label: 'Pondok Pinang → Rangkasbitung',
     origin: {
       label: 'Pondok Pinang',
       lat: -6.2715,
@@ -94,7 +95,7 @@ const PRESET_SCENARIOS: PresetScenario[] = [
   },
   {
     id: 'preset-bogor-senopati',
-    label: 'Bogor → Senopati Jakarta',
+    label: 'Bogor → Senopati',
     origin: {
       label: 'Stasiun Bogor',
       lat: -6.5955,
@@ -113,7 +114,7 @@ const PRESET_SCENARIOS: PresetScenario[] = [
   },
   {
     id: 'preset-kebayoran-cilegon',
-    label: 'Kebayoran → Cilegon (KA Lokal)',
+    label: 'Kebayoran → Cilegon',
     origin: {
       label: 'Stasiun Kebayoran',
       lat: -6.2373,
@@ -130,6 +131,26 @@ const PRESET_SCENARIOS: PresetScenario[] = [
     },
     mode: 'ARRIVE_BY',
     targetTime: '11:30',
+  },
+  {
+    id: 'preset-rk-krenceng',
+    label: 'Rangkasbitung → Krenceng',
+    origin: {
+      label: 'Stasiun Rangkasbitung',
+      lat: -6.3526,
+      lng: 106.2515,
+      stationId: 'RK',
+      source: 'station',
+    },
+    destination: {
+      label: 'Stasiun Krenceng',
+      lat: -6.0022,
+      lng: 106.0315,
+      stationId: 'KRC',
+      source: 'station',
+    },
+    mode: 'ARRIVE_BY',
+    targetTime: '12:30',
   },
 ];
 
@@ -227,6 +248,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   });
 
   const planCounterRef = useRef<number>(0);
+  const heroCardRef = useRef<HTMLElement | null>(null);
+  const shouldScrollToHeroRef = useRef<boolean>(false);
 
   const runPlan = useCallback(
     async (opts?: {
@@ -240,6 +263,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       ovOrigStationId?: string;
       ovDestStationId?: string;
       preferredSafety?: SafetyMode;
+      scrollToResult?: boolean;
     }) => {
       const o = opts?.orig !== undefined ? opts.orig : origin;
       const d = opts?.dest !== undefined ? opts.dest : destination;
@@ -265,6 +289,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           : overrideDestStationId;
 
       const reqId = ++planCounterRef.current;
+      shouldScrollToHeroRef.current = Boolean(opts?.scrollToResult);
       setLoading(true);
       setErrorMsg(null);
       setFeedbackBanner(null);
@@ -293,6 +318,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         notifiedFlagsRef.current = { tenMin: false, leaveNow: false };
       } catch (err) {
         if (reqId !== planCounterRef.current) return;
+        shouldScrollToHeroRef.current = false;
         setErrorMsg(
           err instanceof Error ? err.message : 'Gagal menghitung rencana perjalanan.',
         );
@@ -315,6 +341,15 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       onPlanChange,
     ],
   );
+
+  // Smooth auto-scroll to hero result card on mobile/compact screens when user initiates plan
+  useEffect(() => {
+    if (!activePlan || !shouldScrollToHeroRef.current) return;
+    shouldScrollToHeroRef.current = false;
+    window.setTimeout(() => {
+      heroCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, [activePlan]);
 
   // Sync preferences when changed externally
   useEffect(() => {
@@ -449,6 +484,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       time: preset.targetTime,
       ovOrigStationId: undefined,
       ovDestStationId: undefined,
+      scrollToResult: true,
     });
   };
 
@@ -543,17 +579,17 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
   return (
     <section aria-labelledby="planner-heading" className="planner-form-stack">
-      <header className="view-header" style={{ marginBottom: 4 }}>
+      <header className="view-header">
         <h1 id="planner-heading" className="view-title">
-          Rencanakan Perjalanan
+          Mau ke mana hari ini?
         </h1>
         <p className="view-subtitle">
-          Hitung mundur jam berangkat agar tiba tanpa terburu-buru
+          Hitung mundur jam berangkat KRL &amp; KA Lokal tanpa terburu-buru
         </p>
       </header>
 
-      {/* Quick Example Presets */}
-      <div className="preset-row" aria-label="Contoh rute populer">
+      {/* Single-row Scrollable Quick Presets */}
+      <div className="scroll-chip-row" aria-label="Contoh rute populer">
         {PRESET_SCENARIOS.map((preset) => (
           <button
             key={preset.id}
@@ -573,94 +609,97 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         className="card card-padded planner-form-stack"
         onSubmit={(e) => {
           e.preventDefault();
-          void runPlan();
+          void runPlan({ scrollToResult: true });
         }}
       >
-        <div className="planner-endpoints">
-          <LocationInput
-            id="origin-location"
-            testId="origin-location"
-            label="Dari Mana"
-            placeholder="Cari stasiun, alamat, atau tempel tautan Google Maps"
-            value={origin}
-            onChange={(val) => {
-              setOrigin(val);
-              setOverrideOriginStationId(undefined);
-            }}
-            savedPlaces={savedPlaces}
-            onOpenPinPicker={() => onOpenPinPicker('origin')}
-          />
+        <div className="route-connector-card">
+          <div className="route-connector-row">
+            <div className="route-rail-col" aria-hidden="true">
+              <span className="route-node-origin" />
+            </div>
+            <LocationInput
+              id="origin-location"
+              testId="origin-location"
+              label="Dari Mana"
+              placeholder="Asal: stasiun, area, atau tautan Maps"
+              value={origin}
+              onChange={(val) => {
+                setOrigin(val);
+                setOverrideOriginStationId(undefined);
+              }}
+              savedPlaces={savedPlaces}
+              onOpenPinPicker={() => onOpenPinPicker('origin')}
+              compact={true}
+            />
+          </div>
 
-          <div className="planner-swap-row">
+          <div className="route-connector-divider" aria-hidden="true" />
+
+          <button
+            type="button"
+            id="swap-locations-btn"
+            data-testid="swap-locations-btn"
+            className="route-swap-float"
+            onClick={handleSwapEndpoints}
+            aria-label="Tukar lokasi asal dan tujuan"
+            title="Tukar arah"
+          >
+            <ArrowUpDown size={14} aria-hidden="true" />
+          </button>
+
+          <div className="route-connector-row">
+            <div className="route-rail-col" aria-hidden="true">
+              <span className="route-node-dest" />
+            </div>
+            <LocationInput
+              id="dest-location"
+              testId="dest-location"
+              label="Mau Ke Mana"
+              placeholder="Tujuan: stasiun, kantor, atau tautan Maps"
+              value={destination}
+              onChange={(val) => {
+                setDestination(val);
+                setOverrideDestStationId(undefined);
+              }}
+              savedPlaces={savedPlaces}
+              onOpenPinPicker={() => onOpenPinPicker('destination')}
+              compact={true}
+            />
+          </div>
+        </div>
+
+        {/* Mode & 24-Hour WIB Target Time */}
+        <div className="planner-time-grid">
+          <div className="segmented" role="group" aria-label="Pilih mode waktu">
             <button
               type="button"
-              id="swap-locations-btn"
-              data-testid="swap-locations-btn"
-              className="btn btn-secondary btn-sm"
-              onClick={handleSwapEndpoints}
-              aria-label="Tukar lokasi asal dan tujuan"
+              id="mode-arrive-by-btn"
+              data-testid="mode-arrive-by-btn"
+              className={`segmented-btn${mode === 'ARRIVE_BY' ? ' active' : ''}`}
+              onClick={() => setMode('ARRIVE_BY')}
             >
-              <ArrowUpDown size={14} aria-hidden="true" />
-              Tukar Arah
+              Tiba Pukul
+            </button>
+            <button
+              type="button"
+              id="mode-depart-now-btn"
+              data-testid="mode-depart-now-btn"
+              className={`segmented-btn${mode === 'DEPART_NOW' ? ' active' : ''}`}
+              onClick={() => setMode('DEPART_NOW')}
+            >
+              Berangkat
             </button>
           </div>
 
-          <LocationInput
-            id="dest-location"
-            testId="dest-location"
-            label="Mau Ke Mana"
-            placeholder="Cari stasiun tujuan, kantor, atau tempel tautan Google Maps"
-            value={destination}
-            onChange={(val) => {
-              setDestination(val);
-              setOverrideDestStationId(undefined);
-            }}
-            savedPlaces={savedPlaces}
-            onOpenPinPicker={() => onOpenPinPicker('destination')}
-          />
-        </div>
-
-        {/* Mode & Target Time */}
-        <div className="planner-time-grid">
-          <div className="input-group">
-            <span className="input-label">Mode Waktu</span>
-            <div className="segmented" role="group" aria-label="Pilih mode waktu">
-              <button
-                type="button"
-                id="mode-arrive-by-btn"
-                data-testid="mode-arrive-by-btn"
-                className={`segmented-btn${mode === 'ARRIVE_BY' ? ' active' : ''}`}
-                onClick={() => setMode('ARRIVE_BY')}
-              >
-                Tiba Pukul
-              </button>
-              <button
-                type="button"
-                id="mode-depart-now-btn"
-                data-testid="mode-depart-now-btn"
-                className={`segmented-btn${mode === 'DEPART_NOW' ? ' active' : ''}`}
-                onClick={() => setMode('DEPART_NOW')}
-              >
-                Berangkat Sekarang
-              </button>
-            </div>
-          </div>
-
           {mode === 'ARRIVE_BY' && (
-            <div className="input-group">
-              <label htmlFor="target-time-input" className="input-label">
-                Jam Tiba (WIB)
-              </label>
-              <input
-                id="target-time-input"
-                data-testid="target-time-input"
-                type="time"
-                className="input-field tabular-nums"
-                value={targetTime}
-                onChange={(e) => setTargetTime(e.target.value)}
-                required
-              />
-            </div>
+            <Time24Input
+              id="target-time-input"
+              testId="target-time-input"
+              value={targetTime}
+              onChange={setTargetTime}
+              ariaLabel="Target jam tiba dalam format 24 jam WIB"
+              required
+            />
           )}
         </div>
 
@@ -854,25 +893,40 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             </div>
           )}
 
-          {/* Hero Departure Card */}
-          <article className="hero-departure-card" data-testid="hero-departure-card">
+          {/* Dark Wayfinding Hero Departure Card */}
+          <article
+            ref={heroCardRef}
+            className="hero-departure-card"
+            data-testid="hero-departure-card"
+          >
+            <div
+              className="hero-accent-strip"
+              style={{
+                backgroundColor:
+                  activeVariant.legs[0]?.colorHex || 'var(--accent-ok-bright)',
+              }}
+              aria-hidden="true"
+            />
             <div className="hero-departure-top">
               <div>
                 <div className="hero-kicker">
-                  Keluar dari {activePlan.query.origin.label}
+                  Berangkat dari {activePlan.query.origin.label}
                 </div>
-                <div className="hero-time" data-testid="hero-leave-time">
-                  {activeVariant.leaveOriginAt}
+                <div className="hero-time-row">
+                  <div className="hero-time" data-testid="hero-leave-time">
+                    {activeVariant.leaveOriginAt}
+                  </div>
+                  <span className="hero-time-unit">WIB</span>
                 </div>
               </div>
 
               <span
-                className={`badge ${
+                className={`hero-badge ${
                   activeVariant.safetyMode === 'N-1'
-                    ? 'badge-safe'
+                    ? 'safe'
                     : activeVariant.safetyMode === 'N-2'
-                      ? 'badge-neutral'
-                      : 'badge-warn'
+                      ? 'neutral'
+                      : 'warn'
                 }`}
                 data-testid="hero-safety-badge"
               >
@@ -1130,7 +1184,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                           {leg.lineName}
                         </span>
                         <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
-                          KA {leg.trainNo}
+                          {leg.trainNo.startsWith('KA-') ? leg.trainNo : `KA ${leg.trainNo}`}
                         </span>
                       </div>
                       <div className="timeline-sub">

@@ -1,36 +1,45 @@
 :root {
-  /* Daylight Commuter Canvas & Surfaces */
-  --bg-canvas: hsl(40, 20%, 98%);
-  --bg-surface: #ffffff;
-  --bg-subtle: hsl(40, 14%, 95%);
-  --bg-elevated: #ffffff;
-  --bg-hover: hsl(40, 16%, 93%);
+  /* Crisp Daylight Commuter Canvas & Surfaces */
+  --bg-canvas: #F4F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #ECEEF2;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #E5E8EE;
 
   /* Hairline Borders */
-  --border: hsl(220, 15%, 89%);
-  --border-strong: hsl(220, 13%, 80%);
+  --border: #E2E6EC;
+  --border-strong: #CDD3DC;
 
   /* Ink Hierarchy */
-  --ink-primary: hsl(222, 30%, 12%);
-  --ink-secondary: hsl(218, 14%, 44%);
-  --ink-muted: hsl(218, 11%, 58%);
-  --ink-inverse: #ffffff;
+  --ink-primary: #141923;
+  --ink-secondary: #525B6B;
+  --ink-muted: #757F90;
+  --ink-inverse: #FFFFFF;
+
+  /* Dark Wayfinding Hero Surface */
+  --hero-bg: #141923;
+  --hero-bg-soft: #1E2534;
+  --hero-border: rgba(255, 255, 255, 0.10);
+  --hero-muted: #A3AEC2;
 
   /* Functional Brand & Status Accents */
-  --accent-dark: hsl(222, 32%, 14%);
-  --accent-dark-hover: hsl(222, 30%, 22%);
-  --accent-ok: hsl(149, 66%, 36%);
-  --accent-ok-bg: hsl(149, 55%, 94%);
-  --accent-ok-border: hsl(149, 45%, 78%);
-  --accent-warn: hsl(32, 92%, 44%);
-  --accent-warn-bg: hsl(38, 92%, 94%);
-  --accent-warn-border: hsl(36, 75%, 78%);
-  --accent-danger: hsl(351, 78%, 46%);
-  --accent-danger-bg: hsl(351, 80%, 95%);
-  --accent-danger-border: hsl(351, 65%, 82%);
-  --accent-info: hsl(208, 82%, 42%);
-  --accent-info-bg: hsl(208, 75%, 95%);
-  --accent-info-border: hsl(208, 60%, 80%);
+  --accent-dark: #141923;
+  --accent-dark-hover: #22293A;
+  --accent-gps: #2563EB;
+  --accent-gps-soft: rgba(37, 99, 235, 0.18);
+  --accent-ok: #15803D;
+  --accent-ok-bright: #22C55E;
+  --accent-ok-bg: #ECFDF3;
+  --accent-ok-border: #B7E4C7;
+  --accent-warn: #B45309;
+  --accent-warn-bg: #FEF6E7;
+  --accent-warn-border: #F3D19B;
+  --accent-danger: #BE123C;
+  --accent-danger-bg: #FFF1F3;
+  --accent-danger-border: #F6C1CA;
+  --accent-info: #0E7490;
+  --accent-info-bg: #ECFEFF;
+  --accent-info-border: #A5F3FC;
 
   /* Official KAI Commuter & KA Lokal Line Colors */
   --line-bogor: #D11A34;
@@ -38,7 +47,7 @@
   --line-rangkasbitung: #1F9957;
   --line-tangerang: #BE6F1D;
   --line-priok: #D32287;
-  --line-merak: #19818B;
+  --line-merak: #0F766E;
   --line-walahar: #D1501A;
   --line-jatiluhur: #E06B22;
 
@@ -47,21 +56,22 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Radii */
-  --radius-xs: 6px;
+  --radius-xs: 8px;
   --radius-sm: 10px;
   --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-lg: 20px;
   --radius-pill: 9999px;
 
-  /* Shadows — warm subtle elevation */
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
-  --shadow-md: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px rgba(17, 24, 39, 0.06);
-  --shadow-lg: 0 4px 12px rgba(17, 24, 39, 0.06), 0 16px 36px rgba(17, 24, 39, 0.10);
+  /* Shadows — crisp layered elevation */
+  --shadow-xs: 0 1px 2px rgba(20, 25, 35, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 25, 35, 0.05), 0 4px 12px rgba(20, 25, 35, 0.04);
+  --shadow-md: 0 2px 6px rgba(20, 25, 35, 0.05), 0 12px 28px rgba(20, 25, 35, 0.08);
+  --shadow-lg: 0 8px 20px rgba(20, 25, 35, 0.08), 0 20px 44px rgba(20, 25, 35, 0.14);
 
   /* Layout Dimensions */
-  --topbar-height: 60px;
+  --topbar-height: 56px;
   --bottom-nav-height: 64px;
-  --split-panel-width: 448px;
+  --split-panel-width: 424px;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

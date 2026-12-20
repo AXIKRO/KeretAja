@@ -31,6 +31,9 @@ import {
   getFavoriteStationIds,
   toggleFavoriteStationId,
 } from '../lib/storage';
+import { Time24Input } from './Time24Input';
+
+const QUICK_LOKAL_STATION_IDS = ['KRC', 'CLG', 'SRG', 'MER', 'RK', 'PWK'];
 
 export interface ScheduleTabProps {
   stations: Station[];
@@ -253,15 +256,17 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
   const matchingStations = useMemo(() => {
     const q = stationSearch.trim().toLowerCase();
-    if (!q) return stations.slice(0, 10);
+    if (!q) return stations.slice(0, 12);
     return stations
       .filter(
         (s) =>
           s.name.toLowerCase().includes(q) ||
           s.id.toLowerCase().includes(q) ||
+          (s.officialCode && s.officialCode.toLowerCase().includes(q)) ||
+          (s.aliases && s.aliases.some((a) => a.toLowerCase().includes(q))) ||
           s.city.toLowerCase().includes(q),
       )
-      .slice(0, 12);
+      .slice(0, 14);
   }, [stations, stationSearch]);
 
   const directionGroups = useMemo(() => {
@@ -293,7 +298,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           </div>
 
           <span
-            className={`badge ${isOffline || servedFromCache ? 'badge-warn' : 'badge-safe'}`}
+            className={`badge ${isOffline || servedFromCache ? 'badge-warn' : 'badge-info'}`}
             data-testid="schedule-cache-badge"
           >
             {isOffline ? (
@@ -305,8 +310,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <>
                 <Database size={12} aria-hidden="true" />
                 {hasCacheCopy
-                  ? 'Data Jadwal GAPEKA · Tersimpan Offline'
-                  : 'Data Jadwal GAPEKA'}
+                  ? 'Jadwal Resmi GAPEKA 2026 · Offline'
+                  : 'Jadwal Resmi GAPEKA 2026'}
               </>
             )}
           </span>
@@ -342,7 +347,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               data-testid="schedule-station-search"
               type="text"
               className="input-field"
-              placeholder="Cari nama stasiun (mis. Tanah Abang, Manggarai, Bogor)..."
+              placeholder="Cari stasiun (mis. Krenceng, Cilegon, Merak, Kebayoran)..."
               value={stationSearch}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => {
@@ -353,7 +358,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 setSearchFocused(true);
               }}
             />
-            <div className="location-inline-actions">
+            <div className="location-inline-actions" style={{ right: 12 }}>
               <Search size={15} color="var(--ink-muted)" aria-hidden="true" />
             </div>
           </div>
@@ -365,38 +370,46 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               aria-label="Daftar stasiun"
               data-testid="schedule-station-dropdown"
             >
-              {matchingStations.map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  id={`schedule-station-opt-${st.id}`}
-                  data-testid={`schedule-station-opt-${st.id}`}
-                  className="location-option"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleSelectStation(st.id);
-                  }}
-                >
-                  <div>
-                    <div className="location-option-title">
-                      {st.name} ({st.id})
+              {matchingStations.map((st) => {
+                const codeLabel =
+                  st.officialCode && st.officialCode !== st.id
+                    ? `${st.officialCode} · ${st.id}`
+                    : st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    id={`schedule-station-opt-${st.id}`}
+                    data-testid={`schedule-station-opt-${st.id}`}
+                    className="location-option"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectStation(st.id);
+                    }}
+                  >
+                    <div>
+                      <div className="location-option-title">
+                        {st.name} ({codeLabel})
+                      </div>
+                      <div className="location-option-sub">
+                        {st.city} ·{' '}
+                        {st.lines
+                          .map((lid) => lineMap.get(lid)?.shortName || lid)
+                          .join(', ')}
+                      </div>
                     </div>
-                    <div className="location-option-sub">
-                      {st.city} ·{' '}
-                      {st.lines
-                        .map((lid) => lineMap.get(lid)?.shortName || lid)
-                        .join(', ')}
-                    </div>
-                  </div>
-                  <span className="badge badge-neutral">{st.serviceType}</span>
-                </button>
-              ))}
+                    <span className="badge badge-neutral">
+                      {st.serviceType === 'LOKAL' ? 'KA Lokal' : st.serviceType}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Favorite & Nearby Station Chips */}
-        <div className="chip-row" aria-label="Stasiun favorit dan terdekat">
+        {/* Single-Row Favorite, KA Lokal Quick-Jump & Nearby Station Chips */}
+        <div className="scroll-chip-row" aria-label="Stasiun favorit dan KA Lokal">
           {favoriteIds.map((favId) => {
             const st = stationMap.get(favId);
             if (!st) return null;
@@ -415,8 +428,26 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             );
           })}
 
+          {QUICK_LOKAL_STATION_IDS.filter((id) => !favoriteIds.includes(id)).map((id) => {
+            const st = stationMap.get(id);
+            if (!st) return null;
+            const code = st.officialCode || st.id;
+            return (
+              <button
+                key={`lokal-${st.id}`}
+                type="button"
+                id={`schedule-lokal-chip-${st.id}`}
+                data-testid={`schedule-lokal-chip-${st.id}`}
+                className={`chip${selectedStationId === st.id ? ' active' : ''}`}
+                onClick={() => handleSelectStation(st.id)}
+              >
+                {st.name} ({code})
+              </button>
+            );
+          })}
+
           {nearbyStations
-            .filter((s) => !favoriteIds.includes(s.id))
+            .filter((s) => !favoriteIds.includes(s.id) && !QUICK_LOKAL_STATION_IDS.includes(s.id))
             .map((st) => (
               <button
                 key={`near-${st.id}`}
@@ -446,14 +477,20 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   Stasiun {selectedStation.name}
                 </h2>
                 <span className="badge badge-neutral tabular-nums">
-                  {selectedStation.id}
+                  {selectedStation.officialCode &&
+                  selectedStation.officialCode !== selectedStation.id
+                    ? `${selectedStation.officialCode} · ${selectedStation.id}`
+                    : selectedStation.id}
                 </span>
+                {selectedStation.serviceType === 'LOKAL' && (
+                  <span className="badge badge-info">KA Lokal</span>
+                )}
                 {selectedStation.isTransferHub && (
-                  <span className="badge badge-safe">Stasiun Transit</span>
+                  <span className="badge badge-safe">Transit</span>
                 )}
               </div>
               <div className="timeline-sub" style={{ marginTop: 4 }}>
-                {selectedStation.city} · Lintas:{' '}
+                {selectedStation.city} ·{' '}
                 {selectedStation.lines
                   .map((lid) => lineMap.get(lid)?.shortName || lid)
                   .join(' · ')}
@@ -474,7 +511,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   fill={isFavorite ? 'currentColor' : 'none'}
                   aria-hidden="true"
                 />
-                {isFavorite ? 'Tersimpan' : 'Favoritkan'}
+                {isFavorite ? 'Tersimpan' : 'Favorit'}
               </button>
 
               {onPlanFromStation && (
@@ -486,29 +523,28 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   onClick={() => onPlanFromStation(selectedStation)}
                 >
                   <Navigation size={14} aria-hidden="true" />
-                  Rencanakan Dari Sini
+                  Rencanakan
                 </button>
               )}
             </div>
           </div>
 
-          <div className="divider" style={{ margin: '4px 0' }} />
+          <div className="divider" style={{ margin: '2px 0' }} />
 
-          {/* Time & Refresh Controls */}
+          {/* 24h WIB Time & Refresh Controls */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className="input-row">
               <label htmlFor="schedule-time-input" className="input-label" style={{ whiteSpace: 'nowrap' }}>
                 <Clock size={14} aria-hidden="true" />
-                Mulai Pukul
+                Mulai
               </label>
-              <input
+              <Time24Input
                 id="schedule-time-input"
-                data-testid="schedule-time-input"
-                type="time"
-                className="input-field tabular-nums"
-                style={{ width: 120, padding: '6px 10px' }}
+                testId="schedule-time-input"
                 value={queryTime}
-                onChange={(e) => setQueryTime(e.target.value)}
+                onChange={setQueryTime}
+                ariaLabel="Jam mulai papan keberangkatan 24 jam WIB"
+                compact
               />
               <button
                 type="button"
@@ -534,9 +570,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             </button>
           </div>
 
-          {/* Direction Filter Chips */}
+          {/* Single-Row Scrollable Direction Filter Chips */}
           {directionGroups.length > 0 && (
-            <div className="chip-row" role="group" aria-label="Filter arah perjalanan">
+            <div className="scroll-chip-row" role="group" aria-label="Filter arah perjalanan">
               <button
                 type="button"
                 id="schedule-dir-all"
@@ -662,7 +698,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                     className="tabular-nums"
                     style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-secondary)' }}
                   >
-                    KA {dep.trainNo}
+                    {dep.trainNo.startsWith('KA-') ? dep.trainNo : `KA ${dep.trainNo}`}
                   </span>
                   {dep.delayMinutes > 0 && (
                     <span className="badge badge-danger tabular-nums">
@@ -720,7 +756,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                     {selectedTrip.lineName}
                   </span>
                   <span className="badge badge-neutral tabular-nums">
-                    KA {selectedTrip.trainNo}
+                    {selectedTrip.trainNo.startsWith('KA-')
+                      ? selectedTrip.trainNo
+                      : `KA ${selectedTrip.trainNo}`}
                   </span>
                 </div>
                 <h3
