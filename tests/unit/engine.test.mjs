@@ -1,0 +1,296 @@
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import os from 'node:os';
+
+import {
+  getLines,
+  calculateRailFare,
+  getActiveTrains,
+  parseTimeToSec,
+} from '../../server/railEngine.js';
+import { planJourney } from '../../server/multimodalPlanner.js';
+import { parseGoogleMapsLink, isGoogleMapsUrl } from '../../server/googleMapsLinkParser.js';
+import {
+  listActiveReports,
+  createReport,
+  voteReport,
+  getActiveDelaysByLine,
+  resetReportsStoreForTest,
+} from '../../server/reportsStore.js';
+
+const TEST_REPORTS_PATH = path.join(os.tmpdir(), 'keretaja-unit-reports.json');
+
+describe('KeretAja Backend Engine & Security Suite', () => {
+  beforeEach(() => {
+    resetReportsStoreForTest(TEST_REPORTS_PATH);
+  });
+
+  it('Scenario #3: Pondok Pinang -> Stasiun Rangkasbitung (ARRIVE_BY 10:00, buf 10m) picks KBY and N-1', async () => {
+    const plan = await planJourney({
+      origin: {
+        label: 'Pondok Pinang',
+        lat: -6.2715,
+        lng: 106.7755,
+        source: 'landmark',
+      },
+      destination: {
+        label: 'Stasiun Rangkasbitung',
+        stationId: 'RK',
+        lat: -6.3554,
+        lng: 106.2512,
+        source: 'station',
+      },
+      mode: 'ARRIVE_BY',
+      targetTime: '10:00',
+      arrivalBufferMin: 10,
+      accessMode: 'motorcycle',
+      isWeekend: false,
+    });
+
+    assert.equal(plan.status, 'OK');
+    assert.ok(
+      plan.selectedOriginStation.id === 'KBY' || plan.selectedOriginStation.id === 'PDJ',
+      `Harus memilih KBY atau PDJ dari Pondok Pinang, mendapat ${plan.selectedOriginStation.id}`,
+    );
+    assert.ok(
+      plan.selectedOriginStation.id === 'KBY' || plan.alternativeOriginStations.some((s) => s.stationId === 'KBY'),
+      'Stasiun Kebayoran (KBY) harus selalu tersedia sebagai pilihan asal',
+    );
+    assert.equal(plan.selectedDestStation.id, 'RK');
+    assert.equal(plan.recommendedMode, 'N-1');
+
+    const vN1 = plan.variants['N-1'];
+    assert.ok(vN1, 'Varian N-1 harus tersedia');
+    assert.equal(vN1.recommended, true);
+
+    const leaveSec = parseTimeToSec(vN1.leaveOriginAt);
+    const depSec = parseTimeToSec(vN1.railDepartureAt);
+    const arrSec = parseTimeToSec(vN1.railArrivalAt);
+    const limitSec = parseTimeToSec('09:50');
+
+    assert.ok(leaveSec < depSec, `leaveOriginAt (${vN1.leaveOriginAt}) harus < railDepartureAt (${vN1.railDepartureAt})`);
+    assert.ok(depSec < arrSec, `railDepartureAt (${vN1.railDepartureAt}) harus < railArrivalAt (${vN1.railArrivalAt})`);
+    assert.ok(arrSec <= limitSec, `railArrivalAt (${vN1.railArrivalAt}) harus <= 09:50`);
+
+    if (plan.variants.N) {
+      assert.ok(
+        parseTimeToSec(plan.variants.N.railDepartureAt) > depSec,
+        'Kereta N harus lebih siang daripada N-1',
+      );
+    }
+    if (plan.variants['N-2']) {
+      assert.ok(
+        depSec > parseTimeToSec(plan.variants['N-2'].railDepartureAt),
+        'Kereta N-1 harus lebih siang daripada N-2',
+      );
+    }
+  });
+
+  it('Scenario #4: Bogor -> Caffe X / Kopi Kalyan Senopati picks Bogor origin, Jakarta dest + Walk/Transum/Ojol options', async () => {
+    const plan = await planJourney({
+      origin: {
+        label: 'Bogor / Kebun Raya',
+        lat: -6.5976,
+        lng: 106.7996,
+        source: 'landmark',
+      },
+      destination: {
+        label: 'Caffe X / Kopi Kalyan Senopati',
+        lat: -6.2368,
+        lng: 106.8112,
+        source: 'landmark',
+      },
+      mode: 'DEPART_NOW',
+      targetTime: '08:00',
+      accessMode: 'motorcycle',
+      isWeekend: false,
+    });
+
+    assert.equal(plan.status, 'OK');
+    assert.equal(plan.selectedOriginStation.id, 'BOO');
+    assert.ok(plan.selectedDestStation?.id, 'Harus memilih stasiun turun di Jakarta');
+    assert.ok(plan.alternativeDestStations.length >= 1, 'Harus ada alternatif stasiun tujuan');
+
+    const modes = plan.lastMileOptions.map((o) => o.id);
+    assert.ok(modes.includes('walk'), 'Harus menyertakan opsi Jalan Kaki');
+    assert.ok(modes.includes('ojol_motor'), 'Harus menyertakan opsi Ojol Motor');
+    assert.ok(modes.includes('transum'), 'Harus menyertakan opsi Transum');
+
+    for (const opt of plan.lastMileOptions) {
+      assert.ok(
+        opt.deepLinks?.googleMaps?.startsWith('https://www.google.com/maps/dir/'),
+        `Deep link Google Maps tidak valid untuk ${opt.id}`,
+      );
+    }
+  });
+
+  it('KA Lokal Merak (KBY -> CLG) includes RK transfer >= 20m, kaLokalTicketRequired, and longHeadway warning', async () => {
+    const plan = await planJourney({
+      origin: {
+        label: 'Stasiun Kebayoran',
+        stationId: 'KBY',
+        source: 'station',
+      },
+      destination: {
+        label: 'Stasiun Cilegon',
+        stationId: 'CLG',
+        source: 'station',
+      },
+      mode: 'DEPART_NOW',
+      targetTime: '06:00',
+      accessMode: 'walk',
+      isWeekend: false,
+    });
+
+    assert.equal(plan.status, 'OK');
+    assert.equal(plan.warnings.kaLokalTicketRequired, true);
+    assert.equal(plan.warnings.longHeadway, true);
+
+    const primary = plan.variants[plan.recommendedMode] || plan.variants['N-1'] || plan.variants.N;
+    assert.ok(primary, 'Harus ada varian perjalanan KBY -> CLG');
+    assert.ok(primary.legs.length >= 2, 'Harus ada minimal 2 leg (KRL + KA Lokal)');
+
+    const rkTransferIdx = primary.legs.findIndex((l) => l.fromStationId === 'RK');
+    assert.ok(rkTransferIdx > 0, 'Harus transit di Stasiun Rangkasbitung (RK)');
+    const krlArriveSec = parseTimeToSec(primary.legs[rkTransferIdx - 1].arrivalTime);
+    const lokalDepartSec = parseTimeToSec(primary.legs[rkTransferIdx].departureTime);
+    assert.ok(lokalDepartSec - krlArriveSec >= 20 * 60, 'Jeda pindah gate KRL -> KA Lokal di RK harus >= 20 menit');
+  });
+
+  it('KRL tariff formula (<=25km=3000, 35km=4000, 46km=6000) and KA Lokal flat fares', () => {
+    const lines = getLines();
+    const krlLine = lines.find((l) => l.operator === 'KRL');
+    const merakLine = lines.find((l) => l.operator === 'KA_LOKAL' && l.name.toLowerCase().includes('merak'));
+    const walaharLine = lines.find((l) => l.operator === 'KA_LOKAL' && l.name.toLowerCase().includes('walahar'));
+    const jatiluhurLine = lines.find((l) => l.operator === 'KA_LOKAL' && l.name.toLowerCase().includes('jatiluhur'));
+
+    assert.ok(krlLine && merakLine && walaharLine && jatiluhurLine, 'Semua lintas KRL & KA Lokal harus tersedia');
+
+    assert.equal(
+      calculateRailFare([{ lineId: krlLine.id, operator: 'KRL', distanceKm: 20 }]).krlFareIdr,
+      3000,
+    );
+    assert.equal(
+      calculateRailFare([{ lineId: krlLine.id, operator: 'KRL', distanceKm: 25 }]).krlFareIdr,
+      3000,
+    );
+    assert.equal(
+      calculateRailFare([{ lineId: krlLine.id, operator: 'KRL', distanceKm: 35 }]).krlFareIdr,
+      4000,
+    );
+    assert.equal(
+      calculateRailFare([{ lineId: krlLine.id, operator: 'KRL', distanceKm: 46 }]).krlFareIdr,
+      6000,
+    );
+
+    assert.equal(
+      calculateRailFare([{ lineId: merakLine.id, operator: 'KA_LOKAL', distanceKm: 60 }]).kaLokalFareIdr,
+      3000,
+    );
+    assert.equal(
+      calculateRailFare([{ lineId: walaharLine.id, operator: 'KA_LOKAL', distanceKm: 40 }]).kaLokalFareIdr,
+      4000,
+    );
+    assert.equal(
+      calculateRailFare([{ lineId: jatiluhurLine.id, operator: 'KA_LOKAL', distanceKm: 35 }]).kaLokalFareIdr,
+      3000,
+    );
+  });
+
+  it('Live train interpolation returns valid coordinates, bearing, status, and reflects verified delay', () => {
+    const normalTrains = getActiveTrains('08:00', null, {});
+    assert.ok(Array.isArray(normalTrains) && normalTrains.length > 0, 'Harus ada kereta aktif pukul 08:00 WIB');
+
+    const sample = normalTrains[0];
+    assert.ok(Number.isFinite(sample.lat) && sample.lat >= -7.5 && sample.lat <= -5.5);
+    assert.ok(Number.isFinite(sample.lng) && sample.lng >= 105.5 && sample.lng <= 108.0);
+    assert.ok(Number.isFinite(sample.bearing) && sample.bearing >= 0 && sample.bearing <= 360);
+    assert.ok(sample.status === 'BERHENTI' || sample.status === 'MELAJU');
+
+    const targetLineId = sample.lineId;
+    const delayedTrains = getActiveTrains('08:00', [targetLineId], {
+      [targetLineId]: { delayMinutes: 15, verified: true, reportCount: 2, note: 'Antrean masuk sinyal' },
+    });
+    assert.ok(delayedTrains.length > 0);
+    assert.ok(
+      delayedTrains.some((t) => t.delayMinutes === 15),
+      'Kereta pada lintas terdampak harus merefleksikan delayMinutes = 15',
+    );
+  });
+
+  it('Google Maps link parser extracts coords and blocks SSRF targets', async () => {
+    const validUrl = 'https://www.google.com/maps/place/Kopi+Kalyan/@-6.2368,106.8112,17z';
+    assert.equal(isGoogleMapsUrl(validUrl), true);
+
+    const parsed = await parseGoogleMapsLink(validUrl);
+    assert.equal(parsed.label, 'Kopi Kalyan');
+    assert.ok(Math.abs(parsed.lat - (-6.2368)) < 1e-6);
+    assert.ok(Math.abs(parsed.lng - 106.8112) < 1e-6);
+    assert.equal(parsed.source, 'google_maps_link');
+
+    const ssrfTargets = [
+      'http://127.0.0.1:8080/api/v1/health',
+      'http://169.254.169.254/latest/meta-data',
+      'https://evil.com/maps',
+    ];
+
+    for (const badUrl of ssrfTargets) {
+      await assert.rejects(
+        () => parseGoogleMapsLink(badUrl),
+        (err) => err?.statusCode === 400,
+        `SSRF URL ${badUrl} wajib ditolak dengan statusCode 400`,
+      );
+    }
+  });
+
+  it('Community reports store: unverified initial report, duplicate vote 409, confirm activates delay, 3 resolved closes', () => {
+    const lines = getLines();
+    const firstLine = lines.find((l) => l.operator === 'KRL') || lines[0];
+
+    const created = createReport({
+      clientId: 'user-a',
+      displayAuthor: 'Budi',
+      lineId: firstLine.id,
+      stationId: 'KBY',
+      category: 'DELAY',
+      estimatedDelayMin: 12,
+      note: 'Tertahan sinyal masuk Tanah Abang',
+    });
+
+    assert.equal(created.verified, false);
+    assert.equal(created.status, 'ACTIVE');
+
+    let delays = getActiveDelaysByLine();
+    assert.equal(delays[firstLine.id]?.verified, false);
+    assert.equal(delays[firstLine.id]?.delayMinutes, 0);
+
+    // Confirm by user-b -> verifies report & activates delay
+    const confirmed = voteReport({
+      clientId: 'user-b',
+      reportId: created.id,
+      voteType: 'CONFIRM',
+    });
+    assert.equal(confirmed.confirmCount, 1);
+    assert.equal(confirmed.verified, true);
+
+    delays = getActiveDelaysByLine();
+    assert.equal(delays[firstLine.id]?.verified, true);
+    assert.equal(delays[firstLine.id]?.delayMinutes, 12);
+
+    // Duplicate vote by same clientId -> 409
+    assert.throws(
+      () => voteReport({ clientId: 'user-b', reportId: created.id, voteType: 'CONFIRM' }),
+      (err) => err?.statusCode === 409,
+    );
+
+    // 3 RESOLVED votes close the report
+    voteReport({ clientId: 'user-c', reportId: created.id, voteType: 'RESOLVED' });
+    voteReport({ clientId: 'user-d', reportId: created.id, voteType: 'RESOLVED' });
+    const closed = voteReport({ clientId: 'user-e', reportId: created.id, voteType: 'RESOLVED' });
+
+    assert.equal(closed.resolvedCount, 3);
+    assert.equal(closed.status, 'RESOLVED');
+    assert.equal(listActiveReports({ lineId: firstLine.id }).length, 0);
+  });
+});
