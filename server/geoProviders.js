@@ -578,14 +578,91 @@ async function fetchOsrmBaseRoute(oLat, oLng, dLat, dLng, straightMeters) {
     return result;
   } catch {
     clearTimeout(timer);
-    const fallback = {
+    return {
       distanceMeters: Math.max(1, Math.round(straightMeters * 1.35)),
       durationSec: null,
       geometry: [[oLng, oLat], [dLng, dLat]],
       source: 'fallback',
     };
-    routeCache.set(key, fallback);
-    return fallback;
+  }
+}
+
+const tableCache = new LruCache(200, CACHE_TTL_MS);
+
+export async function fetchOsrmStationTable(point, stations = []) {
+  const oLat = Number(point?.lat);
+  const oLng = Number(point?.lng);
+  if (!Number.isFinite(oLat) || !Number.isFinite(oLng) || !Array.isArray(stations) || stations.length === 0) {
+    return null;
+  }
+
+  const validStations = stations.filter((s) => Number.isFinite(Number(s?.lat)) && Number.isFinite(Number(s?.lng)));
+  if (validStations.length === 0) return null;
+
+  const key = `${oLat.toFixed(3)},${oLng.toFixed(3)}|${validStations.map((s) => s.id).join(',')}`;
+  const cached = tableCache.get(key);
+  if (cached) return cached;
+
+  const coords = [`${oLng},${oLat}`, ...validStations.map((s) => `${s.lng},${s.lat}`)].join(';');
+  const destinationsParam = validStations.map((_, i) => i + 1).join(';');
+  const url = `https://router.project-osrm.org/table/v1/driving/${coords}?sources=0&destinations=${destinationsParam}&annotations=distance,duration`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), OSRM_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'KeretAja/1.0',
+        Accept: 'application/json',
+      },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const distances = data?.distances?.[0];
+    const durations = data?.durations?.[0];
+    if (!Array.isArray(distances) || distances.length !== validStations.length) return null;
+
+    const map = new Map();
+    validStations.forEach((st, idx) => {
+      const dist = distances[idx];
+      const dur = Array.isArray(durations) ? durations[idx] : null;
+      if (Number.isFinite(dist) && dist >= 0) {
+        map.set(st.id, {
+          distanceMeters: Math.max(1, Math.round(dist)),
+          durationSec: Number.isFinite(dur) ? dur : null,
+        });
+      }
+    });
+    if (map.size > 0) {
+      tableCache.set(key, map);
+      return map;
+    }
+    return null;
+  } catch {
+    clearTimeout(timer);
+    return null;
+  }
+}
+
+export async function resolveGoogleMapsLocation(rawUrl) {
+  try {
+    return await parseGoogleMapsLink(rawUrl);
+  } catch (err) {
+    if (err?.extractedLabel) {
+      const matches = await searchPlaces(err.extractedLabel);
+      const top = matches.find((m) => Number.isFinite(m?.lat) && Number.isFinite(m?.lng));
+      if (top) {
+        return {
+          label: top.label || err.extractedLabel,
+          lat: top.lat,
+          lng: top.lng,
+          source: 'google_maps_link',
+        };
+      }
+    }
+    throw err;
   }
 }
 

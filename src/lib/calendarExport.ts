@@ -121,7 +121,10 @@ export function formatCountdown(targetHHMM: string): {
   const { h, m } = parseHHMM(targetHHMM);
   const nowSec = now.hours * 3600 + now.minutes * 60 + now.seconds;
   const targetSec = h * 3600 + m * 60;
-  const diff = targetSec - nowSec;
+  let diff = targetSec - nowSec;
+  if (diff < -43200) {
+    diff += 86400;
+  }
 
   if (diff <= 0) {
     return {

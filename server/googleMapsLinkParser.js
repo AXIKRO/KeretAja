@@ -319,21 +319,25 @@ function extractCoordinatesFromUrl(urlObj) {
   return null;
 }
 
+function isInsideJabodetabekBantenJabar(lat, lng) {
+  return lat >= -7.3 && lat <= -5.7 && lng >= 105.5 && lng <= 108.1;
+}
+
 function extractCoordinatesFromHtml(html, fallbackLabel = 'Lokasi Google Maps') {
   if (!html) return null;
   const patterns = [
-    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
-    /@(-?\d+\.\d+),(-?\d+\.\d+)/,
-    /center=(-?\d+\.\d+)(?:%2C|,) (-?\d+\.\d+)/i,
-    /center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i,
-    /\[null,null,(-?\d+\.\d+),(-?\d+\.\d+)\]/,
+    { regex: /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, explicitPin: true },
+    { regex: /@(-?\d+\.\d+),(-?\d+\.\d+)/, explicitPin: false },
+    { regex: /center=(-?\d+\.\d+)(?:%2C|,) (-?\d+\.\d+)/i, explicitPin: false },
+    { regex: /center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i, explicitPin: false },
+    { regex: /\[null,null,(-?\d+\.\d+),(-?\d+\.\d+)\]/, explicitPin: false },
   ];
-  for (const regex of patterns) {
+  for (const { regex, explicitPin } of patterns) {
     const match = html.match(regex);
     if (match) {
       const lat = Number.parseFloat(match[1]);
       const lng = Number.parseFloat(match[2]);
-      if (isValidCoordPair(lat, lng)) {
+      if (isValidCoordPair(lat, lng) && (explicitPin || isInsideJabodetabekBantenJabar(lat, lng))) {
         return {
           label: fallbackLabel,
           lat,
@@ -349,17 +353,19 @@ function extractCoordinatesFromHtml(html, fallbackLabel = 'Lokasi Google Maps') 
 async function readLimitedText(response, maxBytes) {
   if (!response.body) return '';
   const reader = response.body.getReader();
-  const chunks = [];
+  const decoder = new TextDecoder('utf-8');
+  let out = '';
   let total = 0;
   try {
     while (total < maxBytes) {
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
-        chunks.push(value);
         total += value.byteLength;
+        out += decoder.decode(value, { stream: true });
       }
     }
+    out += decoder.decode();
   } finally {
     try {
       await reader.cancel();
@@ -367,11 +373,12 @@ async function readLimitedText(response, maxBytes) {
       // ignore cancel errors
     }
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return out;
 }
 
 export async function parseGoogleMapsLink(rawUrl) {
   let currentUrl = validateWhitelistedUrl(rawUrl);
+  let lastExtractedLabel = extractLabelFromUrl(currentUrl);
 
   // Short-circuit immediately if coordinates are already present in the validated URL
   const directMatch = extractCoordinatesFromUrl(currentUrl);
@@ -423,6 +430,10 @@ export async function parseGoogleMapsLink(rawUrl) {
       }
 
       currentUrl = validateWhitelistedUrl(nextRaw);
+      const nextLabel = extractLabelFromUrl(currentUrl);
+      if (nextLabel && nextLabel !== 'Lokasi Google Maps') {
+        lastExtractedLabel = nextLabel;
+      }
       const redirectedMatch = extractCoordinatesFromUrl(currentUrl);
       if (redirectedMatch) {
         return redirectedMatch;
@@ -432,7 +443,11 @@ export async function parseGoogleMapsLink(rawUrl) {
 
     if (response.ok) {
       const html = await readLimitedText(response, MAX_HTML_BYTES);
-      const htmlMatch = extractCoordinatesFromHtml(html, extractLabelFromUrl(currentUrl));
+      const label = extractLabelFromUrl(currentUrl) || lastExtractedLabel;
+      if (label && label !== 'Lokasi Google Maps') {
+        lastExtractedLabel = label;
+      }
+      const htmlMatch = extractCoordinatesFromHtml(html, lastExtractedLabel || 'Lokasi Google Maps');
       if (htmlMatch) {
         return htmlMatch;
       }
@@ -441,5 +456,9 @@ export async function parseGoogleMapsLink(rawUrl) {
     break;
   }
 
-  throw badRequestError('Koordinat lokasi tidak ditemukan pada tautan Google Maps tersebut.');
+  const err = badRequestError('Koordinat lokasi tidak ditemukan pada tautan Google Maps tersebut.');
+  if (lastExtractedLabel && lastExtractedLabel !== 'Lokasi Google Maps') {
+    err.extractedLabel = lastExtractedLabel;
+  }
+  throw err;
 }

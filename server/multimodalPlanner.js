@@ -11,6 +11,7 @@ import {
 } from './railEngine.js';
 import {
   computeRoute,
+  fetchOsrmStationTable,
   buildTransitGoogleMapsUrl,
   getTrafficMultiplier,
 } from './geoProviders.js';
@@ -204,11 +205,14 @@ function buildLastMileOptions(destStation, destination, walkLeg, motorLeg) {
 
     const isTransumRecommended = !isWalkRecommended && bestMatchScore >= 1;
 
+    const rawStopName = String(bestConnector.stopName || '').trim();
+    const stopLabel = /^halte\s+/i.test(rawStopName) ? rawStopName : `Halte ${rawStopName}`;
+
     transumOption = {
       id: 'transum',
       mode: 'TRANSUM',
       title: `${bestConnector.mode} · ${(bestConnector.corridors || []).slice(0, 2).join(' / ') || bestConnector.stopName}`,
-      subtitle: `Halte ${bestConnector.stopName} (jalan ${walkToStopMin} mnt + naik ~${transitRideMin} mnt)`,
+      subtitle: `${stopLabel} (jalan ${walkToStopMin} mnt + naik ~${transitRideMin} mnt)`,
       recommended: isTransumRecommended,
       distanceKm: motorLeg.distanceKm,
       durationMin: transumDurationMin,
@@ -266,26 +270,53 @@ const VARIANT_META = {
   },
 };
 
+const DEPART_NOW_VARIANT_META = {
+  N: {
+    label: 'Berangkat Tercepat',
+    description: 'Kereta paling awal yang masih sempat dikejar sesuai waktu akses saat ini.',
+  },
+  'N-1': {
+    label: 'Kereta Berikutnya (+1)',
+    description: 'Berangkat 1 kereta berikutnya dengan waktu persiapan ke stasiun lebih lega.',
+  },
+  'N-2': {
+    label: 'Alternatif (+2)',
+    description: 'Opsi cadangan 2 kereta setelah keberangkatan tercepat.',
+  },
+};
+
+const TRANSFER_GUIDE_BY_STATION = {
+  MRI: 'Transit Sentral Manggarai: Lt. 2 Peron 6/7 (Cikarang/THB/DU) atau Lt. 3 Peron 9–13 (Bogor/Jakarta Kota) · pilih gerbong tengah dekat eskalator.',
+  THB: 'Transit Tanah Abang: Peron 5/6 arah Serpong–Rangkasbitung · gerbong depan/tengah lebih dekat JPO dan tangga transfer.',
+  DU: 'Transit Duri: Ikuti jalur penghubung sisi selatan ke Peron Tangerang Line (~6 mnt) · pilih gerbong tengah.',
+  RK: 'Transit Rangkasbitung: Tetap di area peron KRL atau ikuti petunjuk jalur lanjutan.',
+  CKR: 'Transit Cikarang: Pindah jalur di peron timur sesuai papan tujuan.',
+  KPB: 'Transit Kampung Bandan: Perhatikan perbedaan Peron Atas & Bawah Cikarang Lingkar · pilih gerbong dekat tangga penghubung.',
+  JAKK: 'Transit Jakarta Kota: Ikuti papan arah Peron Bogor, Lingkar Cikarang, atau Tanjung Priok.',
+};
+
 function enrichLegs(legs, railFareResult) {
   const legFares = Array.isArray(railFareResult?.legFares) ? railFareResult.legFares : [];
   return legs.map((leg, idx) => {
     const prevLeg = idx > 0 ? legs[idx - 1] : null;
     let transferNote = leg.transferStationNote;
     if (idx > 0 && !transferNote) {
-      if (leg.fromStationId === 'MRI') {
-        transferNote = 'Pindah peron lantai berbeda (~12 mnt)';
-      } else if (
+      if (
         (leg.fromStationId === 'RK' || leg.fromStationId === 'CKR') &&
         (leg.operator === 'KA_LOKAL' || prevLeg?.operator === 'KA_LOKAL')
       ) {
-        transferNote = 'Tap-out KRL & pindah gate KA Lokal Access by KAI (~20 mnt)';
+        transferNote = `Tap-out KRL & masuk gate KA Lokal Access by KAI di ${leg.fromStationName} (siapkan min. 20 mnt)`;
+      } else if (TRANSFER_GUIDE_BY_STATION[leg.fromStationId]) {
+        transferNote = TRANSFER_GUIDE_BY_STATION[leg.fromStationId];
       } else {
-        transferNote = `Pindah kereta di ${leg.fromStationName}`;
+        transferNote = `Pindah peron/kereta di ${leg.fromStationName}`;
       }
     }
+    const fareIncludedInKrlTap = Boolean(idx > 0 && prevLeg?.operator === 'KRL' && leg.operator === 'KRL');
     return {
       ...leg,
       fareIdr: leg.fareIdr > 0 ? leg.fareIdr : (legFares[idx] ?? 0),
+      ...(fareIncludedInKrlTap ? { fareIncludedInKrlTap: true } : {}),
       ...(transferNote ? { transferStationNote: transferNote } : {}),
     };
   });
@@ -359,28 +390,37 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     throw badRequestError('Tidak ada stasiun terdekat yang tersedia.');
   }
 
-  // Evaluate candidate pairs using fast Haversine estimate + rail engine
+  // Evaluate candidate pairs using OSRM table (with Haversine fallback) + rail engine
+  const [originTable, destTable] = await Promise.all([
+    originIsStation ? Promise.resolve(null) : fetchOsrmStationTable(origin, originCandidates),
+    destIsStation ? Promise.resolve(null) : fetchOsrmStationTable(destination, destCandidates),
+  ]);
+
   const pairMatrix = new Map();
   let bestAutoPair = null;
 
   for (const oSt of originCandidates) {
-    const firstMileDistM = originIsStation
+    const isSameOriginStation = originIsStation && oSt.id === origin.stationId;
+    const oTableEntry = !isSameOriginStation ? originTable?.get(oSt.id) : null;
+    const firstMileDistM = isSameOriginStation
       ? 0
-      : haversineMeters(origin.lat, origin.lng, oSt.lat, oSt.lng);
-    const firstMileEstMin = originIsStation
+      : (oTableEntry?.distanceMeters ?? haversineMeters(origin.lat, origin.lng, oSt.lat, oSt.lng));
+    const firstMileEstMin = isSameOriginStation
       ? 0
       : estimateRoadMinutesFast(firstMileDistM, accessMode, targetTime, isWeekend);
     const entryBufEst = req?.entryBufferMin !== undefined
       ? Math.max(0, Math.round(Number(req.entryBufferMin) || 0))
-      : (originIsStation ? 5 : (oSt.defaultEntryBufferMin ?? 7));
+      : (isSameOriginStation ? 5 : (oSt.defaultEntryBufferMin ?? 7));
 
     for (const dSt of destCandidates) {
       if (oSt.id === dSt.id) continue;
 
-      const lastMileDistM = destIsStation
+      const isSameDestStation = destIsStation && dSt.id === destination.stationId;
+      const dTableEntry = !isSameDestStation ? destTable?.get(dSt.id) : null;
+      const lastMileDistM = isSameDestStation
         ? 0
-        : haversineMeters(dSt.lat, dSt.lng, destination.lat, destination.lng);
-      const lastMileEstMin = destIsStation
+        : (dTableEntry?.distanceMeters ?? haversineMeters(dSt.lat, dSt.lng, destination.lat, destination.lng));
+      const lastMileEstMin = isSameDestStation
         ? 0
         : estimateLastMileMinutesFast(lastMileDistM, targetTime, isWeekend);
 
@@ -392,6 +432,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
         arrivalBufferMin,
         exitBufferMin,
         lastMileDurationMin: lastMileEstMin,
+        minRailDepartureBufferMin: mode === 'DEPART_NOW' ? (firstMileEstMin + entryBufEst) : 0,
         activeDelaysByLine,
       });
 
@@ -512,14 +553,17 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     .sort((a, b) => a.totalDurationMin - b.totalDurationMin);
 
   // Compute exact OSRM road routes for winning pair
-  const firstMile = originIsStation
+  const isSelectedExactOriginStation = originIsStation && selectedOriginStation.id === origin.stationId;
+  const isSelectedExactDestStation = destIsStation && selectedDestStation.id === destination.stationId;
+
+  const firstMile = isSelectedExactOriginStation
     ? null
     : await computeRoute(origin, selectedOriginStation, accessMode, targetTime, isWeekend);
 
   let lastMileOptions = [];
   let chosenLastMileMin = 0;
 
-  if (!destIsStation) {
+  if (!isSelectedExactDestStation) {
     const [walkLeg, motorLeg] = await Promise.all([
       computeRoute(selectedDestStation, destination, 'walk', targetTime, isWeekend),
       computeRoute(selectedDestStation, destination, 'motorcycle', targetTime, isWeekend),
@@ -531,31 +575,39 @@ export async function planJourney(req, activeDelaysByLine = {}) {
 
   const entryBufferMin = req?.entryBufferMin !== undefined
     ? Math.max(0, Math.min(60, Math.round(Number(req.entryBufferMin) || 0)))
-    : (originIsStation ? 5 : (selectedOriginStation.defaultEntryBufferMin ?? 7));
+    : (isSelectedExactOriginStation ? 5 : (selectedOriginStation.defaultEntryBufferMin ?? 7));
 
-  // Re-run rail planner with exact lastMileDurationMin & exitBufferMin
+  const firstMileMin = firstMile ? firstMile.durationMin : 0;
+
+  // Re-run rail planner with exact lastMileDurationMin, exitBufferMin & DEPART_NOW access buffer
   const finalRailPlan = planRailJourneys({
     originStationId: selectedOriginStation.id,
     destStationId: selectedDestStation.id,
     mode,
     targetTimeWib: targetTime,
     arrivalBufferMin,
-    exitBufferMin,
+    exitBufferMin: isSelectedExactDestStation ? 0 : exitBufferMin,
     lastMileDurationMin: chosenLastMileMin,
+    minRailDepartureBufferMin: mode === 'DEPART_NOW' ? (firstMileMin + entryBufferMin) : 0,
     activeDelaysByLine,
   });
 
-  const firstMileMin = firstMile ? firstMile.durationMin : 0;
-  const firstMileMinIdr = firstMile ? (firstMile.fareMinIdr || 0) : 0;
-  const firstMileMaxIdr = firstMile ? (firstMile.fareMaxIdr || 0) : 0;
-  const lastMileMinHematIdr = lastMileOptions.length > 0
-    ? Math.min(...lastMileOptions.map((o) => o.fareMinIdr))
-    : 0;
+  const firstMileMinIdr = firstMile && accessMode !== 'walk' ? (firstMile.fareMinIdr || 0) : 0;
+  const firstMileMaxIdr = firstMile && accessMode !== 'walk' ? (firstMile.fareMaxIdr || 0) : 0;
+
+  const walkLastOpt = lastMileOptions.find((o) => o.mode === 'WALK');
+  const transumLastOpt = lastMileOptions.find((o) => o.mode === 'TRANSUM');
+  const recommendedLastOpt = lastMileOptions.find((o) => o.recommended) || lastMileOptions[0];
+  const hematLastOpt = (walkLastOpt && walkLastOpt.recommended)
+    ? walkLastOpt
+    : (transumLastOpt || recommendedLastOpt);
+  const lastMileMinHematIdr = hematLastOpt ? (hematLastOpt.fareMinIdr || 0) : 0;
   const lastMileMaxCepatIdr = lastMileOptions.length > 0
-    ? Math.max(...lastMileOptions.map((o) => o.fareMaxIdr))
+    ? Math.max(...lastMileOptions.map((o) => o.fareMaxIdr || 0))
     : 0;
 
   const targetSec = parseTimeToSec(targetTime);
+  const effectiveMetaMap = mode === 'DEPART_NOW' ? DEPART_NOW_VARIANT_META : VARIANT_META;
   const formattedVariants = {};
 
   for (const modeKey of ['N', 'N-1', 'N-2']) {
@@ -568,7 +620,8 @@ export async function planJourney(req, activeDelaysByLine = {}) {
 
     const arriveOriginStationSec = clocks.depSec - entryBufferMin * 60;
     const leaveOriginSec = arriveOriginStationSec - firstMileMin * 60;
-    const arriveDestinationSec = clocks.arrSec + (exitBufferMin + chosenLastMileMin) * 60;
+    const effectiveExitMin = isSelectedExactDestStation ? 0 : exitBufferMin;
+    const arriveDestinationSec = clocks.arrSec + (effectiveExitMin + chosenLastMileMin) * 60;
 
     let marginBeforeTargetMin = 0;
     if (mode === 'ARRIVE_BY') {
@@ -578,12 +631,12 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     }
 
     const totalDurationMin = Math.max(1, Math.round((arriveDestinationSec - leaveOriginSec) / 60));
-    const meta = VARIANT_META[modeKey];
+    const meta = effectiveMetaMap[modeKey] || VARIANT_META[modeKey];
 
     formattedVariants[modeKey] = {
       safetyMode: modeKey,
-      label: rawVariant.label || meta.label,
-      description: rawVariant.description || meta.description,
+      label: mode === 'DEPART_NOW' ? meta.label : (rawVariant.label || meta.label),
+      description: mode === 'DEPART_NOW' ? meta.description : (rawVariant.description || meta.description),
       recommended: modeKey === finalRailPlan.recommendedMode,
       leaveOriginAt: formatSecToHHMM(((leaveOriginSec % 86400) + 86400) % 86400),
       arriveOriginStationAt: formatSecToHHMM(((arriveOriginStationSec % 86400) + 86400) % 86400),
@@ -616,6 +669,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
   const hasKaLokal = Boolean(finalRailPlan.kaLokalWarning) || allLegs.some((l) => l.operator === 'KA_LOKAL');
   const hasLongHeadway = Boolean(finalRailPlan.longHeadwayWarning) || (finalRailPlan.headwayGapMin ?? 0) > 45;
   const hasDelay = Boolean(finalRailPlan.delayDetected) || allLegs.some((l) => (l.delayMinutes || 0) > 0);
+  const hasLastTrain = Boolean(finalRailPlan.isLastTrain);
   const hasReportedSource = allLegs.some((l) => String(l.dataSource || '').toLowerCase().includes('laporan'));
 
   let directFallback;
@@ -652,7 +706,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
       arrivalBufferMin,
       entryBufferMin,
       accessMode,
-      exitBufferMin,
+      exitBufferMin: isSelectedExactDestStation ? 0 : exitBufferMin,
     },
     selectedOriginStation,
     selectedDestStation,
@@ -682,6 +736,13 @@ export async function planJourney(req, activeDelaysByLine = {}) {
             delayMessage:
               finalRailPlan.delayMessage ||
               'Terdeteksi keterlambatan terverifikasi dari laporan komunitas pada salah satu lintas.',
+          }
+        : {}),
+      isLastTrain: hasLastTrain,
+      ...(hasLastTrain
+        ? {
+            lastTrainMessage:
+              'Ini merupakan salah satu keberangkatan terakhir hari ini. Pastikan tiba di stasiun tepat waktu.',
           }
         : {}),
     },

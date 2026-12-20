@@ -285,7 +285,13 @@ def run_t2_backward_planning_n_minus_1(
             f"ICS did not start with BEGIN:VCALENDAR: {ics_content[:80]}"
         )
 
-        return f"Selected {'KBY' if kby_active else 'PDJ'}, N-1={hero_n1}, N={hero_n}, N-2={hero_n2}, buf20={hero_buf20}, .ics valid"
+        # Save routine -> verify floating toast feedback appears
+        page.locator("[data-testid='save-routine-btn']").click()
+        toast_el = page.locator("[data-testid='planner-toast']")
+        toast_el.wait_for(state="visible", timeout=5000)
+        assert "disimpan" in toast_el.inner_text().lower()
+
+        return f"Selected {'KBY' if kby_active else 'PDJ'}, N-1={hero_n1}, N={hero_n}, N-2={hero_n2}, buf20={hero_buf20}, .ics + toast valid"
     finally:
         ctx.close()
 
@@ -519,6 +525,10 @@ def run_t6_live_map_and_station_sheet(
         train_count = page.locator("[data-testid^='train-marker-']").count()
         station_count = page.locator("[data-testid^='station-marker-']").count()
         assert train_count >= 1 or station_count >= 1, "Expected at least 1 train or station marker"
+        if train_count >= 1:
+            first_train = page.locator("[data-testid^='train-marker-']").first
+            train_txt = (first_train.get_attribute("title") or first_train.inner_text() or "").strip()
+            assert "→" in train_txt and "KA" in train_txt, f"Expected X->N route tag on train marker, got: {train_txt}"
 
         page.screenshot(path=str(SCRATCH_DIR / "e2e_live_map.png"))
 

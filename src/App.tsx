@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import {
   Clock,
   Info,
@@ -29,10 +29,11 @@ import {
 } from './lib/storage';
 import { PlannerTab } from './components/PlannerTab';
 import { ScheduleTab } from './components/ScheduleTab';
-import { LiveMapView } from './components/LiveMapView';
 import { StationAccessSheet } from './components/StationAccessSheet';
 import { InfoProfileTab } from './components/InfoProfileTab';
-import { PinPickerModal } from './components/PinPickerModal';
+
+const LiveMapView = React.lazy(() => import('./components/LiveMapView'));
+const PinPickerModal = React.lazy(() => import('./components/PinPickerModal'));
 
 type AppTab = 'plan' | 'schedule' | 'map' | 'info';
 type AppTheme = 'light' | 'dark';
@@ -429,19 +430,30 @@ export const App: React.FC = () => {
               />
             </div>
             <div className="split-map">
-              <LiveMapView
-                theme={theme}
-                stations={stations}
-                lines={lines}
-                activePlan={activePlan}
-                selectedTrainNo={selectedTrainNo}
-                focusLineFilter={focusLineFilter}
-                focusCoords={focusCoords}
-                onConsumeFocusCoords={handleConsumeFocusCoords}
-                onSelectStation={setSelectedStationId}
-                onSelectTrain={setSelectedTrainNo}
-                isPanelMode={true}
-              />
+              <Suspense
+                fallback={
+                  <div className="map-frame-card" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
+                      <span className="spinner" aria-hidden="true" />
+                      <span>Memuat peta interaktif...</span>
+                    </div>
+                  </div>
+                }
+              >
+                <LiveMapView
+                  theme={theme}
+                  stations={stations}
+                  lines={lines}
+                  activePlan={activePlan}
+                  selectedTrainNo={selectedTrainNo}
+                  focusLineFilter={focusLineFilter}
+                  focusCoords={focusCoords}
+                  onConsumeFocusCoords={handleConsumeFocusCoords}
+                  onSelectStation={setSelectedStationId}
+                  onSelectTrain={setSelectedTrainNo}
+                  isPanelMode={true}
+                />
+              </Suspense>
             </div>
           </div>
         )}
@@ -468,19 +480,30 @@ export const App: React.FC = () => {
         )}
 
         {activeTab === 'map' && (
-          <LiveMapView
-            theme={theme}
-            stations={stations}
-            lines={lines}
-            activePlan={activePlan}
-            selectedTrainNo={selectedTrainNo}
-            focusLineFilter={focusLineFilter}
-            focusCoords={focusCoords}
-            onConsumeFocusCoords={handleConsumeFocusCoords}
-            onSelectStation={setSelectedStationId}
-            onSelectTrain={setSelectedTrainNo}
-            isPanelMode={false}
-          />
+          <Suspense
+            fallback={
+              <div className="map-frame-card" style={{ height: 'calc(100dvh - var(--topbar-height))', display: 'grid', placeItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
+                  <span className="spinner" aria-hidden="true" />
+                  <span>Memuat peta langsung...</span>
+                </div>
+              </div>
+            }
+          >
+            <LiveMapView
+              theme={theme}
+              stations={stations}
+              lines={lines}
+              activePlan={activePlan}
+              selectedTrainNo={selectedTrainNo}
+              focusLineFilter={focusLineFilter}
+              focusCoords={focusCoords}
+              onConsumeFocusCoords={handleConsumeFocusCoords}
+              onSelectStation={setSelectedStationId}
+              onSelectTrain={setSelectedTrainNo}
+              isPanelMode={false}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'schedule' && (
@@ -541,12 +564,16 @@ export const App: React.FC = () => {
         onOpenSchedule={handleSheetOpenSchedule}
       />
 
-      <PinPickerModal
-        isOpen={pinTarget !== null}
-        title={pinPickerTitle}
-        onConfirm={handlePinConfirm}
-        onClose={() => setPinTarget(null)}
-      />
+      {pinTarget !== null && (
+        <Suspense fallback={null}>
+          <PinPickerModal
+            isOpen={true}
+            title={pinPickerTitle}
+            onConfirm={handlePinConfirm}
+            onClose={() => setPinTarget(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

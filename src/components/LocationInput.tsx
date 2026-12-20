@@ -492,17 +492,21 @@ export const LocationInput: React.FC<LocationInputProps> = ({
               </button>
             ))}
 
-          {!searching && query.trim().length >= 2 && results.length === 0 && (
-            <div
-              style={{
-                padding: '10px 12px',
-                fontSize: 12.5,
-                color: 'var(--ink-secondary)',
-              }}
-            >
-              Lokasi tidak ditemukan. Coba ketik nama stasiun terdekat, tempel tautan Google Maps, atau gunakan Tandai di Peta.
-            </div>
-          )}
+          {!searching &&
+            query.trim().length >= 2 &&
+            results.length === 0 &&
+            !(value && query.trim() === value.label) &&
+            !isLikelyGoogleMapsUrl(query.trim()) && (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  fontSize: 12.5,
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                Lokasi tidak ditemukan. Coba ketik nama stasiun terdekat, tempel tautan Google Maps, atau gunakan Tandai di Peta.
+              </div>
+            )}
         </div>
       )}
     </div>

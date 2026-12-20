@@ -341,4 +341,57 @@ describe('KeretAja Backend Engine & Security Suite', () => {
     assert.ok(Math.abs(found.lat - (-6.2123)) < 1e-4);
     assert.ok(Math.abs(found.lng - 106.8222) < 1e-4);
   });
+
+  it('Stage 1 fixes: DEPART_NOW never yields past leaveOriginAt & station-to-station alt chips keep real distances', async () => {
+    const plan = await planJourney({
+      origin: { label: 'Pondok Pinang', lat: -6.2715, lng: 106.7755, source: 'landmark' },
+      destination: { label: 'Stasiun Rangkasbitung', lat: -6.3526, lng: 106.2515, stationId: 'RK', source: 'station' },
+      mode: 'DEPART_NOW',
+      targetTime: '08:00',
+      accessMode: 'motorcycle',
+    });
+    assert.equal(plan.status, 'OK');
+    const fastest = plan.variants.N;
+    assert.ok(fastest, 'DEPART_NOW harus menghasilkan varian Berangkat Tercepat (N)');
+    assert.equal(fastest.label, 'Berangkat Tercepat');
+    assert.ok(
+      parseTimeToSec(fastest.leaveOriginAt) >= parseTimeToSec('08:00'),
+      `leaveOriginAt (${fastest.leaveOriginAt}) tidak boleh di masa lalu (< 08:00)`,
+    );
+
+    const rkChip = plan.alternativeDestStations.find((s) => s.stationId === 'RK');
+    const otherDestChip = plan.alternativeDestStations.find((s) => s.stationId !== 'RK');
+    assert.ok(rkChip && rkChip.distanceKm === 0);
+    if (otherDestChip) {
+      assert.ok(otherDestChip.distanceKm > 0, `Stasiun alternatif (${otherDestChip.stationId}) tidak boleh 0 km`);
+    }
+  });
+
+  it('Stage 1 fixes: CT vs CTR alias precision, 3-transfer MER->TNG RAPTOR, and train interpolation metadata', async () => {
+    assert.equal(getStationById('CT')?.id, 'CT');
+    assert.equal(getStationById('CTR')?.id, 'CTR');
+
+    const merToTng = await planJourney({
+      origin: { label: 'Stasiun Merak', lat: -5.9317, lng: 105.9998, stationId: 'MER', source: 'station' },
+      destination: { label: 'Stasiun Tangerang', lat: -6.1767, lng: 106.6327, stationId: 'TNG', source: 'station' },
+      mode: 'ARRIVE_BY',
+      targetTime: '14:00',
+      arrivalBufferMin: 5,
+    });
+    assert.equal(merToTng.status, 'OK', 'MER -> TNG (3 transfer: RK -> THB -> DU -> TNG) harus terpecahkan');
+    const v = merToTng.variants[merToTng.recommendedMode] || merToTng.variants.N;
+    assert.ok(v.legs.length >= 3, `Harus memiliki minimal 3 leg, dapat ${v.legs.length}`);
+    const krlTransfers = v.legs.filter((l) => l.fareIncludedInKrlTap === true);
+    assert.ok(krlTransfers.length >= 1, 'Leg transfer sesama KRL harus bertanda fareIncludedInKrlTap');
+
+    const trains = getActiveTrains('08:30', null, {});
+    const moving = trains.find((t) => t.status === 'MELAJU');
+    assert.ok(moving, 'Harus ada kereta berstatus MELAJU di jam 08:30');
+    assert.equal(typeof moving.lastStationLat, 'number');
+    assert.equal(typeof moving.nextStationLat, 'number');
+    assert.equal(typeof moving.lastStopSec, 'number');
+    assert.equal(typeof moving.nextStopSec, 'number');
+    assert.equal(typeof moving.serverNowSec, 'number');
+    assert.ok(moving.nextStopSec > moving.lastStopSec);
+  });
 });

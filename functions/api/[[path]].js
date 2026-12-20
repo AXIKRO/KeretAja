@@ -11,8 +11,7 @@ import {
   getScheduleVersion,
   getCurrentWibHHMM,
 } from '../../server/railEngine.js';
-import { parseGoogleMapsLink } from '../../server/googleMapsLinkParser.js';
-import { searchPlaces } from '../../server/geoProviders.js';
+import { searchPlaces, resolveGoogleMapsLocation } from '../../server/geoProviders.js';
 import { planJourney } from '../../server/multimodalPlanner.js';
 import {
   listActiveReports,
@@ -277,7 +276,7 @@ export async function onRequest(context) {
       const limited = geoRateLimit(request);
       if (limited) return limited;
       const body = await readJsonBody(request);
-      const parsed = await parseGoogleMapsLink(body?.url);
+      const parsed = await resolveGoogleMapsLocation(body?.url);
       return jsonResponse(parsed);
     }
 

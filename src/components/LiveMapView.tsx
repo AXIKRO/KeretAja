@@ -171,7 +171,9 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   const [activeLineFilter, setActiveLineFilter] = useState<string>(focusLineFilter || 'ALL');
   const [focusOnlyPlanned, setFocusOnlyPlanned] = useState<boolean>(true);
   const [railGeometry, setRailGeometry] = useState<RailGeometryCollection | null>(null);
-  const [trains, setTrains] = useState<ActiveTrainPosition[]>([]);
+  const [rawTrains, setRawTrains] = useState<ActiveTrainPosition[]>([]);
+  const [interpTick, setInterpTick] = useState<number>(0);
+  const syncAnchorRef = useRef<{ baseNowSec: number; fetchedAtMs: number } | null>(null);
   const [selectedTrip, setSelectedTrip] = useState<TripDetail | null>(null);
   const [followTrain, setFollowTrain] = useState<boolean>(false);
   const [useFallbackMap, setUseFallbackMap] = useState<boolean>(false);
@@ -361,17 +363,101 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
             ? undefined
             : [activeLineFilter];
       const res = await fetchActiveTrains(filterLines);
-      setTrains(Array.isArray(res.trains) ? res.trains : []);
+      const list = Array.isArray(res.trains) ? res.trains : [];
+      const firstServerNowSec = list.find((t) => typeof t.serverNowSec === 'number')?.serverNowSec;
+      let baseNowSec: number;
+      if (typeof firstServerNowSec === 'number') {
+        baseNowSec = firstServerNowSec;
+      } else {
+        const [hh = '0', mm = '0'] = String(res.wibTime || '00:00').split(':');
+        baseNowSec = (Number(hh) || 0) * 3600 + (Number(mm) || 0) * 60;
+      }
+      syncAnchorRef.current = { baseNowSec, fetchedAtMs: Date.now() };
+      setRawTrains(list);
     } catch {}
   }, [activeLineFilter, isRouteFocusActive, plannedOverlay]);
 
   useEffect(() => {
     void loadTrains();
-    const timer = window.setInterval(() => {
-      void loadTrains();
-    }, 5000);
-    return () => window.clearInterval(timer);
+    let pollTimer: number | null = null;
+    let interpTimer: number | null = null;
+
+    const startLoops = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (pollTimer === null) {
+        pollTimer = window.setInterval(() => {
+          void loadTrains();
+        }, 15000);
+      }
+      if (interpTimer === null) {
+        interpTimer = window.setInterval(() => {
+          setInterpTick((t) => (t + 1) % 100000);
+        }, 1000);
+      }
+    };
+
+    const stopLoops = () => {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (interpTimer !== null) {
+        window.clearInterval(interpTimer);
+        interpTimer = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stopLoops();
+      } else {
+        void loadTrains();
+        startLoops();
+      }
+    };
+
+    startLoops();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      stopLoops();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [loadTrains]);
+
+  const trains = useMemo(() => {
+    void interpTick;
+    const anchor = syncAnchorRef.current;
+    if (!anchor) return rawTrains;
+    const elapsedSec = Math.max(0, (Date.now() - anchor.fetchedAtMs) / 1000);
+    const simSec = anchor.baseNowSec + elapsedSec;
+
+    return rawTrains.map((t) => {
+      if (
+        t.isCrowdsourced ||
+        typeof t.lastStationLat !== 'number' ||
+        typeof t.lastStationLng !== 'number' ||
+        typeof t.nextStationLat !== 'number' ||
+        typeof t.nextStationLng !== 'number' ||
+        typeof t.lastStopSec !== 'number' ||
+        typeof t.nextStopSec !== 'number'
+      ) {
+        return t;
+      }
+      const span = t.nextStopSec - t.lastStopSec;
+      if (span <= 0) return t;
+      const p = Math.max(0, Math.min(1, (simSec - t.lastStopSec) / span));
+      const lat = Number((t.lastStationLat + (t.nextStationLat - t.lastStationLat) * p).toFixed(5));
+      const lng = Number((t.lastStationLng + (t.nextStationLng - t.lastStationLng) * p).toFixed(5));
+      const nextStationEtaMin = Math.max(0, Math.ceil((t.nextStopSec - simSec) / 60));
+      return {
+        ...t,
+        lat,
+        lng,
+        segmentProgress: Number(p.toFixed(3)),
+        nextStationEtaMin,
+      };
+    });
+  }, [rawTrains, interpTick]);
 
   const visibleTrains = useMemo(() => {
     if (isRouteFocusActive && plannedOverlay) {
@@ -656,7 +742,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
     if (!bounds.isEmpty()) {
       map.fitBounds(bounds, {
-        padding: { top: 108, bottom: 72, left: 56, right: 56 },
+        padding: { top: 124, bottom: 72, left: 56, right: 56 },
         maxZoom: 13.5,
         duration: 600,
       });
@@ -716,7 +802,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
   }, [mapReady, styleVersion, visibleStations, activeLineFilter, isRouteFocusActive, plannedOverlay, brandRed, theme]);
 
-  // Live train markers
+  // Live train markers with animated directional arrows & X -> N route tags
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -732,36 +818,69 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     for (const train of visibleTrains) {
       const isSelected = train.trainNo === selectedTrainNo;
       const markerColor = isRouteFocusActive ? brandRed : train.colorHex;
+      const showTag =
+        isSelected ||
+        isRouteFocusActive ||
+        activeLineFilter !== 'ALL' ||
+        KA_LOKAL_LINES.has(train.lineId);
+      const fromCode = train.currentOrLastStationId || train.currentOrLastStationName.slice(0, 4);
+      const toCode = train.nextStationId || train.headsign;
+      const routeTagText = `${formatTrainCode(train.trainNo)} · ${fromCode}${toCode ? ` → ${toCode}` : ''}`;
+
       let existing = trainMarkersRef.current.get(train.trainNo);
 
       if (!existing) {
         const el = document.createElement('button');
         el.type = 'button';
+        el.className = 'train-marker-wrap';
         el.setAttribute('data-testid', `train-marker-${train.trainNo}`);
-        el.setAttribute('aria-label', `Kereta ${train.trainNo} arah ${train.headsign}`);
-        el.title = `${formatTrainCode(train.trainNo)} → ${train.headsign}`;
-        el.style.cssText = `width:26px;height:26px;padding:0;border-radius:9999px;border:${train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff'};background:${markerColor};color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 5px ${markerColor}33,0 3px 10px rgba(0,0,0,0.32);`;
-        el.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(${train.bearing}deg)"><path d="M12 2L19 21L12 17L5 21L12 2Z"/></svg>`;
+        el.setAttribute(
+          'aria-label',
+          `Kereta ${train.trainNo} dari ${train.currentOrLastStationName} ke ${train.nextStationName || train.headsign}`
+        );
+        el.title = routeTagText;
+
+        const dot = document.createElement('span');
+        dot.className = 'train-marker-dot';
+        dot.style.cssText = `border:${train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff'};background:${markerColor};box-shadow:0 0 0 5px ${markerColor}33,0 3px 10px rgba(0,0,0,0.32);transform:${isSelected ? 'scale(1.18)' : 'scale(1)'};`;
+        dot.innerHTML = `<svg class="train-arrow-svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(${train.bearing}deg)"><g class="train-arrow-chevron"><path d="M12 2L19.5 20L12 15.8L4.5 20L12 2Z"/></g></svg>`;
+        el.appendChild(dot);
+
+        const tag = document.createElement('span');
+        tag.className = 'train-marker-tag';
+        tag.textContent = routeTagText;
+        tag.style.display = showTag ? 'inline-block' : 'none';
+        el.appendChild(tag);
+
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           onSelectTrainRef.current(train.trainNo);
         });
-        existing = new maplibregl.Marker({ element: el }).setLngLat([train.lng, train.lat]).addTo(map);
+        existing = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([train.lng, train.lat]).addTo(map);
         trainMarkersRef.current.set(train.trainNo, existing);
       } else {
         existing.setLngLat([train.lng, train.lat]);
         const el = existing.getElement();
-        el.style.backgroundColor = markerColor;
-        el.style.border = train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff';
-        el.style.transform = isSelected ? 'scale(1.22)' : '';
-        el.style.boxShadow = isSelected
-          ? `0 0 0 6px ${markerColor}44, 0 3px 12px rgba(0,0,0,0.42)`
-          : `0 0 0 4px ${markerColor}28, 0 2px 8px rgba(0,0,0,0.28)`;
-        const svg = el.querySelector('svg');
-        if (svg) svg.style.transform = `rotate(${train.bearing}deg)`;
+        el.title = routeTagText;
+        const dot = el.querySelector('.train-marker-dot') as HTMLElement | null;
+        if (dot) {
+          dot.style.backgroundColor = markerColor;
+          dot.style.border = train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff';
+          dot.style.transform = isSelected ? 'scale(1.2)' : 'scale(1)';
+          dot.style.boxShadow = isSelected
+            ? `0 0 0 6px ${markerColor}44, 0 3px 12px rgba(0,0,0,0.42)`
+            : `0 0 0 4px ${markerColor}28, 0 2px 8px rgba(0,0,0,0.28)`;
+          const svg = dot.querySelector('svg');
+          if (svg) svg.style.transform = `rotate(${train.bearing}deg)`;
+        }
+        const tag = el.querySelector('.train-marker-tag') as HTMLElement | null;
+        if (tag) {
+          tag.textContent = routeTagText;
+          tag.style.display = showTag ? 'inline-block' : 'none';
+        }
       }
     }
-  }, [mapReady, styleVersion, visibleTrains, selectedTrainNo, isRouteFocusActive, brandRed]);
+  }, [mapReady, styleVersion, visibleTrains, selectedTrainNo, isRouteFocusActive, activeLineFilter, brandRed]);
 
   // Blue GPS dot marker
   useEffect(() => {
@@ -820,7 +939,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       if (lineStations.length >= 2) {
         const bounds = new maplibregl.LngLatBounds();
         for (const s of lineStations) bounds.extend([s.lng, s.lat]);
-        map.fitBounds(bounds, { padding: { top: 96, bottom: 72, left: 64, right: 64 }, maxZoom: 12.2, duration: 650 });
+        map.fitBounds(bounds, { padding: { top: 124, bottom: 72, left: 64, right: 64 }, maxZoom: 12.2, duration: 650 });
         return true;
       }
       return false;
@@ -1270,9 +1389,36 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               {visibleTrains.map((train) => {
                 const [tx, ty] = projectToSvg(train.lng, train.lat);
                 if (tx < 0 || tx > 800 || ty < 0 || ty > 520) return null;
+                const isSelected = train.trainNo === selectedTrainNo;
+                const fill = isRouteFocusActive ? brandRed : train.colorHex;
+                const showTag =
+                  isSelected ||
+                  isRouteFocusActive ||
+                  activeLineFilter !== 'ALL' ||
+                  KA_LOKAL_LINES.has(train.lineId);
+                const fromCode = train.currentOrLastStationId || '';
+                const toCode = train.nextStationId || train.headsign;
                 return (
-                  <g key={train.trainNo} data-testid={`train-marker-${train.trainNo}`} transform={`translate(${tx}, ${ty})`} onClick={() => onSelectTrain(train.trainNo)} style={{ cursor: 'pointer' }}>
-                    <circle r="8" fill={isRouteFocusActive ? brandRed : train.colorHex} stroke="#fff" strokeWidth="2" />
+                  <g
+                    key={train.trainNo}
+                    data-testid={`train-marker-${train.trainNo}`}
+                    transform={`translate(${tx}, ${ty})`}
+                    onClick={() => onSelectTrain(train.trainNo)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <circle r={isSelected ? 11 : 9} fill={fill} stroke={train.isCrowdsourced ? '#22C55E' : '#fff'} strokeWidth="2" />
+                    <polygon points="0,-6.5 4.8,4.8 0,2.2 -4.8,4.8" fill="#fff" transform={`rotate(${train.bearing})`} />
+                    {showTag && (
+                      <text
+                        x="13"
+                        y="3.5"
+                        fontSize="9.5"
+                        fontWeight="800"
+                        fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}
+                      >
+                        {formatTrainCode(train.trainNo)} · {fromCode}→{toCode}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -1341,7 +1487,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                     <div>
                       <div className="chip-row">
-                        <span className="line-pill" style={{ backgroundColor: brandRed }}>
+                        <span className="line-pill" style={{ backgroundColor: selectedTrain.colorHex || brandRed }}>
                           <TrainFront size={11} aria-hidden="true" />
                           <span>{selectedTrain.lineName}</span>
                         </span>
@@ -1352,8 +1498,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                           {selectedTrain.isCrowdsourced
                             ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
                             : selectedTrain.delayMinutes > 0
-                              ? `+${selectedTrain.delayMinutes} mnt`
-                              : 'GAPEKA'}
+                              ? `+${selectedTrain.delayMinutes} mnt · Jadwal`
+                              : `Estimasi Jadwal (${selectedTrain.currentOrLastStationId} → ${selectedTrain.nextStationId || selectedTrain.headsign})`}
                         </span>
                       </div>
                       <div style={{ marginTop: 5, fontSize: 14, fontWeight: 800 }}>
@@ -1385,7 +1531,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                     </div>
                     <div className="train-progress-track">
                       <div className="train-progress-fill" style={{ width: `${progressPct}%` }} />
-                      <div className="train-progress-dot" style={{ left: `${progressPct}%`, backgroundColor: selectedTrain.isCrowdsourced ? '#22C55E' : brandRed }} />
+                      <div className="train-progress-dot" style={{ left: `${progressPct}%`, backgroundColor: selectedTrain.isCrowdsourced ? '#22C55E' : (selectedTrain.colorHex || brandRed) }} />
                     </div>
                   </div>
 
@@ -1420,7 +1566,11 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   )}
 
                   <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span>{selectedTrain.isCrowdsourced ? `Update ${selectedTrain.lastCheckinAgoMin ?? 0} mnt lalu` : 'KAI belum membuka GPS publik'}</span>
+                    <span>
+                      {selectedTrain.isCrowdsourced
+                        ? `Update ${selectedTrain.lastCheckinAgoMin ?? 0} mnt lalu`
+                        : 'Simulasi bergerak antar stasiun berdasarkan jadwal (KAI belum membuka GPS publik)'}
+                    </span>
                     <a href="https://www.kai.id/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--ink-secondary)', fontWeight: 600 }}>
                       Access by KAI <ExternalLink size={10} aria-hidden="true" />
                     </a>
@@ -1428,7 +1578,9 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 </div>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{formatTrainCode(selectedTrainNo)} sedang disinkronkan.</span>
+                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    {formatTrainCode(selectedTrainNo)} sedang tidak beroperasi di jalur saat ini (di luar jam perjalanannya).
+                  </span>
                   <button type="button" className="btn btn-ghost btn-icon" style={{ width: 24, height: 24 }} onClick={() => onSelectTrain(null)} aria-label="Tutup kartu kereta"><X size={14} /></button>
                 </div>
               )}

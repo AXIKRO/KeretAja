@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'keretaja-shell-v1';
-const DATA_CACHE = 'keretaja-data-v1';
+const SHELL_CACHE = 'keretaja-shell-v2';
+const DATA_CACHE = 'keretaja-data-v2';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/api/v1/reports') ||
     url.pathname.startsWith('/api/v1/geo/') ||
-    url.pathname.startsWith('/api/v1/trains/live')
+    url.pathname.startsWith('/api/v1/trains/')
   ) {
     return;
   }
@@ -42,25 +42,56 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/api/v1/rail-geometry')
   ) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(DATA_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(request))
+      caches.open(DATA_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const networkPromise = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => null);
+        if (cached) {
+          event.waitUntil(networkPromise);
+          return cached;
+        }
+        const net = await networkPromise;
+        return net || new Response('Offline', { status: 503 });
+      })
     );
     return;
   }
 
   if (url.pathname.startsWith('/api/')) return;
 
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.open(SHELL_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const networkPromise = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => null);
+        if (cached) {
+          event.waitUntil(networkPromise);
+          return cached;
+        }
+        const net = await networkPromise;
+        return net || new Response('Offline', { status: 503 });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok && (url.pathname === '/' || url.pathname.startsWith('/assets/'))) {
+        if (response.ok && url.pathname === '/') {
           const copy = response.clone();
           caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
         }

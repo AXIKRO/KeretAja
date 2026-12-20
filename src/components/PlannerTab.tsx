@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -7,13 +7,16 @@ import {
   BookmarkPlus,
   Calendar,
   Car,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
   Download,
   ExternalLink,
   Footprints,
+  Home,
   Map as MapIcon,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Ticket,
@@ -154,7 +157,17 @@ const PRESET_SCENARIOS: PresetScenario[] = [
   },
 ];
 
-function getVariantTabShortLabel(mode: SafetyMode): string {
+function getVariantTabShortLabel(mode: SafetyMode, planMode: PlanTimeMode = 'ARRIVE_BY'): string {
+  if (planMode === 'DEPART_NOW') {
+    switch (mode) {
+      case 'N':
+        return 'Tercepat';
+      case 'N-1':
+        return 'Berikutnya (+1)';
+      case 'N-2':
+        return 'Alternatif (+2)';
+    }
+  }
   switch (mode) {
     case 'N':
       return 'N (Mepet)';
@@ -165,7 +178,17 @@ function getVariantTabShortLabel(mode: SafetyMode): string {
   }
 }
 
-function getSafetyBadgeLabel(mode: SafetyMode): string {
+function getSafetyBadgeLabel(mode: SafetyMode, planMode: PlanTimeMode = 'ARRIVE_BY'): string {
+  if (planMode === 'DEPART_NOW') {
+    switch (mode) {
+      case 'N':
+        return 'Berangkat Tercepat';
+      case 'N-1':
+        return 'Kereta Berikutnya';
+      case 'N-2':
+        return 'Alternatif (+2)';
+    }
+  }
   switch (mode) {
     case 'N':
       return 'Kereta Terakhir · N';
@@ -239,6 +262,20 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    setFeedbackBanner(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 3200);
+  }, []);
 
   const [reminderActive, setReminderActive] = useState<boolean>(false);
   const [countdownTick, setCountdownTick] = useState<number>(0);
@@ -250,6 +287,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const planCounterRef = useRef<number>(0);
   const heroCardRef = useRef<HTMLElement | null>(null);
   const shouldScrollToHeroRef = useRef<boolean>(false);
+  const urlInitializedRef = useRef<boolean>(false);
 
   const runPlan = useCallback(
     async (opts?: {
@@ -539,7 +577,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     if (!payload) return;
     const content = buildIcsContent(payload);
     downloadIcsFile(`keretaja-${activeVariant?.leaveOriginAt.replace(':', '') || 'jadwal'}.ics`, content);
-    setFeedbackBanner('File jadwal (.ics) berhasil diunduh.');
+    showToast('File jadwal (.ics) berhasil diunduh.');
   };
 
   const handleSaveRoutine = () => {
@@ -563,8 +601,115 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         .join(' + ')}`,
     });
     onRoutineSaved();
-    setFeedbackBanner('Rute rutin disimpan ke tab Info & Profil.');
+    showToast('Rute rutin disimpan ke tab Info & Profil.');
   };
+
+  const handleShareRoute = async () => {
+    if (!origin || !destination) return;
+    const params = new URLSearchParams();
+    params.set('from_label', origin.label);
+    params.set('from_lat', String(origin.lat));
+    params.set('from_lng', String(origin.lng));
+    if (origin.stationId) params.set('from_st', origin.stationId);
+    params.set('to_label', destination.label);
+    params.set('to_lat', String(destination.lat));
+    params.set('to_lng', String(destination.lng));
+    if (destination.stationId) params.set('to_st', destination.stationId);
+    params.set('mode', mode);
+    params.set('time', activePlan?.query.targetTime || targetTime);
+
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    try {
+      window.history.replaceState(null, '', `?${params.toString()}`);
+    } catch {
+      // ignore history errors
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Tautan rute disalin ke clipboard.');
+        return;
+      }
+    } catch {
+      // fallback below
+    }
+    showToast('Tautan rute siap dibagikan dari bilah alamat.');
+  };
+
+  useEffect(() => {
+    if (urlInitializedRef.current || typeof window === 'undefined') return;
+    urlInitializedRef.current = true;
+    const sp = new URLSearchParams(window.location.search);
+    const fLat = Number(sp.get('from_lat'));
+    const fLng = Number(sp.get('from_lng'));
+    const tLat = Number(sp.get('to_lat'));
+    const tLng = Number(sp.get('to_lng'));
+    if (!Number.isFinite(fLat) || !Number.isFinite(fLng) || !Number.isFinite(tLat) || !Number.isFinite(tLng)) {
+      return;
+    }
+    const qOrigin: LocationInputValue = {
+      label: sp.get('from_label') || 'Titik Asal',
+      lat: fLat,
+      lng: fLng,
+      ...(sp.get('from_st') ? { stationId: sp.get('from_st')! } : {}),
+      source: sp.get('from_st') ? 'station' : 'pin',
+    };
+    const qDest: LocationInputValue = {
+      label: sp.get('to_label') || 'Titik Tujuan',
+      lat: tLat,
+      lng: tLng,
+      ...(sp.get('to_st') ? { stationId: sp.get('to_st')! } : {}),
+      source: sp.get('to_st') ? 'station' : 'pin',
+    };
+    const qMode: PlanTimeMode = sp.get('mode') === 'DEPART_NOW' ? 'DEPART_NOW' : 'ARRIVE_BY';
+    const qTime = sp.get('time') || '10:00';
+    setOrigin(qOrigin);
+    setDestination(qDest);
+    setMode(qMode);
+    setTargetTime(qTime);
+    void runPlan({
+      orig: qOrigin,
+      dest: qDest,
+      planMode: qMode,
+      time: qTime,
+      ovOrigStationId: undefined,
+      ovDestStationId: undefined,
+    });
+  }, [runPlan]);
+
+  const commuteShortcuts = useMemo(() => {
+    if (!savedPlaces || savedPlaces.length < 2) return [];
+    const home =
+      savedPlaces.find((p) => /rumah|home|kost|apartemen/i.test(p.label)) || savedPlaces[0];
+    const work =
+      savedPlaces.find((p) => p.id !== home.id && /kantor|office|kampus|kerja/i.test(p.label)) ||
+      savedPlaces.find((p) => p.id !== home.id);
+    if (!home || !work) return [];
+
+    const toPlaceVal = (p: SavedPlace): LocationInputValue => ({
+      label: p.address ? `${p.label} (${p.address})` : p.label,
+      lat: p.lat,
+      lng: p.lng,
+      ...(p.preferredStationId ? { stationId: p.preferredStationId } : {}),
+      source: 'saved',
+    });
+
+    const wibHour = Number(getCurrentWibHHMM().split(':')[0] || 9);
+    const goWorkFirst = wibHour < 14;
+    const goWork = {
+      id: 'shortcut-go-work',
+      label: `Pergi ke ${work.label}`,
+      orig: toPlaceVal(home),
+      dest: toPlaceVal(work),
+    };
+    const goHome = {
+      id: 'shortcut-go-home',
+      label: `Pulang ke ${home.label}`,
+      orig: toPlaceVal(work),
+      dest: toPlaceVal(home),
+    };
+    return goWorkFirst ? [goWork, goHome] : [goHome, goWork];
+  }, [savedPlaces]);
 
   const countdownState =
     reminderActive && activeVariant
@@ -588,8 +733,39 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         </p>
       </header>
 
-      {/* Single-row Scrollable Quick Presets */}
-      <div className="scroll-chip-row" aria-label="Contoh rute populer">
+      {/* 1-Tap Commuter Shortcuts & Quick Presets */}
+      <div className="scroll-chip-row" aria-label="Pintasan perjalanan & contoh rute populer">
+        {commuteShortcuts.map((sc) => (
+          <button
+            key={sc.id}
+            type="button"
+            id={sc.id}
+            data-testid={sc.id}
+            className="chip active"
+            onClick={() => {
+              setOrigin(sc.orig);
+              setDestination(sc.dest);
+              setMode('DEPART_NOW');
+              const nowStr = getCurrentWibHHMM();
+              setTargetTime(nowStr);
+              setOverrideOriginStationId(undefined);
+              setOverrideDestStationId(undefined);
+              void runPlan({
+                orig: sc.orig,
+                dest: sc.dest,
+                planMode: 'DEPART_NOW',
+                time: nowStr,
+                ovOrigStationId: undefined,
+                ovDestStationId: undefined,
+                scrollToResult: true,
+              });
+            }}
+          >
+            <Home size={13} aria-hidden="true" />
+            <span>{sc.label}</span>
+          </button>
+        ))}
+
         {PRESET_SCENARIOS.map((preset) => (
           <button
             key={preset.id}
@@ -939,7 +1115,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 data-testid="hero-safety-badge"
               >
                 <ShieldCheck size={13} aria-hidden="true" />
-                {getSafetyBadgeLabel(activeVariant.safetyMode)}
+                {getSafetyBadgeLabel(activeVariant.safetyMode, activePlan.query.mode)}
               </span>
             </div>
 
@@ -989,7 +1165,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                     notifiedFlagsRef.current = { tenMin: false, leaveNow: false };
                   }}
                 >
-                  <span className="variant-tab-label">{getVariantTabShortLabel(vMode)}</span>
+                  <span className="variant-tab-label">{getVariantTabShortLabel(vMode, activePlan.query.mode)}</span>
                   <span className="variant-tab-time">{variant.leaveOriginAt}</span>
                   <span className="variant-tab-sub">
                     KA {variant.railDepartureAt} · {variant.totalDurationMin} mnt
@@ -1000,6 +1176,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           </div>
 
           {/* Warning Banners */}
+          {activePlan.warnings.isLastTrain && (
+            <div className="warning-banner" data-testid="warning-last-train">
+              <Clock size={17} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Keberangkatan terakhir hari ini</strong>
+                {activePlan.warnings.lastTrainMessage && (
+                  <p style={{ marginTop: 2 }}>{activePlan.warnings.lastTrainMessage}</p>
+                )}
+              </div>
+            </div>
+          )}
+
           {activePlan.warnings.kaLokalTicketRequired && (
             <div className="warning-banner lokal" data-testid="warning-ka-lokal">
               <Ticket size={17} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
@@ -1198,7 +1386,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                       <div className="timeline-sub">
                         {leg.fromStationName} ({leg.departureTime}) → {leg.toStationName} (
                         {leg.arrivalTime}) · <strong>{leg.durationMin} mnt</strong> ·{' '}
-                        {leg.stopsCount} stasiun · {formatIdr(leg.fareIdr)}
+                        {leg.stopsCount} stasiun ·{' '}
+                        {leg.fareIncludedInKrlTap
+                          ? 'Terintegrasi 1× tap-in KRL'
+                          : formatIdr(leg.fareIdr)}
                       </div>
                       <div className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
                         Arah {leg.headsign} · {leg.dataSource}
@@ -1424,6 +1615,17 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
             <button
               type="button"
+              id="share-route-btn"
+              data-testid="share-route-btn"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void handleShareRoute()}
+            >
+              <Share2 size={15} aria-hidden="true" />
+              Bagikan Link
+            </button>
+
+            <button
+              type="button"
               id="show-on-map-btn"
               data-testid="show-on-map-btn"
               className="btn btn-primary btn-sm"
@@ -1443,6 +1645,13 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           <p className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
             {activePlan.dataSourceSummary} · Diperbarui {activePlan.generatedAtWib} WIB
           </p>
+        </div>
+      )}
+
+      {toastMsg && (
+        <div role="status" className="toast-banner" data-testid="planner-toast">
+          <Check size={15} color="#22C55E" aria-hidden="true" />
+          <span>{toastMsg}</span>
         </div>
       )}
     </section>

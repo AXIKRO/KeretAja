@@ -91,6 +91,8 @@ export interface TrainDeparture {
   delayMinutes: number;
   dataSource: string;
   isDelayed: boolean;
+  isLastTrain?: boolean;
+  isNextDay?: boolean;
 }
 
 export interface TripStop {
@@ -138,6 +140,13 @@ export interface ActiveTrainPosition {
   segmentProgress?: number; // 0..1 between currentOrLast and next station
   lastStopTime?: string; // HH:mm
   nextStopTime?: string | null; // HH:mm
+  lastStationLat?: number;
+  lastStationLng?: number;
+  nextStationLat?: number;
+  nextStationLng?: number;
+  lastStopSec?: number;
+  nextStopSec?: number;
+  serverNowSec?: number;
   isCrowdsourced?: boolean;
   livePassengerCount?: number;
   lastCheckinAgoMin?: number;
@@ -174,6 +183,7 @@ export interface RailLeg {
   delayMinutes: number;
   dataSource: string;
   fareIdr: number;
+  fareIncludedInKrlTap?: boolean;
   transferWaitBeforeMin?: number;
   transferStationNote?: string;
 }
@@ -310,6 +320,8 @@ export interface JourneyPlanResponse {
     longHeadwayMessage?: string;
     delayDetected: boolean;
     delayMessage?: string;
+    isLastTrain?: boolean;
+    lastTrainMessage?: string;
   };
   directFallback?: {
     durationMin: number;

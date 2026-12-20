@@ -1371,7 +1371,7 @@
 
 .departure-group {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
 }
 
@@ -1383,6 +1383,8 @@
 
 .departure-row {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   text-align: left;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1410,8 +1412,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
   font-size: 11.5px;
   color: var(--ink-muted);
+}
+
+.departure-card-top > span:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .departure-card-main {
@@ -1938,6 +1946,91 @@
   background: var(--brand);
   border-color: var(--brand);
   color: #FFFFFF;
+}
+
+/* Live Train Arrow Markers & Telemetry Tag */
+
+.train-marker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.train-marker-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+.train-arrow-svg {
+  display: block;
+  transform-origin: center;
+  transition: transform 350ms linear;
+}
+
+.train-arrow-chevron {
+  animation: train-arrow-glide 1.35s ease-in-out infinite;
+}
+
+.train-marker-tag {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 17, 21, 0.88);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.toast-banner {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-height, 64px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill, 9999px);
+  background: #14171f;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+@keyframes train-arrow-glide {
+  0%, 100% {
+    transform: translateY(1.5px);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 1;
+  }
 }
 
 /* Train Telemetry Progress Bar (floating card) */

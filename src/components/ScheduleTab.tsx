@@ -685,7 +685,13 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   </span>
                 </span>
                 <span className="departure-countdown">
-                  {dep.countdownMin <= 0 ? 'Segera' : `${dep.countdownMin} mnt`}
+                  {dep.isNextDay
+                    ? `Besok ${dep.effectiveDeparture}`
+                    : dep.countdownMin <= 0
+                      ? 'Segera'
+                      : dep.countdownMin >= 60
+                        ? `${Math.floor(dep.countdownMin / 60)}j ${dep.countdownMin % 60}m`
+                        : `${dep.countdownMin} mnt`}
                 </span>
               </div>
 
@@ -718,8 +724,16 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
               <div className="departure-card-foot">
                 <div className="chip-row" style={{ gap: 5 }}>
-                  {dep.countdownMin <= 15 && dep.countdownMin >= 0 && (
-                    <span className="badge badge-live">Live</span>
+                  {(() => {
+                    const [qh = 0, qm = 0] = queryTime.split(':').map(Number);
+                    const [nh = 0, nm = 0] = formatWibClockHHMM().split(':').map(Number);
+                    const nearRealNow = Math.abs((qh * 60 + qm) - (nh * 60 + nm)) <= 15;
+                    return !dep.isNextDay && nearRealNow && dep.countdownMin <= 15 && dep.countdownMin >= 0 ? (
+                      <span className="badge badge-live">Live</span>
+                    ) : null;
+                  })()}
+                  {dep.isLastTrain && (
+                    <span className="badge badge-warn">Kereta Terakhir</span>
                   )}
                   {dep.delayMinutes > 0 ? (
                     <span className="badge badge-danger tabular-nums">
@@ -807,11 +821,13 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
               {!loadingTrip && selectedTrip.stops.length > 0 && (
                 <div className="stop-list" data-testid="trip-stops-list">
-                  {selectedTrip.stops.map((stop) => (
+                  {selectedTrip.stops.map((stop) => {
+                    const isStationFocus = stop.stationId === selectedStationId;
+                    return (
                     <div
                       key={`${stop.stationId}-${stop.stopSequence}`}
                       className={`stop-item${stop.passed ? ' passed' : ''}${
-                        stop.isCurrent ? ' current' : ''
+                        stop.isCurrent || isStationFocus ? ' current' : ''
                       }`}
                     >
                       <span
@@ -830,26 +846,32 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                           width: 10,
                           height: 10,
                           borderRadius: '9999px',
-                          backgroundColor: stop.isCurrent
+                          backgroundColor: stop.isCurrent || isStationFocus
                             ? selectedTrip.colorHex
                             : stop.passed
                               ? 'var(--border-strong)'
                               : 'var(--bg-surface)',
                           border: `2px solid ${
-                            stop.passed ? 'var(--border-strong)' : selectedTrip.colorHex
+                            stop.passed && !isStationFocus ? 'var(--border-strong)' : selectedTrip.colorHex
                           }`,
                           display: 'inline-block',
                         }}
                       />
 
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <span>{stop.stationName}</span>
-                        {stop.isCurrent && (
-                          <span className="badge badge-safe">Posisi Saat Ini</span>
-                        )}
+                        <span style={{ fontWeight: isStationFocus ? 800 : undefined }}>{stop.stationName}</span>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          {isStationFocus && (
+                            <span className="badge badge-neutral">Stasiun Anda</span>
+                          )}
+                          {stop.isCurrent && (
+                            <span className="badge badge-safe">Posisi Saat Ini</span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
