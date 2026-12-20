@@ -1,7 +1,7 @@
 import { getStations, haversineMeters, getCurrentWibHHMM } from './railEngine.js';
 import { isGoogleMapsUrl, parseGoogleMapsLink } from './googleMapsLinkParser.js';
 
-const PHOTON_TIMEOUT_MS = 2500;
+const PHOTON_TIMEOUT_MS = 5000;
 const OSRM_TIMEOUT_MS = 2500;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 250;
@@ -153,6 +153,13 @@ export const LANDMARKS = [
     keywords: ['bintaro', 'bintaro jaya xchange', 'bxc', 'jurangmangu'],
   },
   {
+    label: 'Metropolitan Mall Bekasi',
+    subtitle: 'Jl. KH Noer Ali, Kalimalang, Bekasi Selatan',
+    lat: -6.2486,
+    lng: 106.9925,
+    keywords: ['metropolitan mall', 'mall metropolitan', 'metmal', 'mm bekasi', 'metropolitan bekasi'],
+  },
+  {
     label: 'Summarecon Bekasi',
     subtitle: 'Marga Mulya, Bekasi Utara',
     lat: -6.2261,
@@ -242,6 +249,36 @@ function scoreTextMatch(queryNorm, targetTexts) {
     }
   }
   return best;
+}
+
+// Fallback for when the public Photon instance rejects/times out (common from shared Worker IPs).
+async function fetchNominatimPlaces(query) {
+  const url = new URL('https://nominatim.openstreetmap.org/search');
+  url.searchParams.set('q', query.trim());
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('limit', '6');
+  url.searchParams.set('countrycodes', 'id');
+  url.searchParams.set('viewbox', '105.9,-5.9,107.6,-6.8');
+  url.searchParams.set('bounded', '1');
+  try {
+    const res = await fetch(url.href, {
+      signal: AbortSignal.timeout(PHOTON_TIMEOUT_MS),
+      headers: { 'User-Agent': 'KeretAja/1.0 (+https://github.com/AXIKRO/KeretAja)', Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : [])
+      .map((r) => ({
+        label: r.name || String(r.display_name || '').split(',')[0] || 'Lokasi',
+        subtitle: String(r.display_name || '').split(',').slice(1, 4).join(',').trim() || 'Jabodetabek & Sekitarnya',
+        lat: Number(r.lat),
+        lng: Number(r.lon),
+        source: 'nominatim',
+      }))
+      .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
+  } catch {
+    return [];
+  }
 }
 
 async function fetchPhotonPlaces(query, biasLatLng) {
@@ -379,7 +416,8 @@ export async function searchPlaces(query, biasLatLng = null) {
 
   // (c) Photon OSM search (skip external network call if query is < 2 chars)
   if (trimmed.length >= 2) {
-    const photonResults = await fetchPhotonPlaces(trimmed, biasLatLng);
+    let photonResults = await fetchPhotonPlaces(trimmed, biasLatLng);
+    if (photonResults.length === 0) photonResults = await fetchNominatimPlaces(trimmed);
     for (let i = 0; i < photonResults.length; i += 1) {
       candidates.push({
         score: 50 - i * 3,

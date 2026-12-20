@@ -287,6 +287,7 @@ export interface JourneyPlanRequest {
 export interface JourneyPlanResponse {
   status: 'OK' | 'NO_SERVICE_TODAY';
   message?: string;
+  plannedForTomorrow?: boolean;
   nextDayFirstTrain?: {
     trainNo: string;
     lineName: string;
