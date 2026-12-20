@@ -1,9 +1,11 @@
-import linesData from '../data/lines.json' with { type: 'json' };
-import stationsData from '../data/stations.json' with { type: 'json' };
-import stationAccessData from '../data/station_access.json' with { type: 'json' };
-import transitConnectorsData from '../data/transit_connectors.json' with { type: 'json' };
-import schedulesData from '../data/schedules.json' with { type: 'json' };
-import railGeometryData from '../data/rail_geometry.json' with { type: 'json' };
+import {
+  linesData,
+  stationsData,
+  stationAccessData,
+  transitConnectorsData,
+  schedulesData,
+  railGeometryData,
+} from './railData.js';
 
 const lineMap = new Map(linesData.map((l) => [l.id, l]));
 const stationMap = new Map(stationsData.map((s) => [s.id, s]));
