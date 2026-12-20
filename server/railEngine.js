@@ -1,0 +1,981 @@
+import linesData from '../data/lines.json' with { type: 'json' };
+import stationsData from '../data/stations.json' with { type: 'json' };
+import stationAccessData from '../data/station_access.json' with { type: 'json' };
+import transitConnectorsData from '../data/transit_connectors.json' with { type: 'json' };
+import schedulesData from '../data/schedules.json' with { type: 'json' };
+import railGeometryData from '../data/rail_geometry.json' with { type: 'json' };
+
+const lineMap = new Map(linesData.map((l) => [l.id, l]));
+const stationMap = new Map(stationsData.map((s) => [s.id, s]));
+const trips = schedulesData.trips || [];
+
+// Connectors indexed by stationId
+const connectorsByStation = new Map();
+for (const tc of transitConnectorsData) {
+  if (!connectorsByStation.has(tc.stationId)) {
+    connectorsByStation.set(tc.stationId, []);
+  }
+  connectorsByStation.get(tc.stationId).push(tc);
+}
+
+// Precompute station stop index & bucketed departure index for fast CSA/RAPTOR search
+const stationDeparturesIndex = new Map(); // stationId -> Array<{ tripIdx, stopIdx, depSec, bucketKey }>
+const stationBucketIndex = new Map(); // stationId -> Map<bucketKey, Array<{ tripIdx, stopIdx, depSec }>>
+
+function canTransferAtStation(stationId) {
+  const st = stationMap.get(stationId);
+  if (!st) return false;
+  return Boolean(st.isTransferHub || (st.lines && st.lines.length > 1));
+}
+
+for (let tripIdx = 0; tripIdx < trips.length; tripIdx++) {
+  const trip = trips[tripIdx];
+  const bucketKey = `${trip.lineId}|${trip.directionGroup}|${trip.headsign}`;
+  const stops = trip.stops;
+  for (let stopIdx = 0; stopIdx < stops.length - 1; stopIdx++) {
+    const [stationId, , depSec] = stops[stopIdx];
+    if (!stationDeparturesIndex.has(stationId)) {
+      stationDeparturesIndex.set(stationId, []);
+      stationBucketIndex.set(stationId, new Map());
+    }
+    stationDeparturesIndex.get(stationId).push({ tripIdx, stopIdx, depSec, bucketKey });
+
+    const bMap = stationBucketIndex.get(stationId);
+    if (!bMap.has(bucketKey)) bMap.set(bucketKey, []);
+    bMap.get(bucketKey).push({ tripIdx, stopIdx, depSec });
+  }
+}
+
+for (const list of stationDeparturesIndex.values()) {
+  list.sort((a, b) => a.depSec - b.depSec);
+}
+for (const bMap of stationBucketIndex.values()) {
+  for (const list of bMap.values()) {
+    list.sort((a, b) => a.depSec - b.depSec);
+  }
+}
+
+// --- Utilities ---
+
+export function parseTimeToSec(hhmm) {
+  if (!hhmm || typeof hhmm !== 'string') return 0;
+  const parts = hhmm.trim().split(':');
+  const h = Number(parts[0]) || 0;
+  const m = Number(parts[1]) || 0;
+  const s = Number(parts[2]) || 0;
+  return h * 3600 + m * 60 + s;
+}
+
+export function formatSecToHHMM(sec) {
+  const clamped = Math.max(0, Math.round(sec));
+  const totalMin = Math.floor(clamped / 60);
+  const h = Math.floor(totalMin / 60) % 24;
+  const m = totalMin % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function getCurrentWibDate() {
+  const wibStr = new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' });
+  return new Date(wibStr);
+}
+
+export function getCurrentWibHHMM() {
+  const d = getCurrentWibDate();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+}
+
+function computeBearing(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const toDeg = (rad) => (rad * 180) / Math.PI;
+  const phi1 = toRad(lat1);
+  const phi2 = toRad(lat2);
+  const dLambda = toRad(lng2 - lng1);
+  const y = Math.sin(dLambda) * Math.cos(phi2);
+  const x =
+    Math.cos(phi1) * Math.sin(phi2) -
+    Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+  const brng = (toDeg(Math.atan2(y, x)) + 360) % 360;
+  return Math.round(brng);
+}
+
+function resolveDelayMinutes(activeDelaysByLine, lineId) {
+  const entry = activeDelaysByLine?.[lineId];
+  if (entry == null) return 0;
+  if (typeof entry === 'number') return Number.isFinite(entry) && entry > 0 ? Math.round(entry) : 0;
+  if (typeof entry === 'object') {
+    if (entry.verified === false) return 0;
+    const mins = Number(entry.delayMinutes || 0);
+    return Number.isFinite(mins) && mins > 0 ? Math.round(mins) : 0;
+  }
+  return 0;
+}
+
+function getDelaySecForLine(lineId, activeDelaysByLine = {}) {
+  const mins = resolveDelayMinutes(activeDelaysByLine, lineId);
+  return mins > 0 ? Math.round(mins * 60) : 0;
+}
+
+function formatDataSource(delayMinutes) {
+  return delayMinutes > 0
+    ? `Terkoreksi Laporan (+${delayMinutes} mnt)`
+    : 'Jadwal GAPEKA';
+}
+
+// --- Data Getters ---
+
+export function getLines() {
+  return linesData;
+}
+
+export function getStations() {
+  return stationsData;
+}
+
+export function getStationById(id) {
+  return stationMap.get(id) || null;
+}
+
+export function getNearbyStations(lat, lng, limit = 5) {
+  const enriched = stationsData.map((st) => {
+    const distanceMeters = haversineMeters(lat, lng, st.lat, st.lng);
+    const walkMinutes = Math.max(1, Math.round(distanceMeters / 75));
+    const driveMinutes = Math.max(2, Math.round((distanceMeters * 1.35) / 420));
+    return {
+      ...st,
+      distanceMeters,
+      walkMinutes,
+      driveMinutes,
+    };
+  });
+  enriched.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  return enriched.slice(0, limit);
+}
+
+export function getStationAccess(stationId) {
+  const station = getStationById(stationId);
+  if (!station) return null;
+  const access = stationAccessData[stationId] || {
+    gates: [],
+    parking: [],
+    ojolDropoffs: [],
+  };
+  return {
+    station,
+    gates: access.gates || [],
+    parking: access.parking || [],
+    ojolDropoffs: access.ojolDropoffs || [],
+    transitConnectors: getTransitConnectors(stationId),
+  };
+}
+
+export function getTransitConnectors(stationId) {
+  if (!stationId) return transitConnectorsData;
+  return connectorsByStation.get(stationId) || [];
+}
+
+export function getRailGeometry() {
+  return railGeometryData;
+}
+
+export function getScheduleVersion() {
+  return schedulesData.version || 'GAPEKA-2026.1';
+}
+
+// --- Fare Calculation ---
+
+function computeKrlDistanceFare(km) {
+  if (km <= 0) return 3000;
+  return 3000 + Math.max(0, Math.ceil((km - 25) / 10)) * 1000;
+}
+
+export function calculateRailFare(legs = []) {
+  if (!Array.isArray(legs) || legs.length === 0) {
+    return { krlFareIdr: 0, kaLokalFareIdr: 0, railTotalIdr: 0, legFares: [] };
+  }
+
+  let krlFareIdr = 0;
+  let kaLokalFareIdr = 0;
+  const legFares = new Array(legs.length).fill(0);
+
+  // Contiguous KRL legs share one tap-in/tap-out fare based on cumulative KRL distance
+  let idx = 0;
+  while (idx < legs.length) {
+    const leg = legs[idx];
+    const line = lineMap.get(leg.lineId);
+    const operator = leg.operator || line?.operator || 'KRL';
+
+    if (operator === 'KA_LOKAL') {
+      const flatFare = line?.flatFareIdr ?? 3000;
+      legFares[idx] = flatFare;
+      kaLokalFareIdr += flatFare;
+      idx += 1;
+    } else {
+      // Group contiguous KRL legs
+      let cumKm = 0;
+      let prevTotalFare = 0;
+      while (idx < legs.length) {
+        const curLeg = legs[idx];
+        const curLine = lineMap.get(curLeg.lineId);
+        const curOp = curLeg.operator || curLine?.operator || 'KRL';
+        if (curOp !== 'KRL') break;
+        cumKm += Number(curLeg.distanceKm || 0);
+        const newTotalFare = computeKrlDistanceFare(cumKm);
+        const incremental = newTotalFare - prevTotalFare;
+        legFares[idx] = incremental;
+        prevTotalFare = newTotalFare;
+        idx += 1;
+      }
+      krlFareIdr += prevTotalFare;
+    }
+  }
+
+  return {
+    krlFareIdr,
+    kaLokalFareIdr,
+    railTotalIdr: krlFareIdr + kaLokalFareIdr,
+    legFares,
+  };
+}
+
+// --- Station Departures, Trip Detail & Active Trains ---
+
+export function getStationDepartures(
+  stationId,
+  timeWib = null,
+  direction = null,
+  activeDelaysByLine = {}
+) {
+  const entries = stationDeparturesIndex.get(stationId);
+  if (!entries) return [];
+
+  const nowSec = parseTimeToSec(timeWib || getCurrentWibHHMM());
+  const dirNeedle = direction ? String(direction).trim().toLowerCase() : null;
+  const endOfDaySec = 23 * 3600 + 59 * 60 + 59;
+
+  const results = [];
+  for (const entry of entries) {
+    const trip = trips[entry.tripIdx];
+    const line = lineMap.get(trip.lineId);
+    if (!line) continue;
+
+    if (dirNeedle) {
+      const matchDir =
+        trip.directionGroup.toLowerCase().includes(dirNeedle) ||
+        trip.headsign.toLowerCase().includes(dirNeedle);
+      if (!matchDir) continue;
+    }
+
+    const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
+    const delaySec = delayMinutes * 60;
+    const schedDepSec = entry.depSec;
+    const effDepSec = schedDepSec + delaySec;
+
+    if (effDepSec < nowSec || effDepSec > endOfDaySec) continue;
+
+    const lastStop = trip.stops[trip.stops.length - 1];
+    const effTerminusArrSec = lastStop[1] + delaySec;
+
+    results.push({
+      trainNo: trip.trainNo,
+      lineId: trip.lineId,
+      lineName: line.name,
+      colorHex: line.colorHex,
+      operator: line.operator,
+      headsign: trip.headsign,
+      directionGroup: trip.directionGroup,
+      scheduledDeparture: formatSecToHHMM(schedDepSec),
+      effectiveDeparture: formatSecToHHMM(effDepSec),
+      departureSec: effDepSec,
+      countdownMin: Math.max(0, Math.round((effDepSec - nowSec) / 60)),
+      stopsCount: trip.stops.length - entry.stopIdx - 1,
+      estimatedArrivalTerminus: formatSecToHHMM(effTerminusArrSec),
+      delayMinutes,
+      dataSource: formatDataSource(delayMinutes),
+      isDelayed: delayMinutes > 0,
+    });
+  }
+
+  results.sort((a, b) => a.departureSec - b.departureSec);
+  return results.slice(0, 40);
+}
+
+export function getTripDetail(trainNo, nowWib = null, activeDelaysByLine = {}) {
+  const trip = trips.find((t) => t.trainNo === trainNo);
+  if (!trip) return null;
+
+  const line = lineMap.get(trip.lineId);
+  const nowSec = parseTimeToSec(nowWib || getCurrentWibHHMM());
+  const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
+  const delaySec = delayMinutes * 60;
+
+  const stops = trip.stops.map(([stationId, arrSec, depSec, cumKm], idx) => {
+    const st = stationMap.get(stationId);
+    const effArr = arrSec + delaySec;
+    const effDep = depSec + delaySec;
+    return {
+      stationId,
+      stationName: st ? st.name : stationId,
+      arrivalTime: formatSecToHHMM(arrSec),
+      departureTime: formatSecToHHMM(depSec),
+      effectiveArrivalTime: formatSecToHHMM(effArr),
+      effectiveDepartureTime: formatSecToHHMM(effDep),
+      stopSequence: idx + 1,
+      cumulativeKm: cumKm,
+      passed: nowSec > effDep,
+      isCurrent: nowSec >= effArr && nowSec <= effDep,
+    };
+  });
+
+  return {
+    trainNo: trip.trainNo,
+    lineId: trip.lineId,
+    lineName: line ? line.name : trip.lineId,
+    colorHex: line ? line.colorHex : '#64748B',
+    operator: line ? line.operator : 'KRL',
+    headsign: trip.headsign,
+    delayMinutes,
+    dataSource: formatDataSource(delayMinutes),
+    stops,
+  };
+}
+
+export function getActiveTrains(
+  nowWib = null,
+  lineFilter = null,
+  activeDelaysByLine = {}
+) {
+  const nowSec = parseTimeToSec(nowWib || getCurrentWibHHMM());
+  const active = [];
+
+  let allowedLines = null;
+  if (Array.isArray(lineFilter) && lineFilter.length > 0) {
+    allowedLines = new Set(lineFilter.map((id) => String(id).trim()).filter(Boolean));
+  } else if (typeof lineFilter === 'string' && lineFilter.trim()) {
+    allowedLines = new Set(lineFilter.split(',').map((id) => id.trim()).filter(Boolean));
+  }
+
+  for (const trip of trips) {
+    if (allowedLines && !allowedLines.has(trip.lineId)) continue;
+    const line = lineMap.get(trip.lineId);
+    if (!line) continue;
+
+    const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
+    const effectiveSec = nowSec - delayMinutes * 60;
+    const stops = trip.stops;
+    const firstDep = stops[0][2];
+    const lastArr = stops[stops.length - 1][1];
+
+    if (effectiveSec < firstDep || effectiveSec > lastArr) continue;
+
+    let pos = null;
+    for (let i = 0; i < stops.length; i++) {
+      const [sid, arrSec, depSec, km] = stops[i];
+      const st = stationMap.get(sid);
+      if (!st) continue;
+
+      if (effectiveSec >= arrSec && effectiveSec <= depSec) {
+        const nextStop = i + 1 < stops.length ? stops[i + 1] : null;
+        const nextSt = nextStop ? stationMap.get(nextStop[0]) : null;
+        const prevSt = i > 0 ? stationMap.get(stops[i - 1][0]) : null;
+        const bearing = nextSt
+          ? computeBearing(st.lat, st.lng, nextSt.lat, nextSt.lng)
+          : prevSt
+            ? computeBearing(prevSt.lat, prevSt.lng, st.lat, st.lng)
+            : 0;
+
+        pos = {
+          trainNo: trip.trainNo,
+          lineId: trip.lineId,
+          lineName: line.name,
+          colorHex: line.colorHex,
+          operator: line.operator,
+          headsign: trip.headsign,
+          lat: st.lat,
+          lng: st.lng,
+          bearing,
+          speedKmh: 0,
+          status: 'BERHENTI',
+          currentOrLastStationId: sid,
+          currentOrLastStationName: st.name,
+          nextStationId: nextStop ? nextStop[0] : null,
+          nextStationName: nextSt ? nextSt.name : null,
+          nextStationEtaMin: nextStop
+            ? Math.max(1, Math.round((nextStop[1] - effectiveSec) / 60))
+            : null,
+          delayMinutes,
+          dataSource: formatDataSource(delayMinutes),
+        };
+        break;
+      }
+
+      if (i + 1 < stops.length) {
+        const [nextId, nextArrSec, , nextKm] = stops[i + 1];
+        if (effectiveSec > depSec && effectiveSec < nextArrSec) {
+          const nextSt = stationMap.get(nextId);
+          if (!nextSt) break;
+          const spanSec = Math.max(1, nextArrSec - depSec);
+          const ratio = (effectiveSec - depSec) / spanSec;
+          const lat = Number((st.lat + (nextSt.lat - st.lat) * ratio).toFixed(5));
+          const lng = Number((st.lng + (nextSt.lng - st.lng) * ratio).toFixed(5));
+          const segKm = Math.max(0.6, nextKm - km);
+          const rawSpeed = Math.round(segKm / (spanSec / 3600));
+          const speedKmh = Math.min(78, Math.max(25, rawSpeed));
+
+          pos = {
+            trainNo: trip.trainNo,
+            lineId: trip.lineId,
+            lineName: line.name,
+            colorHex: line.colorHex,
+            operator: line.operator,
+            headsign: trip.headsign,
+            lat,
+            lng,
+            bearing: computeBearing(st.lat, st.lng, nextSt.lat, nextSt.lng),
+            speedKmh,
+            status: 'MELAJU',
+            currentOrLastStationId: sid,
+            currentOrLastStationName: st.name,
+            nextStationId: nextId,
+            nextStationName: nextSt.name,
+            nextStationEtaMin: Math.max(1, Math.round((nextArrSec - effectiveSec) / 60)),
+            delayMinutes,
+            dataSource: formatDataSource(delayMinutes),
+          };
+          break;
+        }
+      }
+    }
+
+    if (pos) active.push(pos);
+  }
+
+  return active;
+}
+
+// --- Journey Planning (CSA / Multi-Round RAPTOR) ---
+
+function binarySearchFirst(arr, minSchedDepSec) {
+  let lo = 0;
+  let hi = arr.length - 1;
+  let ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid].depSec >= minSchedDepSec) {
+      ans = mid;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return ans;
+}
+
+function buildRailLeg(segment, delayMinutes, transferWaitBeforeMin, transferStationName, transferBufferMin) {
+  const trip = trips[segment.tripIdx];
+  const line = lineMap.get(trip.lineId);
+  const fromStop = trip.stops[segment.fromIdx];
+  const toStop = trip.stops[segment.toIdx];
+  const fromSt = stationMap.get(fromStop[0]);
+  const toSt = stationMap.get(toStop[0]);
+
+  const delaySec = delayMinutes * 60;
+  const schedDepSec = fromStop[2];
+  const schedArrSec = toStop[1];
+  const effDepSec = schedDepSec + delaySec;
+  const effArrSec = schedArrSec + delaySec;
+  const distanceKm = Number(Math.max(0.5, toStop[3] - fromStop[3]).toFixed(1));
+
+  const leg = {
+    lineId: trip.lineId,
+    lineName: line ? line.name : trip.lineId,
+    colorHex: line ? line.colorHex : '#64748B',
+    operator: line ? line.operator : 'KRL',
+    trainNo: trip.trainNo,
+    headsign: trip.headsign,
+    fromStationId: fromStop[0],
+    fromStationName: fromSt ? fromSt.name : fromStop[0],
+    toStationId: toStop[0],
+    toStationName: toSt ? toSt.name : toStop[0],
+    departureTime: formatSecToHHMM(effDepSec),
+    arrivalTime: formatSecToHHMM(effArrSec),
+    scheduledDepartureTime: formatSecToHHMM(schedDepSec),
+    scheduledArrivalTime: formatSecToHHMM(schedArrSec),
+    durationMin: Math.max(1, Math.round((effArrSec - effDepSec) / 60)),
+    stopsCount: segment.toIdx - segment.fromIdx,
+    distanceKm,
+    delayMinutes,
+    dataSource: formatDataSource(delayMinutes),
+    fareIdr: 0,
+  };
+
+  if (transferWaitBeforeMin !== undefined) {
+    leg.transferWaitBeforeMin = transferWaitBeforeMin;
+    leg.transferStationNote = `Transit di ${transferStationName} (buffer ${transferBufferMin} mnt)`;
+  }
+
+  return leg;
+}
+
+function finalizeItinerary(segments, activeDelaysByLine) {
+  const legs = [];
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const trip = trips[seg.tripIdx];
+    const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
+    if (i === 0) {
+      legs.push(buildRailLeg(seg, delayMinutes));
+    } else {
+      const prevSeg = segments[i - 1];
+      const prevTrip = trips[prevSeg.tripIdx];
+      const prevDelaySec = getDelaySecForLine(prevTrip.lineId, activeDelaysByLine);
+      const curDelaySec = delayMinutes * 60;
+      const prevArrEff = prevTrip.stops[prevSeg.toIdx][1] + prevDelaySec;
+      const curDepEff = trip.stops[seg.fromIdx][2] + curDelaySec;
+      const transferStId = trip.stops[seg.fromIdx][0];
+      const transferSt = stationMap.get(transferStId);
+      const transferWaitMin = Math.max(0, Math.round((curDepEff - prevArrEff) / 60));
+      legs.push(
+        buildRailLeg(
+          seg,
+          delayMinutes,
+          transferWaitMin,
+          transferSt ? transferSt.name : transferStId,
+          transferSt ? transferSt.defaultTransferBufferMin : 6
+        )
+      );
+    }
+  }
+
+  const fareResult = calculateRailFare(legs);
+  for (let i = 0; i < legs.length; i++) {
+    legs[i].fareIdr = fareResult.legFares[i];
+  }
+
+  const firstTrip = trips[segments[0].tripIdx];
+  const lastTrip = trips[segments[segments.length - 1].tripIdx];
+  const railDepartureSec =
+    firstTrip.stops[segments[0].fromIdx][2] +
+    getDelaySecForLine(firstTrip.lineId, activeDelaysByLine);
+  const railArrivalSec =
+    lastTrip.stops[segments[segments.length - 1].toIdx][1] +
+    getDelaySecForLine(lastTrip.lineId, activeDelaysByLine);
+
+  return {
+    legs,
+    railDepartureSec,
+    railArrivalSec,
+    railDurationMin: Math.max(1, Math.round((railArrivalSec - railDepartureSec) / 60)),
+    transfersCount: segments.length - 1,
+    fareBreakdown: {
+      krlFareIdr: fareResult.krlFareIdr,
+      kaLokalFareIdr: fareResult.kaLokalFareIdr,
+      railTotalIdr: fareResult.railTotalIdr,
+    },
+  };
+}
+
+function findBestJourneyFromDeparture(
+  originStationId,
+  destStationId,
+  entry0,
+  maxArriveSec,
+  activeDelaysByLine
+) {
+  const trip0 = trips[entry0.tripIdx];
+  const delay0 = getDelaySecForLine(trip0.lineId, activeDelaysByLine);
+  const dep0Eff = entry0.depSec + delay0;
+
+  let best = null;
+  const consider = (segments, arrEff) => {
+    if (maxArriveSec !== null && arrEff > maxArriveSec) return;
+    const transfers = segments.length - 1;
+    // Prefer fastest arrival; mild 8-minute preference for fewer transfers
+    const score = (arrEff - dep0Eff) + transfers * 480;
+    if (!best || score < best.score || (score === best.score && transfers < best.transfers)) {
+      best = { segments, arrEff, transfers, score };
+    }
+  };
+
+  // Round 0: 0 transfers
+  const r0Stations = new Map(); // stationId -> { arrEff, stopIdx }
+  for (let i = entry0.stopIdx + 1; i < trip0.stops.length; i++) {
+    const [sid, arrSec] = trip0.stops[i];
+    if (sid === originStationId) break; // avoid cycling back around a loop
+    const arrEff = arrSec + delay0;
+    if (maxArriveSec !== null && arrEff > maxArriveSec) break;
+
+    if (sid === destStationId) {
+      consider([{ tripIdx: entry0.tripIdx, fromIdx: entry0.stopIdx, toIdx: i }], arrEff);
+      break;
+    }
+    if (canTransferAtStation(sid)) {
+      if (!r0Stations.has(sid) || arrEff < r0Stations.get(sid).arrEff) {
+        r0Stations.set(sid, { arrEff, stopIdx: i });
+      }
+    }
+  }
+
+  // If 0-transfer found, still allow Round 1 only if it could somehow be >8 min faster (rare, usually not)
+  const r1Stations = new Map(); // stationId -> { arrEff, seg0, seg1 }
+  for (const [hub1Id, hub1Info] of r0Stations.entries()) {
+    const hub1St = stationMap.get(hub1Id);
+    const buf1Sec = (hub1St ? hub1St.defaultTransferBufferMin : 6) * 60;
+    const minBoard1Eff = hub1Info.arrEff + buf1Sec;
+    if (maxArriveSec !== null && minBoard1Eff >= maxArriveSec) continue;
+
+    const bMap1 = stationBucketIndex.get(hub1Id);
+    if (!bMap1) continue;
+
+    const seg0 = { tripIdx: entry0.tripIdx, fromIdx: entry0.stopIdx, toIdx: hub1Info.stopIdx };
+
+    for (const [bucketKey1, list1] of bMap1.entries()) {
+      const [lineId1] = bucketKey1.split('|');
+      const delay1 = getDelaySecForLine(lineId1, activeDelaysByLine);
+      const minSchedDep1 = minBoard1Eff - delay1;
+      const idx1 = binarySearchFirst(list1, minSchedDep1);
+      if (idx1 === -1) continue;
+
+      const entry1 = list1[idx1];
+      if (entry1.tripIdx === entry0.tripIdx) continue;
+      const trip1 = trips[entry1.tripIdx];
+
+      for (let j = entry1.stopIdx + 1; j < trip1.stops.length; j++) {
+        const [sid2, arrSec2] = trip1.stops[j];
+        if (sid2 === hub1Id || sid2 === originStationId) break;
+        const arrEff2 = arrSec2 + delay1;
+        if (maxArriveSec !== null && arrEff2 > maxArriveSec) break;
+
+        if (sid2 === destStationId) {
+          consider(
+            [seg0, { tripIdx: entry1.tripIdx, fromIdx: entry1.stopIdx, toIdx: j }],
+            arrEff2
+          );
+          break;
+        }
+        if (canTransferAtStation(sid2) && !r0Stations.has(sid2)) {
+          const existing = r1Stations.get(sid2);
+          if (!existing || arrEff2 < existing.arrEff) {
+            r1Stations.set(sid2, {
+              arrEff: arrEff2,
+              seg0,
+              seg1: { tripIdx: entry1.tripIdx, fromIdx: entry1.stopIdx, toIdx: j },
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Round 2: 2 transfers (only needed if no 0/1-transfer found, or check fast 2-transfer)
+  if (!best) {
+    for (const [hub2Id, hub2Info] of r1Stations.entries()) {
+      const hub2St = stationMap.get(hub2Id);
+      const buf2Sec = (hub2St ? hub2St.defaultTransferBufferMin : 6) * 60;
+      const minBoard2Eff = hub2Info.arrEff + buf2Sec;
+      if (maxArriveSec !== null && minBoard2Eff >= maxArriveSec) continue;
+
+      const bMap2 = stationBucketIndex.get(hub2Id);
+      if (!bMap2) continue;
+
+      for (const [bucketKey2, list2] of bMap2.entries()) {
+        const [lineId2] = bucketKey2.split('|');
+        const delay2 = getDelaySecForLine(lineId2, activeDelaysByLine);
+        const minSchedDep2 = minBoard2Eff - delay2;
+        const idx2 = binarySearchFirst(list2, minSchedDep2);
+        if (idx2 === -1) continue;
+
+        const entry2 = list2[idx2];
+        if (entry2.tripIdx === hub2Info.seg1.tripIdx) continue;
+        const trip2 = trips[entry2.tripIdx];
+
+        for (let k = entry2.stopIdx + 1; k < trip2.stops.length; k++) {
+          const [sid3, arrSec3] = trip2.stops[k];
+          if (sid3 === hub2Id || sid3 === originStationId) break;
+          const arrEff3 = arrSec3 + delay2;
+          if (maxArriveSec !== null && arrEff3 > maxArriveSec) break;
+
+          if (sid3 === destStationId) {
+            consider(
+              [
+                hub2Info.seg0,
+                hub2Info.seg1,
+                { tripIdx: entry2.tripIdx, fromIdx: entry2.stopIdx, toIdx: k },
+              ],
+              arrEff3
+            );
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+function findNextDayFirstTrain(originStationId, destStationId, activeDelaysByLine) {
+  const entries = stationDeparturesIndex.get(originStationId) || [];
+  const sorted = entries
+    .map((e) => ({
+      entry: e,
+      effDep: e.depSec + getDelaySecForLine(trips[e.tripIdx].lineId, activeDelaysByLine),
+    }))
+    .sort((a, b) => a.effDep - b.effDep);
+
+  for (const { entry } of sorted) {
+    const found = findBestJourneyFromDeparture(
+      originStationId,
+      destStationId,
+      entry,
+      null,
+      activeDelaysByLine
+    );
+    if (found) {
+      const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+      const firstLeg = fin.legs[0];
+      return {
+        trainNo: firstLeg.trainNo,
+        lineName: firstLeg.lineName,
+        fromStationName: firstLeg.fromStationName,
+        departureTime: formatSecToHHMM(fin.railDepartureSec),
+        arrivalTime: formatSecToHHMM(fin.railArrivalSec),
+      };
+    }
+  }
+  return undefined;
+}
+
+export function planRailJourneys({
+  originStationId,
+  destStationId,
+  mode = 'ARRIVE_BY',
+  targetTimeWib = '10:00',
+  arrivalBufferMin = 10,
+  exitBufferMin = 0,
+  lastMileDurationMin = 0,
+  activeDelaysByLine = {},
+}) {
+  const originSt = getStationById(originStationId);
+  const destSt = getStationById(destStationId);
+  const targetSec = parseTimeToSec(targetTimeWib);
+
+  const effectiveRailArriveLimitSec =
+    mode === 'ARRIVE_BY'
+      ? targetSec -
+        Number(arrivalBufferMin || 0) * 60 -
+        Number(exitBufferMin || 0) * 60 -
+        Number(lastMileDurationMin || 0) * 60
+      : targetSec;
+
+  // Build delay summary if any line has active delay
+  const delayEntries = Object.keys(activeDelaysByLine || {})
+    .map((lineId) => [lineId, resolveDelayMinutes(activeDelaysByLine, lineId)])
+    .filter(([, mins]) => mins > 0);
+
+  if (!originSt || !destSt || originStationId === destStationId) {
+    return {
+      status: 'NO_SERVICE_TODAY',
+      variants: {},
+      recommendedMode: 'N',
+      effectiveRailArriveLimitSec,
+      longHeadwayWarning: false,
+      kaLokalWarning: false,
+      delayDetected: false,
+    };
+  }
+
+  const originEntries = stationDeparturesIndex.get(originStationId) || [];
+  const entriesWithEff = originEntries.map((entry) => {
+    const trip = trips[entry.tripIdx];
+    const delaySec = getDelaySecForLine(trip.lineId, activeDelaysByLine);
+    return { entry, effDep: entry.depSec + delaySec };
+  });
+
+  const rawCandidates = [];
+
+  if (mode === 'ARRIVE_BY') {
+    if (effectiveRailArriveLimitSec > 0) {
+      // Sort departures descending (latest first)
+      const candidates = entriesWithEff
+        .filter((x) => x.effDep < effectiveRailArriveLimitSec)
+        .sort((a, b) => b.effDep - a.effDep);
+
+      let minArrSeen = Infinity;
+      for (const { entry, effDep } of candidates) {
+        const found = findBestJourneyFromDeparture(
+          originStationId,
+          destStationId,
+          entry,
+          effectiveRailArriveLimitSec,
+          activeDelaysByLine
+        );
+        if (!found) continue;
+
+        // If same departure time as previous, replace only if strictly better score
+        const last = rawCandidates[rawCandidates.length - 1];
+        if (last && last.railDepartureSec === effDep) {
+          if (found.score < last._score) {
+            const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+            fin._score = found.score;
+            rawCandidates[rawCandidates.length - 1] = fin;
+            minArrSeen = Math.min(minArrSeen, fin.railArrivalSec);
+          }
+          continue;
+        }
+
+        // Pareto filter: earlier departure MUST achieve a strictly earlier arrival
+        if (found.arrEff < minArrSeen) {
+          const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+          fin._score = found.score;
+          rawCandidates.push(fin);
+          minArrSeen = fin.railArrivalSec;
+          if (rawCandidates.length >= 3) break;
+        }
+      }
+    }
+  } else {
+    // DEPART_NOW: earliest departures >= targetSec, removing strictly dominated departures
+    const candidates = entriesWithEff
+      .filter((x) => x.effDep >= targetSec)
+      .sort((a, b) => a.effDep - b.effDep);
+
+    for (const { entry, effDep } of candidates) {
+      const found = findBestJourneyFromDeparture(
+        originStationId,
+        destStationId,
+        entry,
+        null,
+        activeDelaysByLine
+      );
+      if (!found) continue;
+
+      const last = rawCandidates[rawCandidates.length - 1];
+      if (last && last.railDepartureSec === effDep) {
+        if (found.score < last._score) {
+          const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+          fin._score = found.score;
+          rawCandidates[rawCandidates.length - 1] = fin;
+        }
+        continue;
+      }
+
+      // If previous earlier departure(s) arrived at >= this arrival, they are dominated by this later departure
+      while (
+        rawCandidates.length > 0 &&
+        rawCandidates[rawCandidates.length - 1].railArrivalSec >= found.arrEff
+      ) {
+        rawCandidates.pop();
+      }
+
+      const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+      fin._score = found.score;
+      rawCandidates.push(fin);
+
+      // Keep scanning slightly past 3 in case the 4th departure dominates the 3rd
+      if (rawCandidates.length >= 5) break;
+    }
+  }
+
+  const ordered = rawCandidates.slice(0, 3).map((v) => {
+    const clean = { ...v };
+    delete clean._score;
+    return clean;
+  });
+
+  if (ordered.length === 0) {
+    const nextDayFirstTrain = findNextDayFirstTrain(
+      originStationId,
+      destStationId,
+      activeDelaysByLine
+    );
+    return {
+      status: 'NO_SERVICE_TODAY',
+      variants: {},
+      recommendedMode: 'N',
+      nextDayFirstTrain,
+      effectiveRailArriveLimitSec,
+      longHeadwayWarning: false,
+      kaLokalWarning: false,
+      delayDetected: delayEntries.length > 0,
+      delayMessage:
+        delayEntries.length > 0
+          ? `Laporan keterlambatan aktif pada: ${delayEntries
+              .map(([lid, m]) => `${lineMap.get(lid)?.shortName || lid} (+${m} mnt)`)
+              .join(', ')}`
+          : undefined,
+    };
+  }
+
+  const variants = {};
+  if (ordered[0]) variants.N = ordered[0];
+  if (ordered[1]) variants['N-1'] = ordered[1];
+  if (ordered[2]) variants['N-2'] = ordered[2];
+
+  let headwayGapMin;
+  if (mode === 'ARRIVE_BY') {
+    if (variants.N && variants['N-1']) {
+      headwayGapMin = Math.round(
+        (variants.N.railDepartureSec - variants['N-1'].railDepartureSec) / 60
+      );
+      variants['N-1'].headwayGapFromLaterMin = headwayGapMin;
+    }
+    if (variants['N-1'] && variants['N-2']) {
+      variants['N-2'].headwayGapFromLaterMin = Math.round(
+        (variants['N-1'].railDepartureSec - variants['N-2'].railDepartureSec) / 60
+      );
+    }
+  } else {
+    if (variants.N && variants['N-1']) {
+      headwayGapMin = Math.round(
+        (variants['N-1'].railDepartureSec - variants.N.railDepartureSec) / 60
+      );
+      variants['N-1'].headwayGapFromLaterMin = headwayGapMin;
+    }
+    if (variants['N-1'] && variants['N-2']) {
+      variants['N-2'].headwayGapFromLaterMin = Math.round(
+        (variants['N-2'].railDepartureSec - variants['N-1'].railDepartureSec) / 60
+      );
+    }
+  }
+
+  const recommendedMode =
+    mode === 'ARRIVE_BY' ? (variants['N-1'] ? 'N-1' : 'N') : 'N';
+
+  const allVariantLegs = Object.values(variants).flatMap((v) => v.legs);
+  const kaLokalWarning = allVariantLegs.some((l) => l.operator === 'KA_LOKAL');
+  const delayedInResult = allVariantLegs.filter((l) => l.delayMinutes > 0);
+  const delayDetected = delayedInResult.length > 0;
+  const delayMessage = delayDetected
+    ? `Jadwal terkoreksi laporan komunitas: ${Array.from(
+        new Set(
+          delayedInResult.map((l) => `${l.lineName} (+${l.delayMinutes} mnt)`)
+        )
+      ).join(', ')}`
+    : undefined;
+
+  const longHeadwayWarning =
+    typeof headwayGapMin === 'number' && headwayGapMin > 45;
+
+  return {
+    status: 'OK',
+    variants,
+    recommendedMode,
+    effectiveRailArriveLimitSec,
+    headwayGapMin,
+    longHeadwayWarning,
+    kaLokalWarning,
+    delayDetected,
+    delayMessage,
+  };
+}
