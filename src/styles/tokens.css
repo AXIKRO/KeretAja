@@ -1,32 +1,42 @@
-:root {
-  /* Crisp Daylight Commuter Canvas & Surfaces */
+:root,
+[data-theme='light'] {
+  /* Crisp Daylight Transit Studio (matching Light reference) */
   --bg-canvas: #F4F5F7;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #ECEEF2;
+  --bg-surface-2: #F7F8FA;
+  --bg-subtle: #EFF1F4;
   --bg-elevated: #FFFFFF;
-  --bg-hover: #E5E8EE;
+  --bg-hover: #E7EBF0;
+  --bg-glass: rgba(255, 255, 255, 0.90);
 
   /* Hairline Borders */
-  --border: #E2E6EC;
-  --border-strong: #CDD3DC;
+  --border: #E3E7ED;
+  --border-strong: #CDD4DE;
 
   /* Ink Hierarchy */
-  --ink-primary: #141923;
+  --ink-primary: #11151C;
   --ink-secondary: #525B6B;
-  --ink-muted: #757F90;
+  --ink-muted: #717C8E;
   --ink-inverse: #FFFFFF;
 
-  /* Dark Wayfinding Hero Surface */
-  --hero-bg: #141923;
-  --hero-bg-soft: #1E2534;
+  /* Brand Crimson (KeretAja Identity) */
+  --brand: #D91B33;
+  --brand-hover: #BE152B;
+  --brand-soft: rgba(217, 27, 51, 0.09);
+  --brand-border: rgba(217, 27, 51, 0.28);
+  --brand-glow: rgba(217, 27, 51, 0.26);
+
+  /* Hero Departure Card Surface (Light mode stays crisp high-contrast) */
+  --hero-bg: #14171F;
+  --hero-bg-soft: #1E232E;
   --hero-border: rgba(255, 255, 255, 0.10);
   --hero-muted: #A3AEC2;
 
-  /* Functional Brand & Status Accents */
-  --accent-dark: #141923;
-  --accent-dark-hover: #22293A;
+  /* Functional Status Accents */
+  --accent-dark: #14171F;
+  --accent-dark-hover: #242A38;
   --accent-gps: #2563EB;
-  --accent-gps-soft: rgba(37, 99, 235, 0.18);
+  --accent-gps-soft: rgba(37, 99, 235, 0.20);
   --accent-ok: #15803D;
   --accent-ok-bright: #22C55E;
   --accent-ok-bg: #ECFDF3;
@@ -57,24 +67,90 @@
 
   /* Radii */
   --radius-xs: 8px;
-  --radius-sm: 10px;
+  --radius-sm: 11px;
   --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
   --radius-pill: 9999px;
 
-  /* Shadows — crisp layered elevation */
-  --shadow-xs: 0 1px 2px rgba(20, 25, 35, 0.04);
-  --shadow-sm: 0 1px 3px rgba(20, 25, 35, 0.05), 0 4px 12px rgba(20, 25, 35, 0.04);
-  --shadow-md: 0 2px 6px rgba(20, 25, 35, 0.05), 0 12px 28px rgba(20, 25, 35, 0.08);
-  --shadow-lg: 0 8px 20px rgba(20, 25, 35, 0.08), 0 20px 44px rgba(20, 25, 35, 0.14);
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(17, 21, 28, 0.04);
+  --shadow-sm: 0 1px 3px rgba(17, 21, 28, 0.05), 0 4px 12px rgba(17, 21, 28, 0.04);
+  --shadow-md: 0 2px 6px rgba(17, 21, 28, 0.05), 0 12px 28px rgba(17, 21, 28, 0.07);
+  --shadow-lg: 0 8px 22px rgba(17, 21, 28, 0.09), 0 22px 44px rgba(17, 21, 28, 0.14);
 
   /* Layout Dimensions */
-  --topbar-height: 56px;
+  --topbar-height: 58px;
   --bottom-nav-height: 64px;
-  --split-panel-width: 424px;
+  --split-panel-width: 410px;
 
   /* Motion */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-fast: 140ms var(--ease-out);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --transition-fast: 130ms var(--ease-out);
   --transition-base: 220ms var(--ease-out);
+
+  /* Map Overlay Surface */
+  --map-canvas-bg: #E9ECEF;
+  --map-label-bg: rgba(255, 255, 255, 0.94);
+  --map-label-ink: #11151C;
+  --map-overlay-bg: rgba(255, 255, 255, 0.93);
+  --map-scrim: rgba(17, 21, 28, 0.42);
+}
+
+[data-theme='dark'] {
+  /* Obsidian Dark Transit Studio (matching Dark reference) */
+  --bg-canvas: #0B0D11;
+  --bg-surface: #13161C;
+  --bg-surface-2: #191D25;
+  --bg-subtle: #1D222C;
+  --bg-elevated: #191D25;
+  --bg-hover: #242A36;
+  --bg-glass: rgba(19, 22, 28, 0.88);
+
+  --border: #252A34;
+  --border-strong: #343C4A;
+
+  --ink-primary: #F4F6F9;
+  --ink-secondary: #A1ACBE;
+  --ink-muted: #6E7A8F;
+  --ink-inverse: #FFFFFF;
+
+  --brand: #EF233C;
+  --brand-hover: #D91B33;
+  --brand-soft: rgba(239, 35, 60, 0.16);
+  --brand-border: rgba(239, 35, 60, 0.38);
+  --brand-glow: rgba(239, 35, 60, 0.36);
+
+  --hero-bg: #181C24;
+  --hero-bg-soft: #212631;
+  --hero-border: rgba(255, 255, 255, 0.08);
+  --hero-muted: #9AA5B8;
+
+  --accent-dark: #EF233C;
+  --accent-dark-hover: #D91B33;
+  --accent-gps: #3B82F6;
+  --accent-gps-soft: rgba(59, 130, 246, 0.24);
+  --accent-ok: #22C55E;
+  --accent-ok-bright: #22C55E;
+  --accent-ok-bg: rgba(34, 197, 94, 0.14);
+  --accent-ok-border: rgba(34, 197, 94, 0.32);
+  --accent-warn: #F59E0B;
+  --accent-warn-bg: rgba(245, 158, 11, 0.15);
+  --accent-warn-border: rgba(245, 158, 11, 0.34);
+  --accent-danger: #FB7185;
+  --accent-danger-bg: rgba(244, 63, 94, 0.15);
+  --accent-danger-border: rgba(244, 63, 94, 0.34);
+  --accent-info: #22D3EE;
+  --accent-info-bg: rgba(34, 211, 238, 0.13);
+  --accent-info-border: rgba(34, 211, 238, 0.30);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.56);
+
+  --map-canvas-bg: #0D1117;
+  --map-label-bg: rgba(13, 15, 20, 0.88);
+  --map-label-ink: #F4F6F9;
+  --map-overlay-bg: rgba(19, 22, 28, 0.90);
+  --map-scrim: rgba(0, 0, 0, 0.64);
 }

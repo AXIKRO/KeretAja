@@ -670,65 +670,68 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               className="departure-row"
               onClick={() => void handleOpenTripModal(dep)}
             >
-              <div>
-                <div className="departure-time">{dep.effectiveDeparture}</div>
-                {dep.isDelayed && dep.scheduledDeparture !== dep.effectiveDeparture && (
-                  <div
-                    className="tabular-nums"
-                    style={{
-                      fontSize: 11,
-                      color: 'var(--ink-muted)',
-                      textDecoration: 'line-through',
-                    }}
-                  >
-                    {dep.scheduledDeparture}
-                  </div>
-                )}
-              </div>
-
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                  <span
-                    className="line-pill"
-                    style={{ backgroundColor: dep.colorHex }}
-                  >
-                    {dep.lineName.replace('Commuter Line ', '')}
-                  </span>
-                  <span
-                    className="tabular-nums"
-                    style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-secondary)' }}
-                  >
+              <div className="departure-card-top">
+                <span
+                  style={{
+                    fontWeight: 600,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {dep.lineName} ·{' '}
+                  <span className="tabular-nums">
                     {dep.trainNo.startsWith('KA-') ? dep.trainNo : `KA ${dep.trainNo}`}
                   </span>
-                  {dep.delayMinutes > 0 && (
+                </span>
+                <span className="departure-countdown">
+                  {dep.countdownMin <= 0 ? 'Segera' : `${dep.countdownMin} mnt`}
+                </span>
+              </div>
+
+              <div className="departure-card-main">
+                <div style={{ minWidth: 0 }}>
+                  <div className="departure-time">
+                    {dep.effectiveDeparture}{' '}
+                    <span style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>→</span>{' '}
+                    {dep.estimatedArrivalTerminus}
+                    {dep.isDelayed && dep.scheduledDeparture !== dep.effectiveDeparture && (
+                      <span
+                        className="tabular-nums"
+                        style={{
+                          marginLeft: 6,
+                          fontSize: 11.5,
+                          fontWeight: 500,
+                          color: 'var(--ink-muted)',
+                          textDecoration: 'line-through',
+                        }}
+                      >
+                        {dep.scheduledDeparture}
+                      </span>
+                    )}
+                  </div>
+                  <div className="timeline-sub" style={{ fontSize: 11.5 }}>
+                    Arah {dep.headsign} · {dep.stopsCount} stasiun
+                  </div>
+                </div>
+              </div>
+
+              <div className="departure-card-foot">
+                <div className="chip-row" style={{ gap: 5 }}>
+                  {dep.countdownMin <= 15 && dep.countdownMin >= 0 && (
+                    <span className="badge badge-live">Live</span>
+                  )}
+                  {dep.delayMinutes > 0 ? (
                     <span className="badge badge-danger tabular-nums">
                       +{dep.delayMinutes} mnt
                     </span>
+                  ) : (
+                    <span className="badge badge-safe">Tepat Waktu</span>
                   )}
                 </div>
-
-                <div
-                  style={{
-                    marginTop: 4,
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: 'var(--ink-primary)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  Arah {dep.headsign}
-                </div>
-
-                <div className="timeline-sub" style={{ fontSize: 11.5 }}>
-                  {dep.stopsCount} stasiun · Tiba tujuan {dep.estimatedArrivalTerminus} ·{' '}
-                  {dep.dataSource}
-                </div>
-              </div>
-
-              <div className="departure-countdown">
-                {dep.countdownMin <= 0 ? 'Segera' : `${dep.countdownMin} mnt`}
+                <span className="badge badge-neutral">
+                  {dep.operator === 'KA_LOKAL' ? 'KA Lokal' : 'KRL'}
+                </span>
               </div>
             </button>
           ))}

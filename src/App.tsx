@@ -3,7 +3,9 @@ import {
   Clock,
   Info,
   Map as MapIcon,
+  Moon,
   Route,
+  Sun,
   WifiOff,
 } from 'lucide-react';
 import type {
@@ -32,8 +34,22 @@ import { StationAccessSheet } from './components/StationAccessSheet';
 import { InfoProfileTab } from './components/InfoProfileTab';
 import { PinPickerModal } from './components/PinPickerModal';
 
-type AppTab = 'plan' | 'map' | 'schedule' | 'info';
+type AppTab = 'plan' | 'schedule' | 'map' | 'info';
+type AppTheme = 'light' | 'dark';
 type PinTarget = 'origin' | 'destination' | 'savedPlace' | null;
+
+const THEME_STORAGE_KEY = 'keretaja.theme.v1';
+
+function readInitialTheme(): AppTheme {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'dark' || stored === 'light') return stored;
+  } catch {
+    // ignore storage failures
+  }
+  return 'light';
+}
 
 function formatWibClock(): string {
   return new Intl.DateTimeFormat('en-GB', {
@@ -64,18 +80,34 @@ function useIsDesktop(): boolean {
 
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ReactNode }[] = [
   { id: 'plan', label: 'Rencanakan', icon: <Route size={18} aria-hidden="true" /> },
-  { id: 'map', label: 'Peta Live', icon: <MapIcon size={18} aria-hidden="true" /> },
   { id: 'schedule', label: 'Jadwal', icon: <Clock size={18} aria-hidden="true" /> },
+  { id: 'map', label: 'Live Tracking', icon: <MapIcon size={18} aria-hidden="true" /> },
   { id: 'info', label: 'Info & Profil', icon: <Info size={18} aria-hidden="true" /> },
 ];
 
 export const App: React.FC = () => {
   const isDesktop = useIsDesktop();
+  const [theme, setTheme] = useState<AppTheme>(() => readInitialTheme());
   const [activeTab, setActiveTab] = useState<AppTab>('plan');
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
   const [wibTime, setWibTime] = useState<string>(() => formatWibClock());
+
+  // Apply theme attribute and meta theme-color
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#0B0D11' : '#FFFFFF');
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   // Catalog & local user state
   const [stations, setStations] = useState<Station[]>([]);
@@ -299,27 +331,14 @@ export const App: React.FC = () => {
       <header className="topbar">
         <div className="brand-mark">
           <div className="brand-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 192 192" fill="none">
-              <path
-                d="M52 132L76 60H116L140 132"
-                stroke="#F8F7F4"
-                strokeWidth="15"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M62 108H130"
-                stroke="#F8F7F4"
-                strokeWidth="12"
-                strokeLinecap="round"
-              />
-              <circle cx="96" cy="44" r="12" fill="#1F9957" />
-              <circle cx="64" cy="148" r="12" fill="#D11A34" />
-              <circle cx="128" cy="148" r="12" fill="#1476CB" />
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C7.6 2 4 3.5 4 7v9.5C4 18.4 5.6 20 7.5 20L6 21.5v.5h2l2-2h4l2 2h2v-.5L16.5 20c1.9 0 3.5-1.6 3.5-3.5V7c0-3.5-3.6-5-8-5zM7.5 17c-.8 0-1.5-.7-1.5-1.5S6.7 14 7.5 14s1.5.7 1.5 1.5S8.3 17 7.5 17zm3.5-6H6V7h5v4zm2 0V7h5v4h-5zm3.5 6c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5z" />
             </svg>
           </div>
           <div className="brand-text">
-            <span className="brand-title">KeretAja</span>
+            <span className="brand-title">
+              Keret<span className="brand-title-accent">Aja</span>
+            </span>
             <span className="brand-sub">Jabodetabek &amp; Lokal</span>
           </div>
         </div>
@@ -336,14 +355,30 @@ export const App: React.FC = () => {
                 aria-current={activeTab === item.id ? 'page' : undefined}
                 onClick={() => setActiveTab(item.id)}
               >
-                {item.icon}
-                <span>{item.label}</span>
+                {item.label}
               </button>
             ))}
           </nav>
         )}
 
         <div className="topbar-meta">
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            data-testid="theme-toggle-btn"
+            className="theme-toggle-btn"
+            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            aria-label={theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}
+            title={theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}
+          >
+            {theme === 'light' ? (
+              <Moon size={14} aria-hidden="true" />
+            ) : (
+              <Sun size={14} aria-hidden="true" />
+            )}
+            <span>{theme === 'light' ? 'Gelap' : 'Terang'}</span>
+          </button>
+
           <span
             className="clock-pill"
             aria-label={`Waktu saat ini ${wibTime} WIB`}
@@ -395,6 +430,7 @@ export const App: React.FC = () => {
             </div>
             <div className="split-map">
               <LiveMapView
+                theme={theme}
                 stations={stations}
                 lines={lines}
                 activePlan={activePlan}
@@ -433,6 +469,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'map' && (
           <LiveMapView
+            theme={theme}
             stations={stations}
             lines={lines}
             activePlan={activePlan}
@@ -489,7 +526,7 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab(item.id)}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span>{item.id === 'map' ? 'Live' : item.id === 'info' ? 'Profil' : item.label}</span>
             </button>
           ))}
         </nav>

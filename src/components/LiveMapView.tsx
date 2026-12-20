@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
+  Check,
   Crosshair,
   ExternalLink,
   Eye,
   EyeOff,
+  Gauge,
   LocateFixed,
   Navigation,
   Radio,
@@ -18,17 +20,20 @@ import type {
   RailLeg,
   RailLine,
   Station,
+  TripDetail,
 } from '@shared/types';
 import {
   fetchActiveTrains,
   fetchNearbyStations,
   fetchRailGeometry,
+  fetchTripDetail,
   postTrainCheckin,
   type RailGeometryCollection,
 } from '../lib/api';
 import { getClientId } from '../lib/storage';
 
 export interface LiveMapViewProps {
+  theme?: 'light' | 'dark';
   stations: Station[];
   lines: RailLine[];
   activePlan: JourneyPlanResponse | null;
@@ -44,27 +49,22 @@ export interface LiveMapViewProps {
 const DEFAULT_CENTER: [number, number] = [106.827, -6.208];
 const DEFAULT_ZOOM = 10.6;
 const FALLBACK_JAKARTA_PUSAT = { lat: -6.1862, lng: 106.8341 };
+const MAP_STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
+const MAP_STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
+
+const BRAND_RED = '#D91B33';
+const BRAND_RED_DARK = '#EF233C';
 
 const LABELED_STATION_IDS = new Set([
-  'MER',
-  'KRC',
-  'CLG',
-  'SRG',
-  'RK',
-  'KBY',
-  'THB',
-  'MRI',
-  'SUD',
-  'BOO',
-  'BKS',
-  'CKR',
-  'PWK',
-  'TNG',
-  'JAKK',
-  'KWG',
+  'MER', 'KRC', 'CLG', 'SRG', 'RK', 'KBY', 'THB', 'MRI',
+  'SUD', 'BOO', 'BKS', 'CKR', 'PWK', 'TNG', 'JAKK', 'KWG',
 ]);
 
 const KA_LOKAL_LINES = new Set(['MERAK', 'WALAHAR', 'JATILUHUR']);
+
+function formatTrainCode(trainNo: string): string {
+  return trainNo.startsWith('KA-') ? trainNo : `KA ${trainNo}`;
+}
 
 function hasWebGLSupport(): boolean {
   try {
@@ -78,12 +78,7 @@ function hasWebGLSupport(): boolean {
   }
 }
 
-function haversineMetersClient(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
+function haversineMetersClient(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -107,37 +102,18 @@ function getLegCorridorStations(leg: RailLeg, stations: Station[]): Station[] {
     const maxKm = Math.max(fromKm, toKm);
     const ascending = fromKm <= toKm;
     const namboBranch = new Set(['CBN', 'NMO']);
-    const involvesNambo =
-      namboBranch.has(leg.fromStationId) || namboBranch.has(leg.toStationId);
+    const involvesNambo = namboBranch.has(leg.fromStationId) || namboBranch.has(leg.toStationId);
     const senenBranch = new Set(['PSE', 'GST', 'KMT', 'POK', 'MAT', 'KMO', 'RJW']);
-    const involvesSenen =
-      senenBranch.has(leg.fromStationId) || senenBranch.has(leg.toStationId);
+    const involvesSenen = senenBranch.has(leg.fromStationId) || senenBranch.has(leg.toStationId);
     const manggaraiBranch = new Set(['MRI', 'SUD', 'BNI', 'KAT', 'THB', 'DU', 'AK']);
     const involvesManggarai =
-      manggaraiBranch.has(leg.fromStationId) ||
-      manggaraiBranch.has(leg.toStationId);
+      manggaraiBranch.has(leg.fromStationId) || manggaraiBranch.has(leg.toStationId);
 
     const corridor = stations
       .filter((s) => {
-        if (leg.lineId === 'BOGOR' && !involvesNambo && namboBranch.has(s.id)) {
-          return false;
-        }
-        if (
-          leg.lineId === 'CIKARANG' &&
-          involvesManggarai &&
-          !involvesSenen &&
-          senenBranch.has(s.id)
-        ) {
-          return false;
-        }
-        if (
-          leg.lineId === 'CIKARANG' &&
-          involvesSenen &&
-          !involvesManggarai &&
-          manggaraiBranch.has(s.id)
-        ) {
-          return false;
-        }
+        if (leg.lineId === 'BOGOR' && !involvesNambo && namboBranch.has(s.id)) return false;
+        if (leg.lineId === 'CIKARANG' && involvesManggarai && !involvesSenen && senenBranch.has(s.id)) return false;
+        if (leg.lineId === 'CIKARANG' && involvesSenen && !involvesManggarai && manggaraiBranch.has(s.id)) return false;
         const km = s.lineKm?.[leg.lineId];
         return typeof km === 'number' && km >= minKm && km <= maxKm;
       })
@@ -146,9 +122,7 @@ function getLegCorridorStations(leg: RailLeg, stations: Station[]): Station[] {
         const kb = b.lineKm?.[leg.lineId] ?? 0;
         return ascending ? ka - kb : kb - ka;
       });
-    if (corridor.length >= 2) {
-      return corridor;
-    }
+    if (corridor.length >= 2) return corridor;
   }
 
   return [fromSt, toSt];
@@ -161,7 +135,26 @@ function formatStationShortLabel(st: Station): string {
   return st.name;
 }
 
+interface StepperStop {
+  id: string;
+  name: string;
+  time: string;
+  passed: boolean;
+  current: boolean;
+}
+
+function sampleStops<T>(items: T[], maxCount = 5): T[] {
+  if (items.length <= maxCount) return items;
+  const result: T[] = [];
+  for (let i = 0; i < maxCount; i++) {
+    const idx = Math.round((i * (items.length - 1)) / (maxCount - 1));
+    result.push(items[idx]);
+  }
+  return result;
+}
+
 export const LiveMapView: React.FC<LiveMapViewProps> = ({
+  theme = 'light',
   stations,
   lines,
   activePlan,
@@ -173,23 +166,19 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   onSelectTrain,
   isPanelMode = false,
 }) => {
-  const [activeLineFilter, setActiveLineFilter] = useState<string>(
-    focusLineFilter || 'ALL'
-  );
+  const brandRed = theme === 'dark' ? BRAND_RED_DARK : BRAND_RED;
+
+  const [activeLineFilter, setActiveLineFilter] = useState<string>(focusLineFilter || 'ALL');
   const [focusOnlyPlanned, setFocusOnlyPlanned] = useState<boolean>(true);
-  const [railGeometry, setRailGeometry] = useState<RailGeometryCollection | null>(
-    null
-  );
+  const [railGeometry, setRailGeometry] = useState<RailGeometryCollection | null>(null);
   const [trains, setTrains] = useState<ActiveTrainPosition[]>([]);
+  const [selectedTrip, setSelectedTrip] = useState<TripDetail | null>(null);
   const [followTrain, setFollowTrain] = useState<boolean>(false);
   const [useFallbackMap, setUseFallbackMap] = useState<boolean>(false);
   const [mapReady, setMapReady] = useState<boolean>(false);
+  const [styleVersion, setStyleVersion] = useState<number>(0);
 
-  const [userLocation, setUserLocation] = useState<{
-    lat: number;
-    lng: number;
-    accuracy?: number;
-  } | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const [locatingUser, setLocatingUser] = useState<boolean>(false);
   const [gpsStatusMsg, setGpsStatusMsg] = useState<string | null>(null);
 
@@ -199,21 +188,15 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     usedFallbackGps: boolean;
   } | null>(null);
   const [findingNearest, setFindingNearest] = useState<boolean>(false);
-  const [activeFocusPin, setActiveFocusPin] = useState<{
-    lat: number;
-    lng: number;
-    label: string;
-  } | null>(null);
+  const [activeFocusPin, setActiveFocusPin] = useState<{ lat: number; lng: number; label: string } | null>(null);
   const [svgScope, setSvgScope] = useState<'jabodetabek' | 'all'>('jabodetabek');
 
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
-  const [checkinMsg, setCheckinMsg] = useState<{
-    type: 'ok' | 'err';
-    text: string;
-  } | null>(null);
+  const [checkinMsg, setCheckinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const loadedThemeRef = useRef<'light' | 'dark'>(theme);
   const stationMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const trainMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const planMarkersRef = useRef<maplibregl.Marker[]>([]);
@@ -228,22 +211,32 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     onSelectTrainRef.current = onSelectTrain;
   }, [onSelectStation, onSelectTrain]);
 
-  // Clear check-in feedback when switching trains
   useEffect(() => {
     setCheckinMsg(null);
+    if (!selectedTrainNo) {
+      setSelectedTrip(null);
+      return;
+    }
+    let cancelled = false;
+    fetchTripDetail(selectedTrainNo)
+      .then((detail) => {
+        if (!cancelled) setSelectedTrip(detail);
+      })
+      .catch(() => {
+        if (!cancelled) setSelectedTrip(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedTrainNo]);
 
-  // Whenever a new plan arrives, default to focusing ONLY on the planned route
   const activePlanKey = activePlan
     ? `${activePlan.selectedOriginStation.id}-${activePlan.selectedDestStation.id}-${activePlan.query.targetTime}`
     : null;
   useEffect(() => {
-    if (activePlanKey) {
-      setFocusOnlyPlanned(true);
-    }
+    if (activePlanKey) setFocusOnlyPlanned(true);
   }, [activePlanKey]);
 
-  // Sync external focusLineFilter when changed (e.g., from ScheduleTab "Lacak di Peta")
   useEffect(() => {
     if (focusLineFilter) {
       setActiveLineFilter(focusLineFilter);
@@ -251,7 +244,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
   }, [focusLineFilter]);
 
-  // Silently request user GPS location on mount if available
   useEffect(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -262,29 +254,23 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
           accuracy: pos.coords.accuracy,
         });
       },
-      () => {
-        // Silent — user can press "Lokasi Saya" explicitly anytime
-      },
+      () => {},
       { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
     );
   }, []);
 
-  // Load rail GeoJSON once
   useEffect(() => {
     let cancelled = false;
     fetchRailGeometry()
       .then((geo) => {
         if (!cancelled) setRailGeometry(geo);
       })
-      .catch(() => {
-        // Fails softly if offline
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Extract active variant for route overlay & focus filtering
   const activeVariant = useMemo(() => {
     if (!activePlan) return null;
     return (
@@ -296,14 +282,10 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const isRouteFocusActive = Boolean(focusOnlyPlanned && activePlan && activeVariant);
 
-  // Compute planned route segments, station IDs, highlight station IDs, and line IDs
   const plannedOverlay = useMemo(() => {
     if (!activePlan || !activeVariant) return null;
 
-    const originPt: [number, number] = [
-      activePlan.query.origin.lng,
-      activePlan.query.origin.lat,
-    ];
+    const originPt: [number, number] = [activePlan.query.origin.lng, activePlan.query.origin.lat];
     const originStationPt: [number, number] = [
       activePlan.selectedOriginStation.lng,
       activePlan.selectedOriginStation.lat,
@@ -323,8 +305,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         : [originPt, originStationPt];
 
     const recommendedLastMile =
-      activePlan.lastMileOptions.find((o) => o.recommended) ||
-      activePlan.lastMileOptions[0];
+      activePlan.lastMileOptions.find((o) => o.recommended) || activePlan.lastMileOptions[0];
     const lastMileCoords: [number, number][] =
       recommendedLastMile?.geometry && recommendedLastMile.geometry.length >= 2
         ? recommendedLastMile.geometry
@@ -336,6 +317,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       activePlan.selectedDestStation.id,
     ]);
     const lineIds = new Set<string>();
+    const corridorStations: Station[] = [];
 
     const railSegments = activeVariant.legs.map((leg) => {
       lineIds.add(leg.lineId);
@@ -343,7 +325,10 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       highlightStationIds.add(leg.toStationId);
       const corridor = getLegCorridorStations(leg, stations);
       for (const st of corridor) {
-        stationIds.add(st.id);
+        if (!stationIds.has(st.id)) {
+          stationIds.add(st.id);
+          corridorStations.push(st);
+        }
       }
       return {
         lineId: leg.lineId,
@@ -362,23 +347,22 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       railSegments,
       stationIds,
       highlightStationIds,
+      corridorStations,
       lineIds,
     };
   }, [activePlan, activeVariant, stations]);
 
-  // Poll live trains every 5000ms
   const loadTrains = useCallback(async () => {
     try {
-      const filterLines = isRouteFocusActive && plannedOverlay
-        ? Array.from(plannedOverlay.lineIds)
-        : activeLineFilter === 'ALL'
-          ? undefined
-          : [activeLineFilter];
+      const filterLines =
+        isRouteFocusActive && plannedOverlay
+          ? Array.from(plannedOverlay.lineIds)
+          : activeLineFilter === 'ALL'
+            ? undefined
+            : [activeLineFilter];
       const res = await fetchActiveTrains(filterLines);
       setTrains(Array.isArray(res.trains) ? res.trains : []);
-    } catch {
-      // Keep previous positions softly on transient network blip
-    }
+    } catch {}
   }, [activeLineFilter, isRouteFocusActive, plannedOverlay]);
 
   useEffect(() => {
@@ -389,7 +373,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     return () => window.clearInterval(timer);
   }, [loadTrains]);
 
-  // Filter trains strictly to planned lines AND corridor bbox when route focus mode is on
   const visibleTrains = useMemo(() => {
     if (isRouteFocusActive && plannedOverlay) {
       let minLng = Math.min(plannedOverlay.originPt[0], plannedOverlay.destPt[0]);
@@ -408,26 +391,17 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       return trains.filter((t) => {
         if (t.trainNo === selectedTrainNo) return true;
         if (!plannedOverlay.lineIds.has(t.lineId)) return false;
-        return (
-          t.lng >= minLng - pad &&
-          t.lng <= maxLng + pad &&
-          t.lat >= minLat - pad &&
-          t.lat <= maxLat + pad
-        );
+        return t.lng >= minLng - pad && t.lng <= maxLng + pad && t.lat >= minLat - pad && t.lat <= maxLat + pad;
       });
     }
     return trains;
   }, [trains, isRouteFocusActive, plannedOverlay, selectedTrainNo]);
 
   const selectedTrain = useMemo(
-    () =>
-      selectedTrainNo
-        ? trains.find((t) => t.trainNo === selectedTrainNo) || null
-        : null,
+    () => (selectedTrainNo ? trains.find((t) => t.trainNo === selectedTrainNo) || null : null),
     [trains, selectedTrainNo]
   );
 
-  // Filter stations strictly when route focus mode is on
   const visibleStations = useMemo(() => {
     if (isRouteFocusActive && plannedOverlay) {
       return stations.filter((s) => plannedOverlay.stationIds.has(s.id));
@@ -435,7 +409,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     return stations;
   }, [stations, isRouteFocusActive, plannedOverlay]);
 
-  // Initialize MapLibre instance
+  // Initialize MapLibre once
   useEffect(() => {
     if (!hasWebGLSupport() || !navigator.onLine) {
       setUseFallbackMap(true);
@@ -449,26 +423,24 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     setUseFallbackMap(false);
     let loaded = false;
     let map: maplibregl.Map | null = null;
+    loadedThemeRef.current = theme;
 
     try {
       map = new maplibregl.Map({
         container,
-        style: 'https://tiles.openfreemap.org/styles/positron',
+        style: theme === 'dark' ? MAP_STYLE_DARK : MAP_STYLE_LIGHT,
         center: DEFAULT_CENTER,
         zoom: DEFAULT_ZOOM,
         attributionControl: { compact: true },
       });
 
-      map.addControl(
-        new maplibregl.NavigationControl({ showCompass: false }),
-        'bottom-right'
-      );
-
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
       mapRef.current = map;
 
       map.on('load', () => {
         loaded = true;
         setMapReady(true);
+        setStyleVersion((v) => v + 1);
       });
 
       map.on('error', () => {
@@ -489,27 +461,35 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       trainMarkersRef.current.clear();
       planMarkersRef.current.forEach((m) => m.remove());
       planMarkersRef.current = [];
-      if (focusMarkerRef.current) {
-        focusMarkerRef.current.remove();
-        focusMarkerRef.current = null;
-      }
-      if (userMarkerRef.current) {
-        userMarkerRef.current.remove();
-        userMarkerRef.current = null;
-      }
+      focusMarkerRef.current?.remove();
+      focusMarkerRef.current = null;
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       if (map) {
         try {
           map.remove();
-        } catch {
-          // ignore
-        }
+        } catch {}
       }
       mapRef.current = null;
       setMapReady(false);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Render / update rail geometry layer on MapLibre (HIDE unrelated lines in route focus mode!)
+  // Dynamically switch MapLibre basemap style on Light <-> Dark toggle
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || useFallbackMap) return;
+    if (loadedThemeRef.current === theme) return;
+    loadedThemeRef.current = theme;
+
+    map.once('style.load', () => {
+      setStyleVersion((v) => v + 1);
+    });
+    map.setStyle(theme === 'dark' ? MAP_STYLE_DARK : MAP_STYLE_LIGHT);
+  }, [theme, mapReady, useFallbackMap]);
+
+  // Render rail geometry layer (hide unrelated lines in Route Focus Mode)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !railGeometry) return;
@@ -523,8 +503,9 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         data: railGeometry as unknown as GeoJSON.FeatureCollection,
       });
     } else {
-      const src = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
-      src?.setData(railGeometry as unknown as GeoJSON.FeatureCollection);
+      (map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined)?.setData(
+        railGeometry as unknown as GeoJSON.FeatureCollection
+      );
     }
 
     if (!map.getLayer(layerId)) {
@@ -532,71 +513,42 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         id: layerId,
         type: 'line',
         source: sourceId,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': ['get', 'colorHex'],
-          'line-width': [
-            'case',
-            ['==', ['get', 'operator'], 'KRL'],
-            3.5,
-            2.8,
-          ],
+          'line-width': ['case', ['==', ['get', 'operator'], 'KRL'], 3.4, 2.8],
           'line-opacity': 0.85,
         },
       });
     }
 
-    if (map.getLayer(layerId)) {
-      if (isRouteFocusActive) {
-        // Hide ALL non-planned rail lines completely so map stays crystal clear
-        map.setPaintProperty(layerId, 'line-opacity', 0);
-      } else if (activeLineFilter === 'ALL') {
-        map.setPaintProperty(layerId, 'line-opacity', 0.82);
-        map.setPaintProperty(layerId, 'line-width', [
-          'case',
-          ['==', ['get', 'operator'], 'KRL'],
-          3.4,
-          2.8,
-        ]);
-      } else {
-        map.setPaintProperty(layerId, 'line-opacity', [
-          'case',
-          ['==', ['get', 'lineId'], activeLineFilter],
-          0.95,
-          0.12,
-        ]);
-        map.setPaintProperty(layerId, 'line-width', [
-          'case',
-          ['==', ['get', 'lineId'], activeLineFilter],
-          4.8,
-          1.8,
-        ]);
-      }
+    if (isRouteFocusActive) {
+      map.setPaintProperty(layerId, 'line-opacity', 0);
+    } else if (activeLineFilter === 'ALL') {
+      map.setPaintProperty(layerId, 'line-opacity', 0.82);
+      map.setPaintProperty(layerId, 'line-width', ['case', ['==', ['get', 'operator'], 'KRL'], 3.4, 2.8]);
+    } else {
+      map.setPaintProperty(layerId, 'line-opacity', ['case', ['==', ['get', 'lineId'], activeLineFilter], 0.96, 0.14]);
+      map.setPaintProperty(layerId, 'line-width', ['case', ['==', ['get', 'lineId'], activeLineFilter], 4.8, 1.8]);
     }
-  }, [mapReady, railGeometry, activeLineFilter, isRouteFocusActive]);
+  }, [mapReady, styleVersion, railGeometry, activeLineFilter, isRouteFocusActive]);
 
-  // Render / update planned route overlay on MapLibre
+  // Render glowing crimson planned route overlay (matching image.png & image_2.png)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
     const srcId = 'planned-route-source';
     const roadLayerId = 'planned-road-layer';
+    const railHaloId = 'planned-rail-halo';
     const railLayerId = 'planned-rail-layer';
 
     planMarkersRef.current.forEach((m) => m.remove());
     planMarkersRef.current = [];
 
     if (!plannedOverlay) {
-      const emptyCollection: GeoJSON.FeatureCollection = {
-        type: 'FeatureCollection',
-        features: [],
-      };
-      const existing = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined;
-      existing?.setData(emptyCollection);
+      const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+      (map.getSource(srcId) as maplibregl.GeoJSONSource | undefined)?.setData(empty);
       return;
     }
 
@@ -604,41 +556,28 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     if (plannedOverlay.firstMileCoords.length >= 2) {
       features.push({
         type: 'Feature',
-        properties: { kind: 'road', colorHex: '#141923' },
-        geometry: {
-          type: 'LineString',
-          coordinates: plannedOverlay.firstMileCoords,
-        },
+        properties: { kind: 'road' },
+        geometry: { type: 'LineString', coordinates: plannedOverlay.firstMileCoords },
       });
     }
     if (plannedOverlay.lastMileCoords.length >= 2) {
       features.push({
         type: 'Feature',
-        properties: { kind: 'road', colorHex: '#141923' },
-        geometry: {
-          type: 'LineString',
-          coordinates: plannedOverlay.lastMileCoords,
-        },
+        properties: { kind: 'road' },
+        geometry: { type: 'LineString', coordinates: plannedOverlay.lastMileCoords },
       });
     }
     for (const seg of plannedOverlay.railSegments) {
       if (seg.coordinates.length >= 2) {
         features.push({
           type: 'Feature',
-          properties: { kind: 'rail', colorHex: seg.colorHex },
-          geometry: {
-            type: 'LineString',
-            coordinates: seg.coordinates,
-          },
+          properties: { kind: 'rail', colorHex: isRouteFocusActive ? brandRed : seg.colorHex },
+          geometry: { type: 'LineString', coordinates: seg.coordinates },
         });
       }
     }
 
-    const geojson: GeoJSON.FeatureCollection = {
-      type: 'FeatureCollection',
-      features,
-    };
-
+    const geojson: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features };
     if (!map.getSource(srcId)) {
       map.addSource(srcId, { type: 'geojson', data: geojson });
     } else {
@@ -652,10 +591,27 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         source: srcId,
         filter: ['==', ['get', 'kind'], 'road'],
         paint: {
-          'line-color': '#141923',
-          'line-width': 3,
+          'line-color': theme === 'dark' ? '#CBD5E1' : '#14171F',
+          'line-width': 2.6,
           'line-dasharray': [2, 2],
           'line-opacity': 0.85,
+        },
+      });
+    } else {
+      map.setPaintProperty(roadLayerId, 'line-color', theme === 'dark' ? '#CBD5E1' : '#14171F');
+    }
+
+    if (!map.getLayer(railHaloId)) {
+      map.addLayer({
+        id: railHaloId,
+        type: 'line',
+        source: srcId,
+        filter: ['==', ['get', 'kind'], 'rail'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['get', 'colorHex'],
+          'line-width': 11,
+          'line-opacity': 0.22,
         },
       });
     }
@@ -666,14 +622,11 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         type: 'line',
         source: srcId,
         filter: ['==', ['get', 'kind'], 'rail'],
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': ['get', 'colorHex'],
-          'line-width': 6,
-          'line-opacity': 0.96,
+          'line-width': 4.8,
+          'line-opacity': 0.98,
         },
       });
     }
@@ -681,36 +634,20 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     const makeEndpointEl = (letter: string, bg: string, title: string) => {
       const el = document.createElement('div');
       el.title = title;
-      el.style.width = '26px';
-      el.style.height = '26px';
-      el.style.borderRadius = '9999px';
-      el.style.backgroundColor = bg;
-      el.style.color = '#ffffff';
-      el.style.border = '2.5px solid #ffffff';
-      el.style.display = 'grid';
-      el.style.placeItems = 'center';
-      el.style.fontSize = '11px';
-      el.style.fontWeight = '800';
-      el.style.boxShadow = '0 3px 10px rgba(20,25,35,0.32)';
+      el.style.cssText = `width:26px;height:26px;border-radius:9999px;background:${bg};color:#fff;border:2.5px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,0.34);`;
       el.textContent = letter;
       return el;
     };
 
-    const originMarker = new maplibregl.Marker({
-      element: makeEndpointEl('A', '#141923', `Asal: ${plannedOverlay.originLabel}`),
-    })
-      .setLngLat(plannedOverlay.originPt)
-      .addTo(map);
+    planMarkersRef.current = [
+      new maplibregl.Marker({ element: makeEndpointEl('A', theme === 'dark' ? '#0F1115' : '#14171F', `Asal: ${plannedOverlay.originLabel}`) })
+        .setLngLat(plannedOverlay.originPt)
+        .addTo(map),
+      new maplibregl.Marker({ element: makeEndpointEl('B', brandRed, `Tujuan: ${plannedOverlay.destLabel}`) })
+        .setLngLat(plannedOverlay.destPt)
+        .addTo(map),
+    ];
 
-    const destMarker = new maplibregl.Marker({
-      element: makeEndpointEl('B', '#15803D', `Tujuan: ${plannedOverlay.destLabel}`),
-    })
-      .setLngLat(plannedOverlay.destPt)
-      .addTo(map);
-
-    planMarkersRef.current = [originMarker, destMarker];
-
-    // Fit map bounds around planned route
     const bounds = new maplibregl.LngLatBounds();
     bounds.extend(plannedOverlay.originPt);
     bounds.extend(plannedOverlay.destPt);
@@ -719,14 +656,14 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
     if (!bounds.isEmpty()) {
       map.fitBounds(bounds, {
-        padding: { top: 112, bottom: 72, left: 56, right: 56 },
+        padding: { top: 108, bottom: 72, left: 56, right: 56 },
         maxZoom: 13.5,
-        duration: 650,
+        duration: 600,
       });
     }
-  }, [mapReady, plannedOverlay]);
+  }, [mapReady, styleVersion, plannedOverlay, isRouteFocusActive, brandRed, theme]);
 
-  // Render station markers (with crisp labels on hubs, KA Lokal stations & planned stops)
+  // Station markers with crisp pill labels
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -735,25 +672,15 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     stationMarkersRef.current.clear();
 
     for (const st of visibleStations) {
-      const matchesFilter =
-        isRouteFocusActive ||
-        activeLineFilter === 'ALL' ||
-        st.lines.includes(activeLineFilter);
-
-      const isPlanEndpoint = Boolean(
-        isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id)
-      );
+      const matchesFilter = isRouteFocusActive || activeLineFilter === 'ALL' || st.lines.includes(activeLineFilter);
+      const isPlanEndpoint = Boolean(isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id));
 
       const showLabel =
         isPlanEndpoint ||
         (!isRouteFocusActive &&
-          ((activeLineFilter !== 'ALL' &&
-            KA_LOKAL_LINES.has(activeLineFilter) &&
-            st.lines.includes(activeLineFilter)) ||
+          ((activeLineFilter !== 'ALL' && KA_LOKAL_LINES.has(activeLineFilter) && st.lines.includes(activeLineFilter)) ||
             (activeLineFilter === 'ALL' && LABELED_STATION_IDS.has(st.id)) ||
-            (activeLineFilter !== 'ALL' &&
-              st.lines.includes(activeLineFilter) &&
-              (st.isTransferHub || LABELED_STATION_IDS.has(st.id)))));
+            (activeLineFilter !== 'ALL' && st.lines.includes(activeLineFilter) && (st.isTransferHub || LABELED_STATION_IDS.has(st.id)))));
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -761,21 +688,13 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       btn.setAttribute('data-testid', `station-marker-${st.id}`);
       btn.setAttribute('aria-label', `Stasiun ${st.name}`);
       btn.title = `Stasiun ${formatStationShortLabel(st)}`;
-      btn.style.opacity = matchesFilter ? '1' : '0.18';
+      btn.style.opacity = matchesFilter ? '1' : '0.2';
 
       const dot = document.createElement('span');
-      const size = isPlanEndpoint ? 14 : st.isTransferHub ? 12 : 8;
-      dot.style.display = 'block';
-      dot.style.width = `${size}px`;
-      dot.style.height = `${size}px`;
-      dot.style.borderRadius = '9999px';
-      dot.style.backgroundColor = '#ffffff';
-      dot.style.border = isPlanEndpoint
-        ? '3.5px solid #141923'
-        : st.isTransferHub
-          ? '2.5px solid #141923'
-          : '2px solid #525B6B';
-      dot.style.boxShadow = '0 1px 4px rgba(20,25,35,0.22)';
+      const size = isPlanEndpoint ? 13 : st.isTransferHub ? 11 : 8;
+      dot.style.cssText = `display:block;width:${size}px;height:${size}px;border-radius:9999px;background:#fff;border:${
+        isPlanEndpoint ? `3px solid ${brandRed}` : st.isTransferHub ? `2.5px solid ${theme === 'dark' ? '#E2E8F0' : '#14171F'}` : '2px solid #64748B'
+      };box-shadow:0 1px 4px rgba(0,0,0,0.28);`;
       btn.appendChild(dot);
 
       if (showLabel) {
@@ -790,23 +709,14 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         onSelectStationRef.current(st.id);
       });
 
-      const marker = new maplibregl.Marker({
-        element: btn,
-        anchor: showLabel ? 'top' : 'center',
-      })
+      const marker = new maplibregl.Marker({ element: btn, anchor: showLabel ? 'top' : 'center' })
         .setLngLat([st.lng, st.lat])
         .addTo(map);
       stationMarkersRef.current.set(st.id, marker);
     }
-  }, [
-    mapReady,
-    visibleStations,
-    activeLineFilter,
-    isRouteFocusActive,
-    plannedOverlay,
-  ]);
+  }, [mapReady, styleVersion, visibleStations, activeLineFilter, isRouteFocusActive, plannedOverlay, brandRed, theme]);
 
-  // Render live train markers on MapLibre
+  // Live train markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -821,61 +731,39 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
     for (const train of visibleTrains) {
       const isSelected = train.trainNo === selectedTrainNo;
+      const markerColor = isRouteFocusActive ? brandRed : train.colorHex;
       let existing = trainMarkersRef.current.get(train.trainNo);
 
       if (!existing) {
         const el = document.createElement('button');
         el.type = 'button';
         el.setAttribute('data-testid', `train-marker-${train.trainNo}`);
-        el.setAttribute(
-          'aria-label',
-          `Kereta ${train.trainNo} arah ${train.headsign}`
-        );
-        el.title = `KA ${train.trainNo} → ${train.headsign}`;
-        el.style.width = '24px';
-        el.style.height = '24px';
-        el.style.padding = '0';
-        el.style.borderRadius = '9999px';
-        el.style.border = train.isCrowdsourced
-          ? '2.5px solid #22C55E'
-          : '2px solid #ffffff';
-        el.style.backgroundColor = train.colorHex;
-        el.style.color = '#ffffff';
-        el.style.display = 'grid';
-        el.style.placeItems = 'center';
-        el.style.cursor = 'pointer';
-        el.style.boxShadow = '0 2px 8px rgba(20,25,35,0.28)';
+        el.setAttribute('aria-label', `Kereta ${train.trainNo} arah ${train.headsign}`);
+        el.title = `${formatTrainCode(train.trainNo)} → ${train.headsign}`;
+        el.style.cssText = `width:26px;height:26px;padding:0;border-radius:9999px;border:${train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff'};background:${markerColor};color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 5px ${markerColor}33,0 3px 10px rgba(0,0,0,0.32);`;
         el.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(${train.bearing}deg)"><path d="M12 2L19 21L12 17L5 21L12 2Z"/></svg>`;
-
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           onSelectTrainRef.current(train.trainNo);
         });
-
-        existing = new maplibregl.Marker({ element: el })
-          .setLngLat([train.lng, train.lat])
-          .addTo(map);
+        existing = new maplibregl.Marker({ element: el }).setLngLat([train.lng, train.lat]).addTo(map);
         trainMarkersRef.current.set(train.trainNo, existing);
       } else {
         existing.setLngLat([train.lng, train.lat]);
         const el = existing.getElement();
-        el.style.backgroundColor = train.colorHex;
-        el.style.border = train.isCrowdsourced
-          ? '2.5px solid #22C55E'
-          : '2px solid #ffffff';
+        el.style.backgroundColor = markerColor;
+        el.style.border = train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff';
         el.style.transform = isSelected ? 'scale(1.22)' : '';
         el.style.boxShadow = isSelected
-          ? '0 0 0 3px #141923, 0 3px 10px rgba(20,25,35,0.38)'
-          : '0 2px 8px rgba(20,25,35,0.28)';
+          ? `0 0 0 6px ${markerColor}44, 0 3px 12px rgba(0,0,0,0.42)`
+          : `0 0 0 4px ${markerColor}28, 0 2px 8px rgba(0,0,0,0.28)`;
         const svg = el.querySelector('svg');
-        if (svg) {
-          svg.style.transform = `rotate(${train.bearing}deg)`;
-        }
+        if (svg) svg.style.transform = `rotate(${train.bearing}deg)`;
       }
     }
-  }, [mapReady, visibleTrains, selectedTrainNo]);
+  }, [mapReady, styleVersion, visibleTrains, selectedTrainNo, isRouteFocusActive, brandRed]);
 
-  // Render User Current Location (Blue GPS Dot + Soft Halo) on MapLibre
+  // Blue GPS dot marker
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !userLocation) return;
@@ -893,13 +781,10 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     } else {
       userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
     }
-  }, [mapReady, userLocation]);
+  }, [mapReady, styleVersion, userLocation]);
 
-  // Follow selected train smoothly when toggle is on
   useEffect(() => {
-    if (!followTrain || !selectedTrain || !mapRef.current || useFallbackMap) {
-      return;
-    }
+    if (!followTrain || !selectedTrain || !mapRef.current || useFallbackMap) return;
     mapRef.current.easeTo({
       center: [selectedTrain.lng, selectedTrain.lat],
       zoom: Math.max(mapRef.current.getZoom(), 12.5),
@@ -907,59 +792,35 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     });
   }, [followTrain, selectedTrain, useFallbackMap]);
 
-  // Handle external focusCoords (e.g. from StationAccessSheet "Fokus di Peta")
   useEffect(() => {
     if (!focusCoords) return;
     setActiveFocusPin(focusCoords);
-
     if (mapRef.current && mapReady && !useFallbackMap) {
-      if (focusMarkerRef.current) {
-        focusMarkerRef.current.remove();
-      }
+      focusMarkerRef.current?.remove();
       const el = document.createElement('div');
       el.title = focusCoords.label;
-      el.style.width = '18px';
-      el.style.height = '18px';
-      el.style.borderRadius = '9999px';
-      el.style.backgroundColor = '#D11A34';
-      el.style.border = '3px solid #ffffff';
-      el.style.boxShadow = '0 2px 8px rgba(20,25,35,0.35)';
-
+      el.style.cssText = `width:18px;height:18px;border-radius:9999px;background:${brandRed};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.35);`;
       focusMarkerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([focusCoords.lng, focusCoords.lat])
         .addTo(mapRef.current);
-
-      mapRef.current.easeTo({
-        center: [focusCoords.lng, focusCoords.lat],
-        zoom: 15.5,
-        duration: 650,
-      });
+      mapRef.current.easeTo({ center: [focusCoords.lng, focusCoords.lat], zoom: 15.5, duration: 650 });
     }
-
     onConsumeFocusCoords?.();
-  }, [focusCoords, mapReady, useFallbackMap, onConsumeFocusCoords]);
+  }, [focusCoords, mapReady, useFallbackMap, onConsumeFocusCoords, brandRed]);
 
   const applyLineFit = useCallback(
     (lineId: string) => {
       const map = mapRef.current;
       if (!map || !mapReady || useFallbackMap) return false;
-
       if (lineId === 'ALL') {
         map.easeTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, duration: 600 });
         return true;
       }
-
       const lineStations = stations.filter((s) => s.lines.includes(lineId));
       if (lineStations.length >= 2) {
         const bounds = new maplibregl.LngLatBounds();
-        for (const s of lineStations) {
-          bounds.extend([s.lng, s.lat]);
-        }
-        map.fitBounds(bounds, {
-          padding: { top: 96, bottom: 72, left: 64, right: 64 },
-          maxZoom: 12.2,
-          duration: 650,
-        });
+        for (const s of lineStations) bounds.extend([s.lng, s.lat]);
+        map.fitBounds(bounds, { padding: { top: 96, bottom: 72, left: 64, right: 64 }, maxZoom: 12.2, duration: 650 });
         return true;
       }
       return false;
@@ -967,33 +828,17 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     [mapReady, useFallbackMap, stations]
   );
 
-  // Flush any queued line corridor zoom once MapLibre finishes loading
   useEffect(() => {
-    if (!mapReady || useFallbackMap || stations.length === 0) return;
-    if (!pendingLineFitRef.current) return;
-    const target = pendingLineFitRef.current;
-    if (applyLineFit(target)) {
-      pendingLineFitRef.current = null;
-    }
+    if (!mapReady || useFallbackMap || stations.length === 0 || !pendingLineFitRef.current) return;
+    if (applyLineFit(pendingLineFitRef.current)) pendingLineFitRef.current = null;
   }, [mapReady, useFallbackMap, stations, applyLineFit]);
 
-  // Fit bounds when user clicks a line filter chip (e.g. MERAK shows Krenceng -> Cilegon -> Serang -> Merak!)
   const handleSelectLineFilter = (lineId: string) => {
     setActiveLineFilter(lineId);
-    if (lineId !== 'ALL') {
-      setFocusOnlyPlanned(false);
-    }
-    if (KA_LOKAL_LINES.has(lineId)) {
-      setSvgScope('all');
-    } else if (lineId !== 'ALL') {
-      setSvgScope('jabodetabek');
-    }
-
-    if (!applyLineFit(lineId)) {
-      pendingLineFitRef.current = lineId;
-    } else {
-      pendingLineFitRef.current = null;
-    }
+    if (lineId !== 'ALL') setFocusOnlyPlanned(false);
+    if (KA_LOKAL_LINES.has(lineId)) setSvgScope('all');
+    else if (lineId !== 'ALL') setSvgScope('jabodetabek');
+    pendingLineFitRef.current = applyLineFit(lineId) ? null : lineId;
   };
 
   const handleRecenterUserGps = () => {
@@ -1007,19 +852,13 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocatingUser(false);
-        const loc = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: pos.coords.accuracy,
-        };
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
         setUserLocation(loc);
-        if (mapRef.current && mapReady && !useFallbackMap) {
-          mapRef.current.easeTo({
-            center: [loc.lng, loc.lat],
-            zoom: Math.max(mapRef.current.getZoom(), 13.5),
-            duration: 650,
-          });
-        }
+        mapRef.current?.easeTo({
+          center: [loc.lng, loc.lat],
+          zoom: Math.max(mapRef.current.getZoom(), 13.5),
+          duration: 650,
+        });
       },
       () => {
         setLocatingUser(false);
@@ -1032,30 +871,17 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const handleFindNearestStation = async () => {
     setFindingNearest(true);
-
-    const resolveNearest = async (
-      lat: number,
-      lng: number,
-      usedFallbackGps: boolean
-    ) => {
-      if (!usedFallbackGps) {
-        setUserLocation({ lat, lng });
-      }
+    const resolveNearest = async (lat: number, lng: number, usedFallbackGps: boolean) => {
+      if (!usedFallbackGps) setUserLocation({ lat, lng });
       let best: Station | null = null;
       let dist = 0;
-
       try {
         const res = await fetchNearbyStations(lat, lng, 1);
-        if (res.stations && res.stations.length > 0) {
+        if (res.stations?.[0]) {
           best = res.stations[0];
-          dist =
-            best.distanceMeters ??
-            haversineMetersClient(lat, lng, best.lat, best.lng);
+          dist = best.distanceMeters ?? haversineMetersClient(lat, lng, best.lat, best.lng);
         }
-      } catch {
-        // Offline client-side Haversine fallback
-      }
-
+      } catch {}
       if (!best && stations.length > 0) {
         let minD = Infinity;
         for (const st of stations) {
@@ -1067,40 +893,19 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         }
         dist = minD;
       }
-
       if (best) {
         setNearestInfo({ station: best, distanceMeters: dist, usedFallbackGps });
-        if (mapRef.current && mapReady && !useFallbackMap) {
-          mapRef.current.easeTo({
-            center: [best.lng, best.lat],
-            zoom: 13.5,
-            duration: 650,
-          });
-        }
+        mapRef.current?.easeTo({ center: [best.lng, best.lat], zoom: 13.5, duration: 650 });
       }
       setFindingNearest(false);
     };
-
     if (!navigator.geolocation) {
-      await resolveNearest(
-        FALLBACK_JAKARTA_PUSAT.lat,
-        FALLBACK_JAKARTA_PUSAT.lng,
-        true
-      );
+      await resolveNearest(FALLBACK_JAKARTA_PUSAT.lat, FALLBACK_JAKARTA_PUSAT.lng, true);
       return;
     }
-
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        void resolveNearest(pos.coords.latitude, pos.coords.longitude, false);
-      },
-      () => {
-        void resolveNearest(
-          FALLBACK_JAKARTA_PUSAT.lat,
-          FALLBACK_JAKARTA_PUSAT.lng,
-          true
-        );
-      },
+      (pos) => void resolveNearest(pos.coords.latitude, pos.coords.longitude, false),
+      () => void resolveNearest(FALLBACK_JAKARTA_PUSAT.lat, FALLBACK_JAKARTA_PUSAT.lng, true),
       { enableHighAccuracy: true, timeout: 5000 }
     );
   };
@@ -1108,57 +913,86 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   const handleCheckinTrain = () => {
     if (!selectedTrain) return;
     setCheckinMsg(null);
-
-    const submitCoords = async (lat: number, lng: number) => {
-      try {
-        await postTrainCheckin({
-          trainNo: selectedTrain.trainNo,
-          clientId: getClientId(),
-          lat,
-          lng,
-        });
-        setUserLocation({ lat, lng });
-        setCheckinMsg({
-          type: 'ok',
-          text: 'GPS terkirim! Posisi kereta diperbarui selama 10 menit.',
-        });
-        await loadTrains();
-      } catch (err) {
-        setCheckinMsg({
-          type: 'err',
-          text:
-            err instanceof Error
-              ? err.message
-              : 'Gagal mengirim check-in posisi kereta.',
-        });
-      } finally {
-        setCheckingIn(false);
-      }
-    };
-
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setCheckinMsg({
-        type: 'err',
-        text: 'Peramban tidak mendukung GPS untuk berbagi posisi.',
-      });
+      setCheckinMsg({ type: 'err', text: 'Peramban tidak mendukung GPS untuk berbagi posisi.' });
       return;
     }
-
     setCheckingIn(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        void submitCoords(pos.coords.latitude, pos.coords.longitude);
+      async (pos) => {
+        try {
+          await postTrainCheckin({
+            trainNo: selectedTrain.trainNo,
+            clientId: getClientId(),
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+          });
+          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setCheckinMsg({ type: 'ok', text: 'GPS terkirim! Posisi kereta live 10 menit.' });
+          await loadTrains();
+        } catch (err) {
+          setCheckinMsg({ type: 'err', text: err instanceof Error ? err.message : 'Gagal mengirim check-in.' });
+        } finally {
+          setCheckingIn(false);
+        }
       },
       () => {
         setCheckingIn(false);
-        setCheckinMsg({
-          type: 'err',
-          text: 'Aktifkan izin lokasi untuk membagikan posisi kereta ini.',
-        });
+        setCheckinMsg({ type: 'err', text: 'Aktifkan izin lokasi untuk check-in GPS kereta.' });
       },
       { enableHighAccuracy: true, timeout: 7000 }
     );
   };
+
+  // Horizontal Linear Stop Progress Strip data (from selectedTrain trip OR activePlan!)
+  const stepperData = useMemo<{ stops: StepperStop[]; pct: number; summary: string } | null>(() => {
+    if (selectedTrain && selectedTrip && selectedTrip.stops.length >= 2) {
+      const sampled = sampleStops(selectedTrip.stops, 5);
+      const passedCount = sampled.filter((s) => s.passed).length;
+      const pct = Math.max(8, Math.min(98, Math.round((passedCount / Math.max(1, sampled.length - 1)) * 100)));
+      return {
+        stops: sampled.map((s) => ({
+          id: s.stationId,
+          name: s.stationName,
+          time: s.effectiveDepartureTime || s.effectiveArrivalTime,
+          passed: s.passed,
+          current: s.isCurrent,
+        })),
+        pct,
+        summary: `Kecepatan: ${selectedTrain.speedKmh} km/jam · Status: ${
+          selectedTrain.delayMinutes > 0 ? `Terlambat +${selectedTrain.delayMinutes} mnt` : 'Tepat Waktu'
+        } · ${selectedTrain.dataSource}`,
+      };
+    }
+
+    if (activePlan && activeVariant && plannedOverlay && plannedOverlay.corridorStations.length >= 2) {
+      const leg0 = activeVariant.legs[0];
+      const legLast = activeVariant.legs[activeVariant.legs.length - 1];
+      const sampled = sampleStops(plannedOverlay.corridorStations, 5);
+      return {
+        stops: sampled.map((st, idx) => ({
+          id: st.id,
+          name: st.name,
+          time:
+            idx === 0
+              ? leg0.departureTime
+              : idx === sampled.length - 1
+                ? legLast.arrivalTime
+                : plannedOverlay.highlightStationIds.has(st.id)
+                  ? 'Transit'
+                  : '·',
+          passed: idx === 0,
+          current: idx === sampled.length - 1,
+        })),
+        pct: 100,
+        summary: `Estimasi Rel: ${activeVariant.railDurationMin} mnt · ${activeVariant.legs
+          .map((l) => l.lineName.replace('Commuter Line ', ''))
+          .join(' + ')} · ${activePlan.selectedOriginStation.name} → ${activePlan.selectedDestStation.name}`,
+      };
+    }
+
+    return null;
+  }, [selectedTrain, selectedTrip, activePlan, activeVariant, plannedOverlay]);
 
   // SVG fallback projection bounds
   const svgBounds = useMemo(() => {
@@ -1177,12 +1011,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       }
       const padLng = Math.max(0.05, (maxLng - minLng) * 0.18);
       const padLat = Math.max(0.04, (maxLat - minLat) * 0.22);
-      return {
-        minLng: minLng - padLng,
-        maxLng: maxLng + padLng,
-        minLat: minLat - padLat,
-        maxLat: maxLat + padLat,
-      };
+      return { minLng: minLng - padLng, maxLng: maxLng + padLng, minLat: minLat - padLat, maxLat: maxLat + padLat };
     }
     if (svgScope === 'all' || KA_LOKAL_LINES.has(activeLineFilter)) {
       return { minLng: 105.95, maxLng: 107.48, maxLat: -5.88, minLat: -6.68 };
@@ -1195,14 +1024,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       const w = 800;
       const h = 520;
       const pad = 34;
-      const x =
-        pad +
-        ((lng - svgBounds.minLng) / (svgBounds.maxLng - svgBounds.minLng)) *
-          (w - pad * 2);
-      const y =
-        pad +
-        ((svgBounds.maxLat - lat) / (svgBounds.maxLat - svgBounds.minLat)) *
-          (h - pad * 2);
+      const x = pad + ((lng - svgBounds.minLng) / (svgBounds.maxLng - svgBounds.minLng)) * (w - pad * 2);
+      const y = pad + ((svgBounds.maxLat - lat) / (svgBounds.maxLat - svgBounds.minLat)) * (h - pad * 2);
       return [x, y];
     },
     [svgBounds]
@@ -1215,703 +1038,434 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         ? 0
         : 50;
 
+  const headerSubtitle = selectedTrain
+    ? `${formatTrainCode(selectedTrain.trainNo)} · Menuju ${selectedTrain.headsign}`
+    : activePlan
+      ? `${activePlan.selectedOriginStation.name} → ${activePlan.selectedDestStation.name}`
+      : activeLineFilter === 'ALL'
+        ? 'Jaringan KRL Jabodetabek & KA Lokal'
+        : lines.find((l) => l.id === activeLineFilter)?.name || activeLineFilter;
+
   return (
     <div
-      className="map-shell"
-      data-testid="live-map-container"
-      style={{
-        height: isPanelMode ? '100%' : 'calc(100dvh - var(--topbar-height))',
-      }}
+      className="map-frame-card"
+      style={{ height: isPanelMode ? '100%' : 'calc(100dvh - var(--topbar-height))' }}
     >
-      {!isPanelMode && (
-        <h1 className="sr-only">Peta Live KRL &amp; KA Lokal</h1>
-      )}
-
-      {/* Single-Row Non-Clipping Floating Controls */}
-      <div className="map-controls-top">
-        <div className="map-top-bar">
-          <div
-            className="map-filter-strip"
-            role="group"
-            aria-label="Filter lintas kereta"
-          >
-            <button
-              type="button"
-              id="map-line-filter-ALL"
-              data-testid="map-line-filter-ALL"
-              className={`chip ${
-                !isRouteFocusActive && activeLineFilter === 'ALL' ? 'active' : ''
-              }`}
-              onClick={() => handleSelectLineFilter('ALL')}
-            >
-              Semua
-            </button>
-            {lines.map((line) => {
-              const active = !isRouteFocusActive && activeLineFilter === line.id;
-              return (
-                <button
-                  key={line.id}
-                  type="button"
-                  id={`map-line-filter-${line.id}`}
-                  data-testid={`map-line-filter-${line.id}`}
-                  className={`chip ${active ? 'active' : ''}`}
-                  style={
-                    active
-                      ? { backgroundColor: line.colorHex, borderColor: line.colorHex }
-                      : undefined
-                  }
-                  onClick={() => handleSelectLineFilter(line.id)}
-                >
-                  <span
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '9999px',
-                      backgroundColor: active ? '#ffffff' : line.colorHex,
-                      flexShrink: 0,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <span>{line.shortName}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="map-top-actions">
-            <button
-              type="button"
-              id="btn-my-location"
-              data-testid="my-location-btn"
-              className={`map-action-pill${userLocation ? ' is-gps-active' : ''}`}
-              disabled={locatingUser}
-              onClick={handleRecenterUserGps}
-              aria-label="Tampilkan lokasi saya di peta"
-              title="Lokasi Saya"
-            >
-              <Crosshair size={16} aria-hidden="true" />
-              <span className="map-action-label">
-                {locatingUser ? 'GPS...' : 'Lokasi Saya'}
+      {/* Framed Map Header (matching image.png & image_2.png) */}
+      <div className="map-frame-header">
+        <div>
+          <div className="map-frame-title">Live Tracking Real-Time</div>
+          <div className="map-frame-sub">
+            <span>{headerSubtitle}</span>
+            {selectedTrain ? (
+              <span className={`badge ${selectedTrain.isCrowdsourced ? 'badge-safe' : selectedTrain.delayMinutes > 0 ? 'badge-warn' : 'badge-safe'}`}>
+                {selectedTrain.isCrowdsourced
+                  ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
+                  : selectedTrain.delayMinutes > 0
+                    ? `Terlambat +${selectedTrain.delayMinutes} mnt`
+                    : 'Tepat Waktu'}
               </span>
-            </button>
-
-            <button
-              type="button"
-              id="btn-nearest-station"
-              data-testid="nearest-station-btn"
-              className="map-action-pill"
-              disabled={findingNearest}
-              onClick={() => void handleFindNearestStation()}
-              aria-label="Cari stasiun terdekat"
-              title="Stasiun Terdekat"
-            >
-              <LocateFixed size={16} aria-hidden="true" />
-              <span className="map-action-label">
-                {findingNearest ? 'Mencari...' : 'Terdekat'}
-              </span>
-            </button>
+            ) : (
+              <span className="badge badge-neutral tabular-nums">{visibleTrains.length} kereta aktif</span>
+            )}
           </div>
         </div>
 
-        {/* Route Focus Toggle Pill (only shown when a journey plan is active) */}
         {activePlan && plannedOverlay && (
-          <div className="map-focus-toggle-row">
-            <button
-              type="button"
-              id="btn-toggle-route-focus"
-              data-testid="toggle-route-focus-btn"
-              className={`map-focus-pill${isRouteFocusActive ? '' : ' is-all'}`}
-              onClick={() => setFocusOnlyPlanned((v) => !v)}
-              aria-pressed={isRouteFocusActive}
-            >
-              {isRouteFocusActive ? (
-                <>
-                  <Eye size={13} aria-hidden="true" />
-                  <span>Hanya Rute Saya</span>
-                </>
-              ) : (
-                <>
-                  <EyeOff size={13} aria-hidden="true" />
-                  <span>Semua Jalur</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
-        {gpsStatusMsg && (
-          <div className="map-focus-toggle-row">
-            <span className="badge badge-warn" role="status">
-              {gpsStatusMsg}
-            </span>
-          </div>
+          <button
+            type="button"
+            id="btn-toggle-route-focus"
+            data-testid="toggle-route-focus-btn"
+            className={`map-focus-pill${isRouteFocusActive ? '' : ' is-all'}`}
+            onClick={() => setFocusOnlyPlanned((v) => !v)}
+            aria-pressed={isRouteFocusActive}
+          >
+            {isRouteFocusActive ? (
+              <>
+                <Eye size={13} aria-hidden="true" />
+                <span>Hanya Rute Saya</span>
+              </>
+            ) : (
+              <>
+                <EyeOff size={13} aria-hidden="true" />
+                <span>Semua Jalur</span>
+              </>
+            )}
+          </button>
         )}
       </div>
 
-      {/* Loading Overlay while MapLibre tiles initialize */}
-      {!useFallbackMap && !mapReady && (
-        <div className="map-loading-overlay" data-testid="map-loading-overlay">
-          <span className="spinner" aria-hidden="true" />
-          <span>Memuat peta jaringan rel...</span>
-        </div>
-      )}
+      {/* Interactive Map Canvas */}
+      <div className="map-shell" data-testid="live-map-container">
+        {!isPanelMode && <h1 className="sr-only">Peta Live KRL &amp; KA Lokal</h1>}
 
-      {/* Main Map Surface OR Resilient SVG Fallback */}
-      {!useFallbackMap ? (
-        <div
-          ref={mapContainerRef}
-          className="map-canvas"
-          aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal"
-        />
-      ) : (
-        <div className="map-fallback">
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 820,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              marginBottom: 8,
-              marginTop: activePlan ? 86 : 52,
-              flexWrap: 'wrap',
-            }}
-          >
-            <span className="badge badge-neutral">
-              Peta Skematik Jaringan Rel
-            </span>
-            {!isRouteFocusActive && (
-              <div className="chip-row">
-                <button
-                  type="button"
-                  className={`chip ${svgScope === 'jabodetabek' ? 'active' : ''}`}
-                  onClick={() => setSvgScope('jabodetabek')}
-                >
-                  Jabodetabek
-                </button>
-                <button
-                  type="button"
-                  className={`chip ${svgScope === 'all' ? 'active' : ''}`}
-                  onClick={() => setSvgScope('all')}
-                >
-                  Merak – Purwakarta
-                </button>
-              </div>
-            )}
-          </div>
-
-          <svg
-            viewBox="0 0 800 520"
-            className="map-fallback-svg"
-            role="img"
-            aria-label="Peta skematik stasiun dan posisi kereta KRL & KA Lokal"
-          >
-            <rect x="0" y="0" width="800" height="520" fill="#F8FAFC" />
-
-            {/* Subtle grid */}
-            <g stroke="#E5E8EE" strokeWidth="1">
-              {[130, 260, 390].map((y) => (
-                <line key={`hy-${y}`} x1="0" y1={y} x2="800" y2={y} />
-              ))}
-              {[200, 400, 600].map((x) => (
-                <line key={`vx-${x}`} x1={x} y1="0" x2={x} y2="520" />
-              ))}
-            </g>
-
-            {/* Rail Geometry Corridors (Hidden in route focus mode!) */}
-            {!isRouteFocusActive &&
-              railGeometry?.features.map((feat, i) => {
-                const pts = feat.geometry.coordinates
-                  .map(([lng, lat]) => projectToSvg(lng, lat).join(','))
-                  .join(' ');
-                const dim =
-                  activeLineFilter !== 'ALL' &&
-                  feat.properties.lineId !== activeLineFilter;
+        <div className="map-controls-top">
+          <div className="map-top-bar">
+            <div className="map-filter-strip" role="group" aria-label="Filter lintas kereta">
+              <button
+                type="button"
+                id="map-line-filter-ALL"
+                data-testid="map-line-filter-ALL"
+                className={`chip ${!isRouteFocusActive && activeLineFilter === 'ALL' ? 'active' : ''}`}
+                onClick={() => handleSelectLineFilter('ALL')}
+              >
+                Semua
+              </button>
+              {lines.map((line) => {
+                const active = !isRouteFocusActive && activeLineFilter === line.id;
                 return (
-                  <polyline
-                    key={`${feat.properties.lineId}-${feat.properties.segment || i}`}
-                    points={pts}
-                    fill="none"
-                    stroke={feat.properties.colorHex}
-                    strokeWidth={dim ? 1.8 : feat.properties.operator === 'KRL' ? 4 : 3.2}
-                    strokeOpacity={dim ? 0.14 : 0.85}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  <button
+                    key={line.id}
+                    type="button"
+                    id={`map-line-filter-${line.id}`}
+                    data-testid={`map-line-filter-${line.id}`}
+                    className={`chip ${active ? 'active' : ''}`}
+                    style={active ? { backgroundColor: line.colorHex, borderColor: line.colorHex } : undefined}
+                    onClick={() => handleSelectLineFilter(line.id)}
+                  >
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '9999px',
+                        backgroundColor: active ? '#fff' : line.colorHex,
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span>{line.shortName}</span>
+                  </button>
                 );
               })}
+            </div>
 
-            {/* Planned Route Overlay */}
-            {plannedOverlay && (
-              <g data-testid="svg-planned-route">
-                {plannedOverlay.firstMileCoords.length >= 2 && (
-                  <polyline
-                    points={plannedOverlay.firstMileCoords
-                      .map(([lng, lat]) => projectToSvg(lng, lat).join(','))
-                      .join(' ')}
-                    fill="none"
-                    stroke="#141923"
-                    strokeWidth="2.5"
-                    strokeDasharray="5 4"
-                  />
-                )}
-                {plannedOverlay.lastMileCoords.length >= 2 && (
-                  <polyline
-                    points={plannedOverlay.lastMileCoords
-                      .map(([lng, lat]) => projectToSvg(lng, lat).join(','))
-                      .join(' ')}
-                    fill="none"
-                    stroke="#141923"
-                    strokeWidth="2.5"
-                    strokeDasharray="5 4"
-                  />
-                )}
-                {plannedOverlay.railSegments.map((seg, idx) => (
-                  <polyline
-                    key={`plan-rail-${idx}`}
-                    points={seg.coordinates
-                      .map(([lng, lat]) => projectToSvg(lng, lat).join(','))
-                      .join(' ')}
-                    fill="none"
-                    stroke={seg.colorHex}
-                    strokeWidth="6.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                ))}
-                {(() => {
-                  const [ox, oy] = projectToSvg(...plannedOverlay.originPt);
-                  const [dx, dy] = projectToSvg(...plannedOverlay.destPt);
+            <div className="map-top-actions">
+              <button
+                type="button"
+                id="btn-my-location"
+                data-testid="my-location-btn"
+                className={`map-action-pill${userLocation ? ' is-gps-active' : ''}`}
+                disabled={locatingUser}
+                onClick={handleRecenterUserGps}
+                aria-label="Tampilkan lokasi saya di peta"
+                title="Lokasi Saya"
+              >
+                <Crosshair size={15} aria-hidden="true" />
+                <span className="map-action-label">{locatingUser ? 'GPS...' : 'Lokasi Saya'}</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-nearest-station"
+                data-testid="nearest-station-btn"
+                className="map-action-pill"
+                disabled={findingNearest}
+                onClick={() => void handleFindNearestStation()}
+                aria-label="Cari stasiun terdekat"
+                title="Stasiun Terdekat"
+              >
+                <LocateFixed size={15} aria-hidden="true" />
+                <span className="map-action-label">{findingNearest ? 'Mencari...' : 'Terdekat'}</span>
+              </button>
+            </div>
+          </div>
+
+          {gpsStatusMsg && (
+            <div className="map-focus-toggle-row">
+              <span className="badge badge-warn" role="status">{gpsStatusMsg}</span>
+            </div>
+          )}
+        </div>
+
+        {!useFallbackMap && !mapReady && (
+          <div className="map-loading-overlay" data-testid="map-loading-overlay">
+            <span className="spinner" aria-hidden="true" />
+            <span>Memuat peta jaringan rel...</span>
+          </div>
+        )}
+
+        {!useFallbackMap ? (
+          <div ref={mapContainerRef} className="map-canvas" aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal" />
+        ) : (
+          <div className="map-fallback">
+            <div style={{ width: '100%', maxWidth: 820, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 48, marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+              <span className="badge badge-neutral">Peta Skematik Jaringan Rel</span>
+              {!isRouteFocusActive && (
+                <div className="chip-row">
+                  <button type="button" className={`chip ${svgScope === 'jabodetabek' ? 'active' : ''}`} onClick={() => setSvgScope('jabodetabek')}>Jabodetabek</button>
+                  <button type="button" className={`chip ${svgScope === 'all' ? 'active' : ''}`} onClick={() => setSvgScope('all')}>Merak – Purwakarta</button>
+                </div>
+              )}
+            </div>
+            <svg viewBox="0 0 800 520" className="map-fallback-svg" role="img" aria-label="Peta skematik stasiun dan posisi kereta">
+              <rect x="0" y="0" width="800" height="520" fill={theme === 'dark' ? '#13171F' : '#F8FAFC'} />
+              {!isRouteFocusActive &&
+                railGeometry?.features.map((feat, i) => {
+                  const pts = feat.geometry.coordinates.map(([lng, lat]) => projectToSvg(lng, lat).join(',')).join(' ');
+                  const dim = activeLineFilter !== 'ALL' && feat.properties.lineId !== activeLineFilter;
                   return (
-                    <>
-                      <circle cx={ox} cy={oy} r={9} fill="#141923" stroke="#fff" strokeWidth={2.2} />
-                      <text x={ox} y={oy + 3.5} textAnchor="middle" fill="#fff" fontSize="9.5" fontWeight="700">
-                        A
-                      </text>
-                      <circle cx={dx} cy={dy} r={9} fill="#15803D" stroke="#fff" strokeWidth={2.2} />
-                      <text x={dx} y={dy + 3.5} textAnchor="middle" fill="#fff" fontSize="9.5" fontWeight="700">
-                        B
-                      </text>
-                    </>
+                    <polyline
+                      key={`${feat.properties.lineId}-${feat.properties.segment || i}`}
+                      points={pts}
+                      fill="none"
+                      stroke={feat.properties.colorHex}
+                      strokeWidth={dim ? 1.8 : 3.5}
+                      strokeOpacity={dim ? 0.16 : 0.85}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   );
-                })()}
-              </g>
+                })}
+              {plannedOverlay && (
+                <g data-testid="svg-planned-route">
+                  {plannedOverlay.railSegments.map((seg, idx) => (
+                    <polyline
+                      key={`plan-rail-${idx}`}
+                      points={seg.coordinates.map(([lng, lat]) => projectToSvg(lng, lat).join(',')).join(' ')}
+                      fill="none"
+                      stroke={isRouteFocusActive ? brandRed : seg.colorHex}
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                  {(() => {
+                    const [ox, oy] = projectToSvg(...plannedOverlay.originPt);
+                    const [dx, dy] = projectToSvg(...plannedOverlay.destPt);
+                    return (
+                      <>
+                        <circle cx={ox} cy={oy} r={9} fill="#14171F" stroke="#fff" strokeWidth={2} />
+                        <text x={ox} y={oy + 3.5} textAnchor="middle" fill="#fff" fontSize="9.5" fontWeight="700">A</text>
+                        <circle cx={dx} cy={dy} r={9} fill={brandRed} stroke="#fff" strokeWidth={2} />
+                        <text x={dx} y={dy + 3.5} textAnchor="middle" fill="#fff" fontSize="9.5" fontWeight="700">B</text>
+                      </>
+                    );
+                  })()}
+                </g>
+              )}
+              {visibleStations.map((st) => {
+                const [sx, sy] = projectToSvg(st.lng, st.lat);
+                if (sx < 0 || sx > 800 || sy < 0 || sy > 520) return null;
+                const isPlanHighlight = Boolean(isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id));
+                return (
+                  <g key={st.id} data-testid={`station-marker-${st.id}`} role="button" tabIndex={0} onClick={() => onSelectStation(st.id)} style={{ cursor: 'pointer' }}>
+                    <circle cx={sx} cy={sy} r={isPlanHighlight ? 7 : 4} fill="#fff" stroke={isPlanHighlight ? brandRed : '#64748B'} strokeWidth={isPlanHighlight ? 3 : 1.6} />
+                    {(isPlanHighlight || LABELED_STATION_IDS.has(st.id)) && (
+                      <text x={sx + 9} y={sy + 3} fontSize="10" fontWeight="700" fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}>
+                        {formatStationShortLabel(st)}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              {userLocation && (() => {
+                const [ux, uy] = projectToSvg(userLocation.lng, userLocation.lat);
+                return (
+                  <g transform={`translate(${ux}, ${uy})`} data-testid="user-location-marker">
+                    <circle r="13" fill="rgba(37, 99, 235, 0.25)" />
+                    <circle r="6" fill="#2563EB" stroke="#fff" strokeWidth="2" />
+                  </g>
+                );
+              })()}
+              {visibleTrains.map((train) => {
+                const [tx, ty] = projectToSvg(train.lng, train.lat);
+                if (tx < 0 || tx > 800 || ty < 0 || ty > 520) return null;
+                return (
+                  <g key={train.trainNo} data-testid={`train-marker-${train.trainNo}`} transform={`translate(${tx}, ${ty})`} onClick={() => onSelectTrain(train.trainNo)} style={{ cursor: 'pointer' }}>
+                    <circle r="8" fill={isRouteFocusActive ? brandRed : train.colorHex} stroke="#fff" strokeWidth="2" />
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        )}
+
+        {/* Bottom Floating ETA Pill + Nearest / Telemetry Card */}
+        <div className="map-controls-bottom">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {selectedTrain && (
+              <div className="map-eta-pill">
+                <span>
+                  {selectedTrain.nextStationEtaMin !== null
+                    ? `ETA: ${selectedTrain.nextStationEtaMin} mnt`
+                    : selectedTrain.status === 'BERHENTI'
+                      ? 'Sedang berhenti'
+                      : 'Dalam perjalanan'}
+                  {selectedTrain.nextStationName ? ` · ${selectedTrain.nextStationName}` : ''}
+                </span>
+                <span className="map-speed-chip">
+                  <Gauge size={11} aria-hidden="true" />
+                  {selectedTrain.speedKmh} km/jam
+                </span>
+              </div>
             )}
 
-            {/* Stations */}
-            {visibleStations.map((st) => {
-              const [sx, sy] = projectToSvg(st.lng, st.lat);
-              if (sx < 0 || sx > 800 || sy < 0 || sy > 520) return null;
-              const matches =
-                isRouteFocusActive ||
-                activeLineFilter === 'ALL' ||
-                st.lines.includes(activeLineFilter);
-              const isPlanHighlight = Boolean(
-                isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id)
-              );
-              const showLabel =
-                isPlanHighlight ||
-                LABELED_STATION_IDS.has(st.id) ||
-                st.isTransferHub ||
-                (activeLineFilter !== 'ALL' &&
-                  KA_LOKAL_LINES.has(activeLineFilter) &&
-                  st.lines.includes(activeLineFilter));
-              return (
-                <g
-                  key={st.id}
-                  data-testid={`station-marker-${st.id}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Stasiun ${st.name}`}
-                  style={{ cursor: 'pointer', opacity: matches ? 1 : 0.2 }}
-                  onClick={() => onSelectStation(st.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectStation(st.id);
-                    }
-                  }}
-                >
-                  <title>Stasiun {formatStationShortLabel(st)}</title>
-                  <circle
-                    cx={sx}
-                    cy={sy}
-                    r={isPlanHighlight ? 7 : st.isTransferHub ? 6 : 3.8}
-                    fill="#ffffff"
-                    stroke={isPlanHighlight || st.isTransferHub ? '#141923' : '#525B6B'}
-                    strokeWidth={isPlanHighlight ? 3 : st.isTransferHub ? 2.4 : 1.6}
-                  />
-                  {showLabel && (
-                    <text
-                      x={sx + 9}
-                      y={sy + 3}
-                      fontSize={isPlanHighlight ? '11' : '9.5'}
-                      fontWeight={isPlanHighlight ? '800' : '700'}
-                      fill="#141923"
-                      fontFamily="var(--font-sans)"
-                    >
-                      {formatStationShortLabel(st)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* User GPS Dot on SVG Fallback */}
-            {userLocation && (() => {
-              const [ux, uy] = projectToSvg(userLocation.lng, userLocation.lat);
-              if (ux < -20 || ux > 820 || uy < -20 || uy > 540) return null;
-              return (
-                <g
-                  transform={`translate(${ux}, ${uy})`}
-                  data-testid="user-location-marker"
-                >
-                  <title>Lokasi Anda</title>
-                  <circle r="13" fill="rgba(37, 99, 235, 0.22)" />
-                  <circle r="6" fill="#2563EB" stroke="#ffffff" strokeWidth="2.2" />
-                </g>
-              );
-            })()}
-
-            {/* Active Focus Pin */}
-            {activeFocusPin && (() => {
-              const [fx, fy] = projectToSvg(activeFocusPin.lng, activeFocusPin.lat);
-              return (
-                <g transform={`translate(${fx}, ${fy})`}>
-                  <circle r="11" fill="rgba(209, 26, 52, 0.2)" />
-                  <circle r="5" fill="#D11A34" stroke="#fff" strokeWidth="2" />
-                </g>
-              );
-            })()}
-
-            {/* Active Trains */}
-            {visibleTrains.map((train) => {
-              const [tx, ty] = projectToSvg(train.lng, train.lat);
-              if (tx < 0 || tx > 800 || ty < 0 || ty > 520) return null;
-              const isSelected = train.trainNo === selectedTrainNo;
-              return (
-                <g
-                  key={train.trainNo}
-                  data-testid={`train-marker-${train.trainNo}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Kereta ${train.trainNo} arah ${train.headsign}`}
-                  transform={`translate(${tx}, ${ty})`}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onSelectTrain(train.trainNo)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectTrain(train.trainNo);
-                    }
-                  }}
-                >
-                  <title>
-                    KA {train.trainNo} → {train.headsign}
-                  </title>
-                  <circle
-                    r={isSelected ? 10 : 7.5}
-                    fill={train.colorHex}
-                    stroke={
-                      isSelected
-                        ? '#141923'
-                        : train.isCrowdsourced
-                          ? '#22C55E'
-                          : '#ffffff'
-                    }
-                    strokeWidth={isSelected || train.isCrowdsourced ? 2.6 : 1.8}
-                  />
-                  <path
-                    d="M0 -4 L3.5 3.5 L0 1.5 L-3.5 3.5 Z"
-                    fill="#ffffff"
-                    transform={`rotate(${train.bearing})`}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-
-          <p
-            style={{
-              marginTop: 6,
-              fontSize: 11,
-              color: 'var(--ink-muted)',
-              textAlign: 'center',
-            }}
-          >
-            © OpenStreetMap · Klik stasiun untuk pintu masuk &amp; konektor, atau
-            klik titik kereta untuk telemetri &amp; check-in GPS.
-          </p>
-        </div>
-      )}
-
-      {/* Bottom Floating Cards */}
-      <div className="map-controls-bottom">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {nearestInfo && (
-            <div className="map-floating-card" data-testid="nearest-station-card">
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', fontWeight: 600 }}>
-                    {nearestInfo.usedFallbackGps
-                      ? 'Terdekat (Pusat Jakarta)'
-                      : 'Stasiun Terdekat dari Anda'}
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 800 }}>
-                    Stasiun {nearestInfo.station.name}{' '}
-                    <span className="tabular-nums" style={{ fontWeight: 600, fontSize: 12.5 }}>
-                      ({(nearestInfo.distanceMeters / 1000).toFixed(1)} km)
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => onSelectStation(nearestInfo.station.id)}
-                >
-                  Akses
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeFocusPin && (
-            <div className="map-floating-card" style={{ padding: '8px 12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Crosshair size={14} color="#D11A34" aria-hidden="true" />
-                <span style={{ fontSize: 12.5, fontWeight: 600 }}>
-                  {activeFocusPin.label}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-icon"
-                  style={{ width: 24, height: 24, padding: 2 }}
-                  onClick={() => setActiveFocusPin(null)}
-                  aria-label="Hapus penanda fokus"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Upgraded Selected Train Telemetry Card */}
-        {selectedTrainNo && (
-          <div
-            className="map-floating-card"
-            data-testid="train-telemetry-card"
-            style={{ minWidth: 286 }}
-          >
-            {selectedTrain ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                  }}
-                >
+            {nearestInfo && (
+              <div className="map-floating-card" data-testid="nearest-station-card">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div>
-                    <div className="chip-row">
-                      <span
-                        className="line-pill"
-                        style={{ backgroundColor: selectedTrain.colorHex }}
-                      >
-                        <TrainFront size={11} aria-hidden="true" />
-                        <span>{selectedTrain.lineName}</span>
-                      </span>
-                      <span
-                        className={`badge ${
-                          selectedTrain.isCrowdsourced
-                            ? 'badge-safe'
-                            : selectedTrain.delayMinutes > 0
-                              ? 'badge-warn'
-                              : 'badge-neutral'
-                        }`}
-                        data-testid="telemetry-source-badge"
-                      >
-                        {selectedTrain.isCrowdsourced
-                          ? `GPS Penumpang Live (${selectedTrain.livePassengerCount ?? 1})`
-                          : selectedTrain.delayMinutes > 0
-                            ? `Terkoreksi +${selectedTrain.delayMinutes} mnt`
-                            : 'Estimasi GAPEKA'}
+                    <div style={{ fontSize: 11, color: 'var(--ink-secondary)', fontWeight: 600 }}>
+                      {nearestInfo.usedFallbackGps ? 'Terdekat (Pusat Jakarta)' : 'Stasiun Terdekat dari Anda'}
+                    </div>
+                    <div style={{ fontSize: 13.5, fontWeight: 800 }}>
+                      Stasiun {nearestInfo.station.name}{' '}
+                      <span className="tabular-nums" style={{ fontWeight: 600, fontSize: 12 }}>
+                        ({(nearestInfo.distanceMeters / 1000).toFixed(1)} km)
                       </span>
                     </div>
-                    <div style={{ marginTop: 6, fontSize: 14.5, fontWeight: 800 }}>
-                      {selectedTrain.trainNo.startsWith('KA-')
-                        ? selectedTrain.trainNo
-                        : `KA ${selectedTrain.trainNo}`}{' '}
-                      → {selectedTrain.headsign}
-                    </div>
                   </div>
-                  <button
-                    type="button"
-                    id="btn-close-telemetry"
-                    data-testid="close-telemetry-btn"
-                    className="btn btn-ghost btn-icon"
-                    style={{ width: 28, height: 28, padding: 4 }}
-                    onClick={() => {
-                      setFollowTrain(false);
-                      onSelectTrain(null);
-                    }}
-                    aria-label="Tutup kartu kereta"
-                  >
-                    <X size={15} />
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => onSelectStation(nearestInfo.station.id)}>
+                    Akses
                   </button>
-                </div>
-
-                {/* Live Segment Progress Bar */}
-                <div className="train-progress-wrap">
-                  <div className="train-progress-labels">
-                    <span>
-                      <strong>{selectedTrain.currentOrLastStationName}</strong>
-                      {selectedTrain.lastStopTime ? ` · ${selectedTrain.lastStopTime}` : ''}
-                    </span>
-                    {selectedTrain.nextStationName && (
-                      <span>
-                        <strong>{selectedTrain.nextStationName}</strong>
-                        {selectedTrain.nextStopTime ? ` · ${selectedTrain.nextStopTime}` : ''}
-                      </span>
-                    )}
-                  </div>
-                  <div className="train-progress-track">
-                    <div
-                      className="train-progress-fill"
-                      style={{
-                        width: `${progressPct}%`,
-                        backgroundColor: selectedTrain.colorHex,
-                      }}
-                    />
-                    <div
-                      className="train-progress-dot"
-                      style={{
-                        left: `${progressPct}%`,
-                        backgroundColor: selectedTrain.isCrowdsourced
-                          ? '#22C55E'
-                          : selectedTrain.colorHex,
-                      }}
-                    />
-                  </div>
-                  <div className="train-progress-labels" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
-                    <span>
-                      {selectedTrain.status === 'MELAJU'
-                        ? `Melaju ${selectedTrain.speedKmh} km/jam`
-                        : 'Berhenti di stasiun'}
-                    </span>
-                    {selectedTrain.nextStationEtaMin !== null && (
-                      <span>ETA {selectedTrain.nextStationEtaMin} mnt</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Actions: Follow + Crowdsourced Passenger GPS Check-In */}
-                <div className="chip-row" style={{ gap: 6 }}>
-                  <button
-                    type="button"
-                    id="btn-follow-train"
-                    data-testid="follow-train-btn"
-                    className={`btn btn-sm ${
-                      followTrain ? 'btn-primary' : 'btn-secondary'
-                    }`}
-                    onClick={() => setFollowTrain((v) => !v)}
-                  >
-                    {followTrain ? (
-                      <Radio size={13} aria-hidden="true" />
-                    ) : (
-                      <Navigation size={13} aria-hidden="true" />
-                    )}
-                    <span>{followTrain ? 'Mengikuti' : 'Ikuti'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    id="btn-checkin-train"
-                    data-testid="checkin-train-btn"
-                    className="btn btn-secondary btn-sm"
-                    disabled={checkingIn}
-                    onClick={handleCheckinTrain}
-                  >
-                    <Share2 size={13} aria-hidden="true" />
-                    <span>
-                      {checkingIn ? 'Mengirim...' : 'Saya di Kereta Ini'}
-                    </span>
-                  </button>
-                </div>
-
-                {checkinMsg && (
-                  <div
-                    role="status"
-                    className={`badge ${
-                      checkinMsg.type === 'ok' ? 'badge-safe' : 'badge-warn'
-                    }`}
-                    style={{ whiteSpace: 'normal', lineHeight: 1.35 }}
-                    data-testid="checkin-status-msg"
-                  >
-                    {checkinMsg.text}
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    fontSize: 10.5,
-                    color: 'var(--ink-muted)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                  }}
-                >
-                  <span>
-                    {selectedTrain.isCrowdsourced
-                      ? `Diperbarui penumpang ${selectedTrain.lastCheckinAgoMin ?? 0} mnt lalu`
-                      : 'KAI belum membuka GPS publik'}
-                  </span>
-                  <a
-                    href="https://www.kai.id/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 3,
-                      color: 'var(--ink-secondary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Access by KAI
-                    <ExternalLink size={10} aria-hidden="true" />
-                  </a>
                 </div>
               </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <span style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
-                  KA {selectedTrainNo} sedang disinkronkan atau belum/sudah selesai beroperasi.
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-icon"
-                  style={{ width: 26, height: 26 }}
-                  onClick={() => onSelectTrain(null)}
-                  aria-label="Tutup kartu kereta"
-                >
-                  <X size={14} />
-                </button>
+            )}
+
+            {activeFocusPin && (
+              <div className="map-floating-card" style={{ padding: '7px 11px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Crosshair size={14} color={brandRed} aria-hidden="true" />
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{activeFocusPin.label}</span>
+                  <button type="button" className="btn btn-ghost btn-icon" style={{ width: 22, height: 22 }} onClick={() => setActiveFocusPin(null)} aria-label="Hapus penanda fokus">
+                    <X size={13} />
+                  </button>
+                </div>
               </div>
             )}
           </div>
-        )}
+
+          {selectedTrainNo && (
+            <div className="map-floating-card" data-testid="train-telemetry-card" style={{ minWidth: 280 }}>
+              {selectedTrain ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                    <div>
+                      <div className="chip-row">
+                        <span className="line-pill" style={{ backgroundColor: brandRed }}>
+                          <TrainFront size={11} aria-hidden="true" />
+                          <span>{selectedTrain.lineName}</span>
+                        </span>
+                        <span
+                          className={`badge ${selectedTrain.isCrowdsourced ? 'badge-safe' : selectedTrain.delayMinutes > 0 ? 'badge-warn' : 'badge-neutral'}`}
+                          data-testid="telemetry-source-badge"
+                        >
+                          {selectedTrain.isCrowdsourced
+                            ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
+                            : selectedTrain.delayMinutes > 0
+                              ? `+${selectedTrain.delayMinutes} mnt`
+                              : 'GAPEKA'}
+                        </span>
+                      </div>
+                      <div style={{ marginTop: 5, fontSize: 14, fontWeight: 800 }}>
+                        {formatTrainCode(selectedTrain.trainNo)} → {selectedTrain.headsign}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      id="btn-close-telemetry"
+                      data-testid="close-telemetry-btn"
+                      className="btn btn-ghost btn-icon"
+                      style={{ width: 26, height: 26 }}
+                      onClick={() => {
+                        setFollowTrain(false);
+                        onSelectTrain(null);
+                      }}
+                      aria-label="Tutup kartu kereta"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+
+                  <div className="train-progress-wrap">
+                    <div className="train-progress-labels">
+                      <span><strong>{selectedTrain.currentOrLastStationName}</strong>{selectedTrain.lastStopTime ? ` · ${selectedTrain.lastStopTime}` : ''}</span>
+                      {selectedTrain.nextStationName && (
+                        <span><strong>{selectedTrain.nextStationName}</strong>{selectedTrain.nextStopTime ? ` · ${selectedTrain.nextStopTime}` : ''}</span>
+                      )}
+                    </div>
+                    <div className="train-progress-track">
+                      <div className="train-progress-fill" style={{ width: `${progressPct}%` }} />
+                      <div className="train-progress-dot" style={{ left: `${progressPct}%`, backgroundColor: selectedTrain.isCrowdsourced ? '#22C55E' : brandRed }} />
+                    </div>
+                  </div>
+
+                  <div className="chip-row" style={{ gap: 6 }}>
+                    <button
+                      type="button"
+                      id="btn-follow-train"
+                      data-testid="follow-train-btn"
+                      className={`btn btn-sm ${followTrain ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => setFollowTrain((v) => !v)}
+                    >
+                      {followTrain ? <Radio size={12} aria-hidden="true" /> : <Navigation size={12} aria-hidden="true" />}
+                      <span>{followTrain ? 'Mengikuti' : 'Ikuti'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-checkin-train"
+                      data-testid="checkin-train-btn"
+                      className="btn btn-secondary btn-sm"
+                      disabled={checkingIn}
+                      onClick={handleCheckinTrain}
+                    >
+                      <Share2 size={12} aria-hidden="true" />
+                      <span>{checkingIn ? 'Mengirim...' : 'Saya di Kereta Ini'}</span>
+                    </button>
+                  </div>
+
+                  {checkinMsg && (
+                    <div role="status" className={`badge ${checkinMsg.type === 'ok' ? 'badge-safe' : 'badge-warn'}`} style={{ whiteSpace: 'normal' }} data-testid="checkin-status-msg">
+                      {checkinMsg.text}
+                    </div>
+                  )}
+
+                  <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span>{selectedTrain.isCrowdsourced ? `Update ${selectedTrain.lastCheckinAgoMin ?? 0} mnt lalu` : 'KAI belum membuka GPS publik'}</span>
+                    <a href="https://www.kai.id/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--ink-secondary)', fontWeight: 600 }}>
+                      Access by KAI <ExternalLink size={10} aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{formatTrainCode(selectedTrainNo)} sedang disinkronkan.</span>
+                  <button type="button" className="btn btn-ghost btn-icon" style={{ width: 24, height: 24 }} onClick={() => onSelectTrain(null)} aria-label="Tutup kartu kereta"><X size={14} /></button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Horizontal Linear Stop Progress Strip (from image.png & image_2.png) */}
+      {stepperData && (
+        <div className="stop-progress-strip" data-testid="stop-progress-strip">
+          <div className="stop-stepper">
+            <div className="stop-stepper-track" aria-hidden="true">
+              <div className="stop-stepper-fill" style={{ width: `${stepperData.pct}%` }} />
+            </div>
+            {stepperData.stops.map((stop) => (
+              <div key={stop.id} className="stop-stepper-node">
+                <div className={`stop-stepper-dot${stop.passed ? ' passed' : stop.current ? ' current' : ''}`}>
+                  {stop.passed ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : null}
+                </div>
+                <span className="stop-stepper-name" title={stop.name}>{stop.name}</span>
+                <span className={`stop-stepper-time${stop.current ? ' is-live' : ''}`}>{stop.time}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="stop-telemetry-foot">
+            <span>{stepperData.summary}</span>
+            {selectedTrain && (
+              <button type="button" className="btn btn-ghost btn-sm" style={{ padding: '2px 8px' }} onClick={handleCheckinTrain} disabled={checkingIn}>
+                <Share2 size={12} aria-hidden="true" />
+                {checkingIn ? 'Mengirim...' : 'Check-in GPS'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

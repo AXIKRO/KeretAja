@@ -383,6 +383,15 @@ def run_t3_desktop_multimodal(
         assert gps_marker.count() >= 1, "Expected user GPS marker to appear when geolocation is granted"
         page.screenshot(path=str(SCRATCH_DIR / "e2e_desktop_planner.png"))
 
+        # Verify Light <-> Dark theme toggle updates data-theme & map style cleanly
+        theme_btn = page.locator("[data-testid='theme-toggle-btn']")
+        theme_btn.click()
+        page.wait_for_timeout(1200)
+        assert page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark"
+        page.screenshot(path=str(SCRATCH_DIR / "e2e_desktop_planner_dark.png"))
+        theme_btn.click()
+        page.wait_for_timeout(300)
+
         # Click alternate station chip and verify update
         assert alt_dest_chip is not None
         alt_id = (alt_dest_chip.get_attribute("data-testid") or "").replace("alt-dest-station-", "")
@@ -856,6 +865,7 @@ def main() -> int:
     screenshots = [
         SCRATCH_DIR / "e2e_mobile_planner.png",
         SCRATCH_DIR / "e2e_desktop_planner.png",
+        SCRATCH_DIR / "e2e_desktop_planner_dark.png",
         SCRATCH_DIR / "e2e_live_map.png",
         SCRATCH_DIR / "e2e_live_map_merak.png",
         SCRATCH_DIR / "e2e_schedule.png",

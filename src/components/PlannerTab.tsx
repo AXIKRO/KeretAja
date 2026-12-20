@@ -612,28 +612,33 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           void runPlan({ scrollToResult: true });
         }}
       >
+        <div className="card-heading" style={{ marginBottom: 0 }}>
+          Rencanakan Perjalanan
+        </div>
+
         <div className="route-connector-card">
           <div className="route-connector-row">
             <div className="route-rail-col" aria-hidden="true">
               <span className="route-node-origin" />
             </div>
-            <LocationInput
-              id="origin-location"
-              testId="origin-location"
-              label="Dari Mana"
-              placeholder="Asal: stasiun, area, atau tautan Maps"
-              value={origin}
-              onChange={(val) => {
-                setOrigin(val);
-                setOverrideOriginStationId(undefined);
-              }}
-              savedPlaces={savedPlaces}
-              onOpenPinPicker={() => onOpenPinPicker('origin')}
-              compact={true}
-            />
+            <div className="route-field-stack">
+              <span className="route-field-kicker" aria-hidden="true">Dari:</span>
+              <LocationInput
+                id="origin-location"
+                testId="origin-location"
+                label="Dari Mana"
+                placeholder="Stasiun, area, atau tautan Maps"
+                value={origin}
+                onChange={(val) => {
+                  setOrigin(val);
+                  setOverrideOriginStationId(undefined);
+                }}
+                savedPlaces={savedPlaces}
+                onOpenPinPicker={() => onOpenPinPicker('origin')}
+                compact={true}
+              />
+            </div>
           </div>
-
-          <div className="route-connector-divider" aria-hidden="true" />
 
           <button
             type="button"
@@ -651,20 +656,23 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             <div className="route-rail-col" aria-hidden="true">
               <span className="route-node-dest" />
             </div>
-            <LocationInput
-              id="dest-location"
-              testId="dest-location"
-              label="Mau Ke Mana"
-              placeholder="Tujuan: stasiun, kantor, atau tautan Maps"
-              value={destination}
-              onChange={(val) => {
-                setDestination(val);
-                setOverrideDestStationId(undefined);
-              }}
-              savedPlaces={savedPlaces}
-              onOpenPinPicker={() => onOpenPinPicker('destination')}
-              compact={true}
-            />
+            <div className="route-field-stack">
+              <span className="route-field-kicker" aria-hidden="true">Ke:</span>
+              <LocationInput
+                id="dest-location"
+                testId="dest-location"
+                label="Mau Ke Mana"
+                placeholder="Stasiun tujuan, kantor, atau tautan Maps"
+                value={destination}
+                onChange={(val) => {
+                  setDestination(val);
+                  setOverrideDestStationId(undefined);
+                }}
+                savedPlaces={savedPlaces}
+                onOpenPinPicker={() => onOpenPinPicker('destination')}
+                compact={true}
+              />
+            </div>
           </div>
         </div>
 
