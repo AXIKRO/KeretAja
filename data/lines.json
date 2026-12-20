@@ -1,0 +1,74 @@
+[
+  {
+    "id": "BOGOR",
+    "name": "Commuter Line Bogor",
+    "shortName": "Bogor",
+    "colorHex": "#D11A34",
+    "operator": "KRL",
+    "flatFareIdr": null,
+    "routeLabel": "Jakarta Kota – Bogor / Nambo"
+  },
+  {
+    "id": "CIKARANG",
+    "name": "Commuter Line Cikarang",
+    "shortName": "Cikarang",
+    "colorHex": "#1476CB",
+    "operator": "KRL",
+    "flatFareIdr": null,
+    "routeLabel": "Cikarang – Manggarai / Senen – Kampung Bandan"
+  },
+  {
+    "id": "RANGKAS",
+    "name": "Commuter Line Rangkasbitung",
+    "shortName": "Rangkasbitung",
+    "colorHex": "#1F9957",
+    "operator": "KRL",
+    "flatFareIdr": null,
+    "routeLabel": "Tanah Abang – Rangkasbitung"
+  },
+  {
+    "id": "TANGERANG",
+    "name": "Commuter Line Tangerang",
+    "shortName": "Tangerang",
+    "colorHex": "#BE6F1D",
+    "operator": "KRL",
+    "flatFareIdr": null,
+    "routeLabel": "Duri – Tangerang"
+  },
+  {
+    "id": "PRIOK",
+    "name": "Commuter Line Tanjung Priok",
+    "shortName": "Tanjung Priok",
+    "colorHex": "#D32287",
+    "operator": "KRL",
+    "flatFareIdr": null,
+    "routeLabel": "Jakarta Kota – Tanjung Priok"
+  },
+  {
+    "id": "MERAK",
+    "name": "Commuter Line Merak",
+    "shortName": "KA Lokal Merak",
+    "colorHex": "#19818B",
+    "operator": "KA_LOKAL",
+    "flatFareIdr": 3000,
+    "routeLabel": "Rangkasbitung – Merak"
+  },
+  {
+    "id": "WALAHAR",
+    "name": "Commuter Line Walahar",
+    "shortName": "KA Lokal Walahar",
+    "colorHex": "#D1501A",
+    "operator": "KA_LOKAL",
+    "flatFareIdr": 4000,
+    "routeLabel": "Cikarang – Purwakarta"
+  },
+  {
+    "id": "JATILUHUR",
+    "name": "Commuter Line Jatiluhur",
+    "shortName": "KA Lokal Jatiluhur",
+    "colorHex": "#E06B22",
+    "operator": "KA_LOKAL",
+    "flatFareIdr": 3000,
+    "routeLabel": "Cikarang – Cikampek"
+  }
+]
