@@ -580,7 +580,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
   const firstMileMin = firstMile ? firstMile.durationMin : 0;
 
   // Re-run rail planner with exact lastMileDurationMin, exitBufferMin & DEPART_NOW access buffer
-  const finalRailPlan = planRailJourneys({
+  const railArgs = {
     originStationId: selectedOriginStation.id,
     destStationId: selectedDestStation.id,
     mode,
@@ -590,7 +590,15 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     lastMileDurationMin: chosenLastMileMin,
     minRailDepartureBufferMin: mode === 'DEPART_NOW' ? (firstMileMin + entryBufferMin) : 0,
     activeDelaysByLine,
-  });
+  };
+  let finalRailPlan = planRailJourneys(railArgs);
+  // Past the last train: plan from the first train tomorrow instead of dead-ending.
+  const isNextDay = mode === 'DEPART_NOW' && finalRailPlan.status === 'NO_SERVICE_TODAY';
+  if (isNextDay) {
+    const tomorrowPlan = planRailJourneys({ ...railArgs, targetTimeWib: '00:00', minRailDepartureBufferMin: 0 });
+    if (tomorrowPlan.status === 'OK') finalRailPlan = tomorrowPlan;
+  }
+  const plannedForTomorrow = isNextDay && finalRailPlan.status === 'OK';
 
   const firstMileMinIdr = firstMile && accessMode !== 'walk' ? (firstMile.fareMinIdr || 0) : 0;
   const firstMileMaxIdr = firstMile && accessMode !== 'walk' ? (firstMile.fareMaxIdr || 0) : 0;
@@ -690,6 +698,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
 
   return {
     status: finalRailPlan.status === 'OK' ? 'OK' : 'NO_SERVICE_TODAY',
+    ...(plannedForTomorrow ? { plannedForTomorrow: true } : {}),
     ...(finalRailPlan.status === 'NO_SERVICE_TODAY'
       ? {
           message:

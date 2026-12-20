@@ -1058,6 +1058,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       {/* Successful Journey Results */}
       {activePlan && activePlan.status === 'OK' && activeVariant && (
         <div className="planner-form-stack" data-testid="planner-results">
+          {activePlan.plannedForTomorrow && (
+            <div className="warning-banner" data-testid="tomorrow-banner">
+              <strong>Kereta hari ini sudah habis — rencana ini untuk besok pagi.</strong>
+            </div>
+          )}
           {/* Active Countdown Reminder Bar */}
           {reminderActive && countdownState && (
             <div className="countdown-bar" data-testid="countdown-reminder-bar">

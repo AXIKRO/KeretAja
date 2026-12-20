@@ -8,3 +8,4 @@ scratch/
 playwright-report/
 test-results/
 .DS_Store
+graphify-out/cache/hook_sessions/
