@@ -5,6 +5,8 @@ import os from 'node:os';
 
 import {
   getLines,
+  getStationById,
+  getStationDepartures,
   calculateRailFare,
   getActiveTrains,
   parseTimeToSec,
@@ -18,6 +20,10 @@ import {
   getActiveDelaysByLine,
   resetReportsStoreForTest,
 } from '../../server/reportsStore.js';
+import {
+  submitTrainCheckin,
+  getActiveTrainCheckins,
+} from '../../server/liveCheckinsCore.js';
 
 const TEST_REPORTS_PATH = path.join(os.tmpdir(), 'keretaja-unit-reports.json');
 
@@ -292,5 +298,47 @@ describe('KeretAja Backend Engine & Security Suite', () => {
     assert.equal(closed.resolvedCount, 3);
     assert.equal(closed.status, 'RESOLVED');
     assert.equal(listActiveReports({ lineId: firstLine.id }).length, 0);
+  });
+
+  it('KA Lokal Merak official code aliases (KEN->KRC, SG->SRG) and real GAPEKA 2026 departures', () => {
+    const krc = getStationById('KEN');
+    assert.ok(krc && krc.id === 'KRC', 'Kode resmi KEN harus memetakan ke Krenceng (KRC)');
+    const srg = getStationById('SG');
+    assert.ok(srg && srg.id === 'SRG', 'Kode resmi SG harus memetakan ke Serang (SRG)');
+
+    const krcDeps = getStationDepartures('KRC', '05:00', null, {});
+    assert.ok(krcDeps.length >= 6, 'Krenceng harus punya jadwal keberangkatan KA Lokal Merak resmi');
+    assert.ok(
+      krcDeps.some((d) => d.lineId === 'MERAK'),
+      'Jadwal Krenceng harus berasal dari lintas MERAK',
+    );
+  });
+
+  it('Crowdsourced live train check-in validates bounds and overlays GPS onto getActiveTrains', () => {
+    assert.throws(
+      () => submitTrainCheckin({ trainNo: 'KA-357', clientId: 'u1', lat: 12.34, lng: 106.5 }),
+      (err) => err?.statusCode === 400,
+      'Koordinat di luar koridor harus ditolak 400',
+    );
+
+    const active = getActiveTrains('08:00', null, {});
+    assert.ok(active.length > 0);
+    const target = active[0];
+    const saved = submitTrainCheckin({
+      trainNo: target.trainNo,
+      clientId: 'passenger-1',
+      lat: -6.2123,
+      lng: 106.8222,
+    });
+    assert.equal(saved.count, 1);
+
+    const checkins = getActiveTrainCheckins();
+    const overlaid = getActiveTrains('08:00', [target.lineId], {}, checkins);
+    const found = overlaid.find((t) => t.trainNo === target.trainNo);
+    assert.ok(found, 'Kereta hasil check-in harus muncul');
+    assert.equal(found.isCrowdsourced, true);
+    assert.equal(found.livePassengerCount, 1);
+    assert.ok(Math.abs(found.lat - (-6.2123)) < 1e-4);
+    assert.ok(Math.abs(found.lng - 106.8222) < 1e-4);
   });
 });

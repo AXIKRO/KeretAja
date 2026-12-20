@@ -144,8 +144,20 @@ export function getStations() {
   return stationsData;
 }
 
+const stationAliasMap = new Map();
+for (const st of stationsData) {
+  stationAliasMap.set(st.id.toUpperCase(), st);
+  if (st.officialCode) stationAliasMap.set(st.officialCode.toUpperCase(), st);
+  if (Array.isArray(st.aliases)) {
+    for (const a of st.aliases) {
+      stationAliasMap.set(String(a).toUpperCase(), st);
+    }
+  }
+}
+
 export function getStationById(id) {
-  return stationMap.get(id) || null;
+  if (!id) return null;
+  return stationMap.get(id) || stationAliasMap.get(String(id).trim().toUpperCase()) || null;
 }
 
 export function getNearbyStations(lat, lng, limit = 5) {
@@ -355,7 +367,8 @@ export function getTripDetail(trainNo, nowWib = null, activeDelaysByLine = {}) {
 export function getActiveTrains(
   nowWib = null,
   lineFilter = null,
-  activeDelaysByLine = {}
+  activeDelaysByLine = {},
+  liveCheckinsByTrain = {}
 ) {
   const nowSec = parseTimeToSec(nowWib || getCurrentWibHHMM());
   const active = [];
@@ -415,6 +428,9 @@ export function getActiveTrains(
           nextStationEtaMin: nextStop
             ? Math.max(1, Math.round((nextStop[1] - effectiveSec) / 60))
             : null,
+          segmentProgress: 0,
+          lastStopTime: formatSecToHHMM(depSec + delayMinutes * 60),
+          nextStopTime: nextStop ? formatSecToHHMM(nextStop[1] + delayMinutes * 60) : null,
           delayMinutes,
           dataSource: formatDataSource(delayMinutes),
         };
@@ -451,6 +467,9 @@ export function getActiveTrains(
             nextStationId: nextId,
             nextStationName: nextSt.name,
             nextStationEtaMin: Math.max(1, Math.round((nextArrSec - effectiveSec) / 60)),
+            segmentProgress: Number(ratio.toFixed(2)),
+            lastStopTime: formatSecToHHMM(depSec + delayMinutes * 60),
+            nextStopTime: formatSecToHHMM(nextArrSec + delayMinutes * 60),
             delayMinutes,
             dataSource: formatDataSource(delayMinutes),
           };
@@ -459,7 +478,18 @@ export function getActiveTrains(
       }
     }
 
-    if (pos) active.push(pos);
+    if (pos) {
+      const checkin = liveCheckinsByTrain?.[trip.trainNo.toUpperCase()];
+      if (checkin && Number.isFinite(checkin.lat) && Number.isFinite(checkin.lng)) {
+        pos.lat = checkin.lat;
+        pos.lng = checkin.lng;
+        pos.isCrowdsourced = true;
+        pos.livePassengerCount = checkin.count || 1;
+        pos.lastCheckinAgoMin = checkin.ageMin ?? 0;
+        pos.dataSource = `GPS Penumpang Live (${pos.livePassengerCount})`;
+      }
+      active.push(pos);
+    }
   }
 
   return active;

@@ -1407,7 +1407,14 @@
       "MERAK": 8.5
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "JBU",
+    "aliases": [
+      "JBU",
+      "JMB",
+      "Jambubaru",
+      "Jambu Baru"
+    ]
   },
   {
     "id": "CTR",
@@ -1424,7 +1431,13 @@
       "MERAK": 14.3
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "CT",
+    "aliases": [
+      "CT",
+      "CTR",
+      "Catang"
+    ]
   },
   {
     "id": "CKS",
@@ -1441,7 +1454,13 @@
       "MERAK": 17
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "CKL",
+    "aliases": [
+      "CKL",
+      "CKS",
+      "Cikeusal"
+    ]
   },
   {
     "id": "WLT",
@@ -1458,7 +1477,12 @@
       "MERAK": 22.8
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "WLT",
+    "aliases": [
+      "WLT",
+      "Walantaka"
+    ]
   },
   {
     "id": "SRG",
@@ -1475,7 +1499,13 @@
       "MERAK": 29.5
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "SG",
+    "aliases": [
+      "SG",
+      "SRG",
+      "Serang"
+    ]
   },
   {
     "id": "KRM",
@@ -1492,7 +1522,13 @@
       "MERAK": 37.8
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "KRA",
+    "aliases": [
+      "KRA",
+      "KRM",
+      "Karangantu"
+    ]
   },
   {
     "id": "TON",
@@ -1509,7 +1545,14 @@
       "MERAK": 43.5
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "TOJB",
+    "aliases": [
+      "TOJB",
+      "TON",
+      "Tonjongbaru",
+      "Tonjong Baru"
+    ]
   },
   {
     "id": "CLG",
@@ -1526,7 +1569,12 @@
       "MERAK": 51
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "CLG",
+    "aliases": [
+      "CLG",
+      "Cilegon"
+    ]
   },
   {
     "id": "KRC",
@@ -1543,7 +1591,14 @@
       "MERAK": 55.8
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "KEN",
+    "aliases": [
+      "KEN",
+      "KRC",
+      "Krenceng",
+      "Kerenceng"
+    ]
   },
   {
     "id": "MER",
@@ -1560,7 +1615,13 @@
       "MERAK": 68.5
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "MER",
+    "aliases": [
+      "MER",
+      "Merak",
+      "Pelabuhan Merak"
+    ]
   },
   {
     "id": "LMB",
@@ -1598,7 +1659,13 @@
       "JATILUHUR": 13.8
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "KDH",
+    "aliases": [
+      "KDH",
+      "KGD",
+      "Kedunggedeh"
+    ]
   },
   {
     "id": "KWG",
@@ -1617,7 +1684,13 @@
       "JATILUHUR": 19.2
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "KW",
+    "aliases": [
+      "KW",
+      "KWG",
+      "Karawang"
+    ]
   },
   {
     "id": "KLI",
@@ -1693,7 +1766,12 @@
       "JATILUHUR": 40.5
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "CKP",
+    "aliases": [
+      "CKP",
+      "Cikampek"
+    ]
   },
   {
     "id": "CBR",
@@ -1727,6 +1805,11 @@
       "WALAHAR": 59
     },
     "defaultEntryBufferMin": 10,
-    "defaultTransferBufferMin": 6
+    "defaultTransferBufferMin": 6,
+    "officialCode": "PWK",
+    "aliases": [
+      "PWK",
+      "Purwakarta"
+    ]
   }
 ]

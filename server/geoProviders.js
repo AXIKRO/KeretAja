@@ -336,13 +336,21 @@ export async function searchPlaces(query, biasLatLng = null) {
   for (const st of stations) {
     const rawName = st.name || '';
     const displayName = /^stasiun\s+/i.test(rawName) ? rawName : `Stasiun ${rawName}`;
-    const score = scoreTextMatch(queryNorm, [rawName, displayName, st.id, st.city]);
+    const codeLabel = st.officialCode && st.officialCode !== st.id ? `${st.officialCode}/${st.id}` : st.id;
+    const score = scoreTextMatch(queryNorm, [
+      rawName,
+      displayName,
+      st.id,
+      st.officialCode || '',
+      ...(Array.isArray(st.aliases) ? st.aliases : []),
+      st.city,
+    ]);
     if (score >= 25) {
       candidates.push({
         score: score + 10, // prioritize exact station matches
         item: {
           label: displayName,
-          subtitle: `${st.city} · ${(st.lines || []).join(', ')}`,
+          subtitle: `${codeLabel} · ${st.city} · ${(st.lines || []).join(', ')}`,
           lat: st.lat,
           lng: st.lng,
           stationId: st.id,

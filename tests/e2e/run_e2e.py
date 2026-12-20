@@ -296,7 +296,11 @@ def run_t3_desktop_multimodal(
     http_5xx: list[str],
     allow_offline_flag: dict[str, bool],
 ) -> str:
-    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    ctx = browser.new_context(
+        viewport={"width": 1440, "height": 900},
+        geolocation={"latitude": -6.5955, "longitude": 106.7905},
+        permissions=["geolocation"],
+    )
     page = ctx.new_page()
     attach_error_listeners(page, page_errors, http_5xx, allow_offline_flag)
     try:
@@ -329,6 +333,14 @@ def run_t3_desktop_multimodal(
         # Assert Bogor origin station in timeline / chips
         timeline_text = page.locator("[data-testid='multimodal-timeline-card']").inner_text()
         assert "Bogor" in timeline_text, f"Expected Bogor in timeline, got: {timeline_text[:200]}"
+
+        # Assert route focus toggle defaults to active ("Hanya Rute Saya")
+        focus_btn = page.locator("[data-testid='toggle-route-focus-btn']")
+        focus_btn.wait_for(state="visible", timeout=8000)
+        assert focus_btn.get_attribute("aria-pressed") == "true", (
+            "Route focus mode must default to active when a plan is displayed"
+        )
+        assert "Hanya Rute Saya" in focus_btn.inner_text()
 
         # Assert Jakarta dest station (KBY/SUD/CW/PLM/KAT) selected & switchable chips exist
         dest_chips = page.locator("[data-testid^='alt-dest-station-']")
@@ -365,8 +377,10 @@ def run_t3_desktop_multimodal(
         assert gojek_href.startswith("https://"), f"Invalid Gojek link: {gojek_href}"
         assert grab_href.startswith("https://"), f"Invalid Grab link: {grab_href}"
 
-        # Allow split map route overlay to render/fitBounds before screenshot
-        page.wait_for_timeout(900)
+        # Allow split map route overlay & GPS marker to render/fitBounds before screenshot
+        page.wait_for_timeout(1200)
+        gps_marker = page.locator("[data-testid='user-location-marker']")
+        assert gps_marker.count() >= 1, "Expected user GPS marker to appear when geolocation is granted"
         page.screenshot(path=str(SCRATCH_DIR / "e2e_desktop_planner.png"))
 
         # Click alternate station chip and verify update
@@ -563,7 +577,7 @@ def run_t7_schedule_and_offline_cache(
 
         # Favorite KBY so offline reload opens KBY directly from localStorage
         fav_btn = page.locator("[data-testid='schedule-favorite-toggle-btn']")
-        if "Favoritkan" in fav_btn.inner_text():
+        if "Tersimpan" not in fav_btn.inner_text():
             fav_btn.click()
 
         # Ensure departures load (if late at night in WIB and empty, switch queryTime to 07:00)
@@ -706,6 +720,67 @@ def run_t8_reports_and_saved_places(
         ctx.close()
 
 
+def run_t9_merak_and_live_checkin(
+    browser: Any,
+    page_errors: list[str],
+    http_5xx: list[str],
+    allow_offline_flag: dict[str, bool],
+) -> str:
+    # Verify POST /api/v1/trains/checkin and overlay on /api/v1/trains/live
+    status_live, body_live = http_json("GET", f"{BASE_URL}/api/v1/trains/live?time=08:00")
+    assert status_live == 200 and len(body_live.get("trains", [])) > 0, "Expected active trains at 08:00"
+    target_train = body_live["trains"][0]["trainNo"]
+
+    st_ci, body_ci = http_json(
+        "POST",
+        f"{BASE_URL}/api/v1/trains/checkin",
+        {"trainNo": target_train, "clientId": "e2e-rider", "lat": -6.205, "lng": 106.822},
+    )
+    assert st_ci == 201 and body_ci.get("ok") is True, f"Expected 201 check-in, got {st_ci}: {body_ci}"
+
+    st_after, body_after = http_json("GET", f"{BASE_URL}/api/v1/trains/live?time=08:00")
+    assert st_after == 200 and body_after.get("crowdsourcedCount", 0) >= 1
+    found = next((t for t in body_after.get("trains", []) if t["trainNo"] == target_train), None)
+    assert found and found.get("isCrowdsourced") is True, "Expected checked-in train flagged isCrowdsourced=True"
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    attach_error_listeners(page, page_errors, http_5xx, allow_offline_flag)
+    try:
+        page.goto(BASE_URL, wait_until="networkidle")
+
+        # Schedule tab: click Krenceng quick-jump chip & verify KEN code + 24h WIB input
+        page.locator(".desktop-nav [data-testid='nav-schedule']").click()
+        krc_chip = page.locator("[data-testid='schedule-lokal-chip-KRC']")
+        krc_chip.wait_for(state="visible", timeout=8000)
+        with page.expect_response(lambda r: "/api/v1/stations/KRC/departures" in r.url and r.status == 200, timeout=10000):
+            krc_chip.click()
+        page.locator("[data-testid='schedule-station-header']").wait_for(state="visible", timeout=8000)
+        hdr_text = page.locator("[data-testid='schedule-station-header']").inner_text()
+        assert "Krenceng" in hdr_text and "KEN" in hdr_text, f"Expected Krenceng (KEN) header, got: {hdr_text}"
+
+        page.locator("[data-testid='schedule-time-input']").fill("05:00")
+        page.locator("[data-testid='schedule-time-input']").blur()
+        page.wait_for_timeout(400)
+        body_txt = page.locator("main").inner_text()
+        assert "AM" not in body_txt and "PM" not in body_txt, "Schedule UI must use 24h WIB, never AM/PM"
+        page.screenshot(path=str(SCRATCH_DIR / "e2e_desktop_schedule_krc.png"))
+
+        # Map tab: click MERAK filter chip and capture Merak/Krenceng/Cilegon corridor screenshot
+        page.locator(".desktop-nav [data-testid='nav-map']").click()
+        page.locator("[data-testid='map-line-filter-MERAK']").wait_for(state="visible", timeout=8000)
+        page.locator("[data-testid='map-line-filter-MERAK']").click()
+        page.wait_for_selector("[data-testid='station-marker-KRC']", state="visible", timeout=10000)
+        page.wait_for_timeout(1200)
+        assert page.locator("[data-testid='station-marker-CLG']").count() >= 1
+        assert page.locator("[data-testid='station-marker-MER']").count() >= 1
+        page.screenshot(path=str(SCRATCH_DIR / "e2e_live_map_merak.png"))
+
+        return f"Krenceng (KEN) 24h board OK, Merak corridor markers OK, check-in overlay on {target_train} OK"
+    finally:
+        ctx.close()
+
+
 def main() -> int:
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     cleanup_runtime_reports()
@@ -738,12 +813,13 @@ def main() -> int:
                 tests: list[tuple[str, Callable[..., str]]] = [
                     ("T1 (Responsive & Visual Integrity)", run_t1_responsive_integrity),
                     ("T2 (Backward Planning N-1)", run_t2_backward_planning_n_minus_1),
-                    ("T3 (Door-to-Door Multimodal)", run_t3_desktop_multimodal),
+                    ("T3 (Door-to-Door Multimodal + GPS)", run_t3_desktop_multimodal),
                     ("T4 (Google Maps Parser + SSRF)", run_t4_gmaps_parser_and_ssrf),
                     ("T5 (KA Lokal Interconnect)", run_t5_ka_lokal_interconnect),
                     ("T6 (Live Map & Station Access)", run_t6_live_map_and_station_sheet),
                     ("T7 (Schedule Board + Offline Cache)", run_t7_schedule_and_offline_cache),
                     ("T8 (Community Reports & Saved Places)", run_t8_reports_and_saved_places),
+                    ("T9 (Merak KA Lokal + GPS Check-In)", run_t9_merak_and_live_checkin),
                 ]
 
                 for name, fn in tests:
@@ -781,7 +857,9 @@ def main() -> int:
         SCRATCH_DIR / "e2e_mobile_planner.png",
         SCRATCH_DIR / "e2e_desktop_planner.png",
         SCRATCH_DIR / "e2e_live_map.png",
+        SCRATCH_DIR / "e2e_live_map_merak.png",
         SCRATCH_DIR / "e2e_schedule.png",
+        SCRATCH_DIR / "e2e_desktop_schedule_krc.png",
         SCRATCH_DIR / "e2e_station_access.png",
     ]
     print("Screenshots:")

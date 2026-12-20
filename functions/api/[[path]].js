@@ -20,6 +20,10 @@ import {
   voteReport,
   getActiveDelaysByLine,
 } from '../../server/reportsCore.js';
+import {
+  submitTrainCheckin,
+  getActiveTrainCheckins,
+} from '../../server/liveCheckinsCore.js';
 
 const MAX_JSON_BYTES = 64 * 1024;
 
@@ -214,8 +218,33 @@ export async function onRequest(context) {
         ? rawTime.trim().padStart(5, '0')
         : getCurrentWibHHMM();
       const activeDelays = getActiveDelaysByLine();
-      const trains = getActiveTrains(nowWib, lineFilter, activeDelays);
-      return jsonResponse({ wibTime: nowWib, trains });
+      const liveCheckins = getActiveTrainCheckins();
+      const trains = getActiveTrains(nowWib, lineFilter, activeDelays, liveCheckins);
+      return jsonResponse({
+        wibTime: nowWib,
+        trains,
+        trackingMode: 'HYBRID_GAPEKA_CROWDSOURCED',
+        crowdsourcedCount: Object.keys(liveCheckins).length,
+      });
+    }
+
+    // Live passenger GPS check-in for a train
+    if (method === 'POST' && pathname === '/api/v1/trains/checkin') {
+      const limited = reportsWriteRateLimit(request);
+      if (limited) return limited;
+      const body = await readJsonBody(request);
+      const clientId =
+        body?.clientId ||
+        request.headers.get('x-client-id') ||
+        request.headers.get('cf-connecting-ip') ||
+        'anonymous';
+      const saved = submitTrainCheckin({
+        trainNo: body?.trainNo,
+        clientId,
+        lat: body?.lat,
+        lng: body?.lng,
+      });
+      return jsonResponse({ ok: true, trainNo: body?.trainNo, checkin: saved }, 201);
     }
 
     // Rail GeoJSON geometry

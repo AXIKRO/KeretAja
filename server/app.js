@@ -21,6 +21,10 @@ import {
   voteReport,
   getActiveDelaysByLine,
 } from './reportsStore.js';
+import {
+  submitTrainCheckin,
+  getActiveTrainCheckins,
+} from './liveCheckinsCore.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -164,11 +168,25 @@ app.get('/api/v1/trains/live', (req, res) => {
     ? req.query.time.trim().padStart(5, '0')
     : getCurrentWibHHMM();
   const activeDelays = getActiveDelaysByLine();
-  const trains = getActiveTrains(nowWib, lineFilter, activeDelays);
+  const liveCheckins = getActiveTrainCheckins();
+  const trains = getActiveTrains(nowWib, lineFilter, activeDelays, liveCheckins);
   res.json({
     wibTime: nowWib,
     trains,
+    trackingMode: 'HYBRID_GAPEKA_CROWDSOURCED',
+    crowdsourcedCount: Object.keys(liveCheckins).length,
   });
+});
+
+app.post('/api/v1/trains/checkin', reportsWriteRateLimiter, (req, res) => {
+  const clientId = req.body?.clientId || req.headers['x-client-id'] || req.ip;
+  const saved = submitTrainCheckin({
+    trainNo: req.body?.trainNo,
+    clientId,
+    lat: req.body?.lat,
+    lng: req.body?.lng,
+  });
+  res.status(201).json({ ok: true, trainNo: req.body?.trainNo, checkin: saved });
 });
 
 app.get('/api/v1/rail-geometry', (_req, res) => {

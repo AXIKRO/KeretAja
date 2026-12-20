@@ -32,6 +32,8 @@ export interface Station {
   defaultEntryBufferMin: number;
   defaultTransferBufferMin: number;
   lines: string[];
+  officialCode?: string;
+  aliases?: string[];
   lineKm?: Record<string, number>;
   distanceMeters?: number;
   walkMinutes?: number;
@@ -133,6 +135,12 @@ export interface ActiveTrainPosition {
   nextStationId: string | null;
   nextStationName: string | null;
   nextStationEtaMin: number | null;
+  segmentProgress?: number; // 0..1 between currentOrLast and next station
+  lastStopTime?: string; // HH:mm
+  nextStopTime?: string | null; // HH:mm
+  isCrowdsourced?: boolean;
+  livePassengerCount?: number;
+  lastCheckinAgoMin?: number;
   delayMinutes: number;
   dataSource: string;
 }
