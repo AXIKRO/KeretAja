@@ -1,0 +1,1388 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  Bell,
+  BellRing,
+  BookmarkPlus,
+  Calendar,
+  Car,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Download,
+  ExternalLink,
+  Footprints,
+  Map as MapIcon,
+  ShieldCheck,
+  SlidersHorizontal,
+  Ticket,
+  TrainFront,
+} from 'lucide-react';
+import type {
+  AccessMode,
+  JourneyPlanRequest,
+  JourneyPlanResponse,
+  JourneyVariant,
+  LocationInputValue,
+  PlanTimeMode,
+  RailLine,
+  RoutineTrip,
+  SafetyMode,
+  SavedPlace,
+  Station,
+  UserPreferences,
+} from '@shared/types';
+import { postPlanJourney } from '../lib/api';
+import {
+  buildGoogleCalendarUrl,
+  buildIcsContent,
+  downloadIcsFile,
+  formatCountdown,
+  formatIdr,
+  requestBrowserNotificationPermission,
+  sendDepartureNotification,
+} from '../lib/calendarExport';
+import { addRoutineTrip } from '../lib/storage';
+import { LocationInput } from './LocationInput';
+
+export interface PlannerTabProps {
+  stations: Station[];
+  lines: RailLine[];
+  savedPlaces: SavedPlace[];
+  preferences: UserPreferences;
+  activePlan: JourneyPlanResponse | null;
+  onPlanChange: (plan: JourneyPlanResponse | null) => void;
+  pendingRoutine: RoutineTrip | null;
+  onConsumeRoutine: () => void;
+  prefillOrigin: LocationInputValue | null;
+  prefillDest: LocationInputValue | null;
+  onConsumePrefill: () => void;
+  onOpenPinPicker: (target: 'origin' | 'destination') => void;
+  onRoutineSaved: () => void;
+  onShowOnMap: () => void;
+}
+
+interface PresetScenario {
+  id: string;
+  label: string;
+  origin: LocationInputValue;
+  destination: LocationInputValue;
+  mode: PlanTimeMode;
+  targetTime: string;
+}
+
+const PRESET_SCENARIOS: PresetScenario[] = [
+  {
+    id: 'preset-pondok-pinang-rk',
+    label: 'Pondok Pinang → Rangkasbitung 10:00',
+    origin: {
+      label: 'Pondok Pinang',
+      lat: -6.2715,
+      lng: 106.7755,
+      source: 'landmark',
+    },
+    destination: {
+      label: 'Stasiun Rangkasbitung',
+      lat: -6.3526,
+      lng: 106.2515,
+      stationId: 'RK',
+      source: 'station',
+    },
+    mode: 'ARRIVE_BY',
+    targetTime: '10:00',
+  },
+  {
+    id: 'preset-bogor-senopati',
+    label: 'Bogor → Senopati Jakarta',
+    origin: {
+      label: 'Stasiun Bogor',
+      lat: -6.5955,
+      lng: 106.7905,
+      stationId: 'BOO',
+      source: 'station',
+    },
+    destination: {
+      label: 'Senopati / SCBD',
+      lat: -6.23,
+      lng: 106.8095,
+      source: 'landmark',
+    },
+    mode: 'ARRIVE_BY',
+    targetTime: '09:00',
+  },
+  {
+    id: 'preset-kebayoran-cilegon',
+    label: 'Kebayoran → Cilegon (KA Lokal)',
+    origin: {
+      label: 'Stasiun Kebayoran',
+      lat: -6.2373,
+      lng: 106.7825,
+      stationId: 'KBY',
+      source: 'station',
+    },
+    destination: {
+      label: 'Stasiun Cilegon',
+      lat: -6.0175,
+      lng: 106.0537,
+      stationId: 'CLG',
+      source: 'station',
+    },
+    mode: 'ARRIVE_BY',
+    targetTime: '11:30',
+  },
+];
+
+function getVariantTabShortLabel(mode: SafetyMode): string {
+  switch (mode) {
+    case 'N':
+      return 'N (Mepet)';
+    case 'N-1':
+      return 'N-1 (Aman ★)';
+    case 'N-2':
+      return 'N-2 (Santai)';
+  }
+}
+
+function getSafetyBadgeLabel(mode: SafetyMode): string {
+  switch (mode) {
+    case 'N':
+      return 'Kereta Terakhir · N';
+    case 'N-1':
+      return 'Mode Aman · N-1';
+    case 'N-2':
+      return 'Mode Santai · N-2';
+  }
+}
+
+function accessModeLabel(mode: AccessMode): string {
+  switch (mode) {
+    case 'motorcycle':
+      return 'Motor / Ojol';
+    case 'walk':
+      return 'Jalan Kaki';
+    case 'car':
+      return 'Mobil';
+  }
+}
+
+function getCurrentWibHHMM(): string {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+  return formatted;
+}
+
+export const PlannerTab: React.FC<PlannerTabProps> = ({
+  savedPlaces,
+  preferences,
+  activePlan,
+  onPlanChange,
+  pendingRoutine,
+  onConsumeRoutine,
+  prefillOrigin,
+  prefillDest,
+  onConsumePrefill,
+  onOpenPinPicker,
+  onRoutineSaved,
+  onShowOnMap,
+}) => {
+  const [origin, setOrigin] = useState<LocationInputValue | null>(
+    PRESET_SCENARIOS[0].origin,
+  );
+  const [destination, setDestination] = useState<LocationInputValue | null>(
+    PRESET_SCENARIOS[0].destination,
+  );
+  const [mode, setMode] = useState<PlanTimeMode>('ARRIVE_BY');
+  const [targetTime, setTargetTime] = useState<string>('10:00');
+  const [arrivalBufferMin, setArrivalBufferMin] = useState<number>(
+    preferences.arrivalBufferMin,
+  );
+  const [entryBufferMin, setEntryBufferMin] = useState<number>(
+    preferences.entryBufferMin,
+  );
+  const [accessMode, setAccessMode] = useState<AccessMode>(preferences.accessMode);
+  const [showBufferPanel, setShowBufferPanel] = useState<boolean>(false);
+
+  const [overrideOriginStationId, setOverrideOriginStationId] = useState<
+    string | undefined
+  >(undefined);
+  const [overrideDestStationId, setOverrideDestStationId] = useState<
+    string | undefined
+  >(undefined);
+
+  const [selectedVariantMode, setSelectedVariantMode] = useState<SafetyMode>('N-1');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+
+  const [reminderActive, setReminderActive] = useState<boolean>(false);
+  const [countdownTick, setCountdownTick] = useState<number>(0);
+  const notifiedFlagsRef = useRef<{ tenMin: boolean; leaveNow: boolean }>({
+    tenMin: false,
+    leaveNow: false,
+  });
+
+  const planCounterRef = useRef<number>(0);
+
+  const runPlan = useCallback(
+    async (opts?: {
+      orig?: LocationInputValue | null;
+      dest?: LocationInputValue | null;
+      planMode?: PlanTimeMode;
+      time?: string;
+      arrBuf?: number;
+      entBuf?: number;
+      accMode?: AccessMode;
+      ovOrigStationId?: string;
+      ovDestStationId?: string;
+      preferredSafety?: SafetyMode;
+    }) => {
+      const o = opts?.orig !== undefined ? opts.orig : origin;
+      const d = opts?.dest !== undefined ? opts.dest : destination;
+      if (!o || !d) {
+        setErrorMsg('Pilih lokasi asal dan tujuan terlebih dahulu.');
+        return;
+      }
+
+      const planMode = opts?.planMode ?? mode;
+      const timeVal =
+        opts?.time ??
+        (planMode === 'DEPART_NOW' ? getCurrentWibHHMM() : targetTime || '10:00');
+      const arrBuf = opts?.arrBuf ?? arrivalBufferMin;
+      const entBuf = opts?.entBuf ?? entryBufferMin;
+      const accMode = opts?.accMode ?? accessMode;
+      const ovOrig =
+        opts && 'ovOrigStationId' in opts
+          ? opts.ovOrigStationId
+          : overrideOriginStationId;
+      const ovDest =
+        opts && 'ovDestStationId' in opts
+          ? opts.ovDestStationId
+          : overrideDestStationId;
+
+      const reqId = ++planCounterRef.current;
+      setLoading(true);
+      setErrorMsg(null);
+      setFeedbackBanner(null);
+
+      try {
+        const payload: JourneyPlanRequest = {
+          origin: o,
+          destination: d,
+          mode: planMode,
+          targetTime: timeVal,
+          arrivalBufferMin: arrBuf,
+          entryBufferMin: entBuf,
+          accessMode: accMode,
+          overrideOriginStationId: ovOrig,
+          overrideDestStationId: ovDest,
+        };
+        const res = await postPlanJourney(payload);
+        if (reqId !== planCounterRef.current) return;
+        onPlanChange(res);
+        const preferred = opts?.preferredSafety;
+        if (preferred && res.variants[preferred]) {
+          setSelectedVariantMode(preferred);
+        } else {
+          setSelectedVariantMode(res.recommendedMode);
+        }
+        notifiedFlagsRef.current = { tenMin: false, leaveNow: false };
+      } catch (err) {
+        if (reqId !== planCounterRef.current) return;
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Gagal menghitung rencana perjalanan.',
+        );
+      } finally {
+        if (reqId === planCounterRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [
+      origin,
+      destination,
+      mode,
+      targetTime,
+      arrivalBufferMin,
+      entryBufferMin,
+      accessMode,
+      overrideOriginStationId,
+      overrideDestStationId,
+      onPlanChange,
+    ],
+  );
+
+  // Sync preferences when changed externally
+  useEffect(() => {
+    setArrivalBufferMin(preferences.arrivalBufferMin);
+    setEntryBufferMin(preferences.entryBufferMin);
+    setAccessMode(preferences.accessMode);
+  }, [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode]);
+
+  // Handle prefill from pin picker or schedule station action
+  useEffect(() => {
+    if (!prefillOrigin && !prefillDest) return;
+    if (prefillOrigin) {
+      setOrigin(prefillOrigin);
+      setOverrideOriginStationId(undefined);
+    }
+    if (prefillDest) {
+      setDestination(prefillDest);
+      setOverrideDestStationId(undefined);
+    }
+    onConsumePrefill();
+  }, [prefillOrigin, prefillDest, onConsumePrefill]);
+
+  // Handle pending saved routine launch
+  useEffect(() => {
+    if (!pendingRoutine) return;
+    const nextOrigin: LocationInputValue = {
+      label: pendingRoutine.originLabel,
+      lat: pendingRoutine.originLat,
+      lng: pendingRoutine.originLng,
+      source: 'saved',
+    };
+    const nextDest: LocationInputValue = {
+      label: pendingRoutine.destLabel,
+      lat: pendingRoutine.destLat,
+      lng: pendingRoutine.destLng,
+      stationId: pendingRoutine.destStationId,
+      source: 'saved',
+    };
+    setOrigin(nextOrigin);
+    setDestination(nextDest);
+    setMode('ARRIVE_BY');
+    setTargetTime(pendingRoutine.targetArrivalTime);
+    setArrivalBufferMin(pendingRoutine.arrivalBufferMin);
+    setEntryBufferMin(pendingRoutine.entryBufferMin);
+    setAccessMode(pendingRoutine.accessMode);
+    setOverrideOriginStationId(undefined);
+    setOverrideDestStationId(undefined);
+    onConsumeRoutine();
+    void runPlan({
+      orig: nextOrigin,
+      dest: nextDest,
+      planMode: 'ARRIVE_BY',
+      time: pendingRoutine.targetArrivalTime,
+      arrBuf: pendingRoutine.arrivalBufferMin,
+      entBuf: pendingRoutine.entryBufferMin,
+      accMode: pendingRoutine.accessMode,
+      ovOrigStationId: undefined,
+      ovDestStationId: undefined,
+      preferredSafety: pendingRoutine.safetyMode,
+    });
+  }, [pendingRoutine, onConsumeRoutine, runPlan]);
+
+  // Debounced live recalculation when buffers or access mode change while a plan is loaded
+  const hasActivePlan = Boolean(activePlan);
+  const initialBufferEffectRef = useRef<boolean>(true);
+  useEffect(() => {
+    if (initialBufferEffectRef.current) {
+      initialBufferEffectRef.current = false;
+      return;
+    }
+    if (!hasActivePlan || !origin || !destination) return;
+    const timer = window.setTimeout(() => {
+      void runPlan({
+        arrBuf: arrivalBufferMin,
+        entBuf: entryBufferMin,
+        accMode: accessMode,
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivalBufferMin, entryBufferMin, accessMode]);
+
+  const activeVariant: JourneyVariant | undefined =
+    activePlan?.variants[selectedVariantMode] ||
+    activePlan?.variants[activePlan.recommendedMode] ||
+    activePlan?.variants.N;
+
+  // Live countdown ticker when reminder is active
+  useEffect(() => {
+    if (!reminderActive || !activeVariant) return;
+    const id = window.setInterval(() => {
+      setCountdownTick((t) => t + 1);
+      const status = formatCountdown(activeVariant.leaveOriginAt);
+      if (!notifiedFlagsRef.current.tenMin && status.secondsLeft > 0 && status.secondsLeft <= 600) {
+        notifiedFlagsRef.current.tenMin = true;
+        sendDepartureNotification(
+          '10 Menit Lagi Berangkat · KeretAja',
+          `Siap-siap keluar menuju ${activePlan?.selectedOriginStation.name || 'stasiun'} pukul ${activeVariant.leaveOriginAt} WIB.`,
+        );
+      }
+      if (!notifiedFlagsRef.current.leaveNow && status.secondsLeft === 0) {
+        notifiedFlagsRef.current.leaveNow = true;
+        sendDepartureNotification(
+          'Waktunya Berangkat Sekarang · KeretAja',
+          `Kereta pukul ${activeVariant.railDepartureAt} dari Stasiun ${activePlan?.selectedOriginStation.name || ''}.`,
+        );
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [reminderActive, activeVariant, activePlan]);
+
+  const handleSwapEndpoints = () => {
+    const prevOrig = origin;
+    const prevDest = destination;
+    setOrigin(prevDest);
+    setDestination(prevOrig);
+    setOverrideOriginStationId(undefined);
+    setOverrideDestStationId(undefined);
+  };
+
+  const handleApplyPreset = (preset: PresetScenario) => {
+    setOrigin(preset.origin);
+    setDestination(preset.destination);
+    setMode(preset.mode);
+    setTargetTime(preset.targetTime);
+    setOverrideOriginStationId(undefined);
+    setOverrideDestStationId(undefined);
+    void runPlan({
+      orig: preset.origin,
+      dest: preset.destination,
+      planMode: preset.mode,
+      time: preset.targetTime,
+      ovOrigStationId: undefined,
+      ovDestStationId: undefined,
+    });
+  };
+
+  const handleSelectOriginStationChip = (stationId: string) => {
+    setOverrideOriginStationId(stationId);
+    void runPlan({ ovOrigStationId: stationId });
+  };
+
+  const handleSelectDestStationChip = (stationId: string) => {
+    setOverrideDestStationId(stationId);
+    void runPlan({ ovDestStationId: stationId });
+  };
+
+  const handleToggleReminder = async () => {
+    if (reminderActive) {
+      setReminderActive(false);
+      setFeedbackBanner(null);
+      return;
+    }
+    const perm = await requestBrowserNotificationPermission();
+    setReminderActive(true);
+    setCountdownTick((t) => t + 1);
+    if (perm === 'granted') {
+      setFeedbackBanner('Pengingat & notifikasi peramban aktif.');
+    } else {
+      setFeedbackBanner('Hitung mundur langsung diaktifkan.');
+    }
+  };
+
+  const buildCalendarPayload = () => {
+    if (!activePlan || !activeVariant) return null;
+    const originName = activePlan.query.origin.label;
+    const destName = activePlan.query.destination.label;
+    const legsSummary = activeVariant.legs
+      .map(
+        (l) =>
+          `${l.lineName} (${l.trainNo}): ${l.fromStationName} ${l.departureTime} -> ${l.toStationName} ${l.arrivalTime}`,
+      )
+      .join('\n');
+
+    return {
+      title: `Kereta ke ${destName} (Berangkat ${activeVariant.leaveOriginAt})`,
+      description: `Keluar dari ${originName} pukul ${activeVariant.leaveOriginAt} WIB menuju Stasiun ${activePlan.selectedOriginStation.name}.\n\nRute Rel (${activeVariant.safetyMode}):\n${legsSummary}\n\nEstimasi tiba: ${activeVariant.arriveDestinationAt} WIB`,
+      location: `Stasiun ${activePlan.selectedOriginStation.name}`,
+      startHHMM: activeVariant.leaveOriginAt,
+      endHHMM: activeVariant.arriveDestinationAt,
+    };
+  };
+
+  const handleDownloadIcs = () => {
+    const payload = buildCalendarPayload();
+    if (!payload) return;
+    const content = buildIcsContent(payload);
+    downloadIcsFile(`keretaja-${activeVariant?.leaveOriginAt.replace(':', '') || 'jadwal'}.ics`, content);
+    setFeedbackBanner('File jadwal (.ics) berhasil diunduh.');
+  };
+
+  const handleSaveRoutine = () => {
+    if (!activePlan || !activeVariant || !origin || !destination) return;
+    addRoutineTrip({
+      name: `${origin.label} → ${destination.label}`,
+      originLabel: origin.label,
+      originLat: origin.lat,
+      originLng: origin.lng,
+      destLabel: destination.label,
+      destLat: destination.lat,
+      destLng: destination.lng,
+      destStationId: activePlan.selectedDestStation.id,
+      targetArrivalTime: activePlan.query.targetTime,
+      safetyMode: activeVariant.safetyMode,
+      arrivalBufferMin,
+      entryBufferMin,
+      accessMode,
+      lastPlanSummary: `Berangkat ${activeVariant.leaveOriginAt} · ${activeVariant.legs
+        .map((l) => l.lineName.replace('Commuter Line ', ''))
+        .join(' + ')}`,
+    });
+    onRoutineSaved();
+    setFeedbackBanner('Rute rutin disimpan ke tab Info & Profil.');
+  };
+
+  const countdownState =
+    reminderActive && activeVariant
+      ? formatCountdown(activeVariant.leaveOriginAt)
+      : null;
+  void countdownTick;
+
+  const googleCalendarHref = (() => {
+    const payload = buildCalendarPayload();
+    return payload ? buildGoogleCalendarUrl(payload) : '#';
+  })();
+
+  return (
+    <section aria-labelledby="planner-heading" className="planner-form-stack">
+      <header className="view-header" style={{ marginBottom: 4 }}>
+        <h1 id="planner-heading" className="view-title">
+          Rencanakan Perjalanan
+        </h1>
+        <p className="view-subtitle">
+          Hitung mundur jam berangkat agar tiba tanpa terburu-buru
+        </p>
+      </header>
+
+      {/* Quick Example Presets */}
+      <div className="preset-row" aria-label="Contoh rute populer">
+        {PRESET_SCENARIOS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            id={preset.id}
+            data-testid={preset.id}
+            className="chip"
+            onClick={() => handleApplyPreset(preset)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Main Planner Form Card */}
+      <form
+        className="card card-padded planner-form-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void runPlan();
+        }}
+      >
+        <div className="planner-endpoints">
+          <LocationInput
+            id="origin-location"
+            testId="origin-location"
+            label="Dari Mana"
+            placeholder="Cari stasiun, alamat, atau tempel tautan Google Maps"
+            value={origin}
+            onChange={(val) => {
+              setOrigin(val);
+              setOverrideOriginStationId(undefined);
+            }}
+            savedPlaces={savedPlaces}
+            onOpenPinPicker={() => onOpenPinPicker('origin')}
+          />
+
+          <div className="planner-swap-row">
+            <button
+              type="button"
+              id="swap-locations-btn"
+              data-testid="swap-locations-btn"
+              className="btn btn-secondary btn-sm"
+              onClick={handleSwapEndpoints}
+              aria-label="Tukar lokasi asal dan tujuan"
+            >
+              <ArrowUpDown size={14} aria-hidden="true" />
+              Tukar Arah
+            </button>
+          </div>
+
+          <LocationInput
+            id="dest-location"
+            testId="dest-location"
+            label="Mau Ke Mana"
+            placeholder="Cari stasiun tujuan, kantor, atau tempel tautan Google Maps"
+            value={destination}
+            onChange={(val) => {
+              setDestination(val);
+              setOverrideDestStationId(undefined);
+            }}
+            savedPlaces={savedPlaces}
+            onOpenPinPicker={() => onOpenPinPicker('destination')}
+          />
+        </div>
+
+        {/* Mode & Target Time */}
+        <div className="planner-time-grid">
+          <div className="input-group">
+            <span className="input-label">Mode Waktu</span>
+            <div className="segmented" role="group" aria-label="Pilih mode waktu">
+              <button
+                type="button"
+                id="mode-arrive-by-btn"
+                data-testid="mode-arrive-by-btn"
+                className={`segmented-btn${mode === 'ARRIVE_BY' ? ' active' : ''}`}
+                onClick={() => setMode('ARRIVE_BY')}
+              >
+                Tiba Pukul
+              </button>
+              <button
+                type="button"
+                id="mode-depart-now-btn"
+                data-testid="mode-depart-now-btn"
+                className={`segmented-btn${mode === 'DEPART_NOW' ? ' active' : ''}`}
+                onClick={() => setMode('DEPART_NOW')}
+              >
+                Berangkat Sekarang
+              </button>
+            </div>
+          </div>
+
+          {mode === 'ARRIVE_BY' && (
+            <div className="input-group">
+              <label htmlFor="target-time-input" className="input-label">
+                Jam Tiba (WIB)
+              </label>
+              <input
+                id="target-time-input"
+                data-testid="target-time-input"
+                type="time"
+                className="input-field tabular-nums"
+                value={targetTime}
+                onChange={(e) => setTargetTime(e.target.value)}
+                required
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Collapsible Buffer & Access Mode Panel */}
+        <div>
+          <button
+            type="button"
+            id="toggle-buffer-panel-btn"
+            data-testid="toggle-buffer-panel-btn"
+            className="btn btn-ghost btn-sm"
+            style={{ paddingLeft: 0 }}
+            onClick={() => setShowBufferPanel((v) => !v)}
+            aria-expanded={showBufferPanel}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            Atur Buffer &amp; Moda ({accessModeLabel(accessMode)} · {arrivalBufferMin} mnt)
+            {showBufferPanel ? (
+              <ChevronUp size={14} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} aria-hidden="true" />
+            )}
+          </button>
+
+          {showBufferPanel && (
+            <div className="buffer-panel" data-testid="buffer-panel">
+              <div className="input-group">
+                <div className="input-label">
+                  <label htmlFor="arrival-buffer-slider">Buffer Tiba di Tujuan</label>
+                  <span className="tabular-nums">{arrivalBufferMin} mnt</span>
+                </div>
+                <input
+                  id="arrival-buffer-slider"
+                  data-testid="arrival-buffer-slider"
+                  type="range"
+                  min={0}
+                  max={30}
+                  step={1}
+                  className="slider-field"
+                  value={arrivalBufferMin}
+                  onChange={(e) => setArrivalBufferMin(Number(e.target.value))}
+                />
+              </div>
+
+              <div className="input-group">
+                <div className="input-label">
+                  <label htmlFor="entry-buffer-slider">Buffer Masuk &amp; Tap-In Stasiun</label>
+                  <span className="tabular-nums">{entryBufferMin} mnt</span>
+                </div>
+                <input
+                  id="entry-buffer-slider"
+                  data-testid="entry-buffer-slider"
+                  type="range"
+                  min={5}
+                  max={25}
+                  step={1}
+                  className="slider-field"
+                  value={entryBufferMin}
+                  onChange={(e) => setEntryBufferMin(Number(e.target.value))}
+                />
+              </div>
+
+              <div className="input-group">
+                <span className="input-label">Moda ke Stasiun Awal</span>
+                <div className="chip-row" role="group" aria-label="Pilih moda ke stasiun">
+                  {(['motorcycle', 'walk', 'car'] as AccessMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      id={`access-mode-${m}-btn`}
+                      data-testid={`access-mode-${m}-btn`}
+                      className={`chip${accessMode === m ? ' active' : ''}`}
+                      onClick={() => setAccessMode(m)}
+                    >
+                      {m === 'walk' && <Footprints size={13} aria-hidden="true" />}
+                      {m === 'car' && <Car size={13} aria-hidden="true" />}
+                      {accessModeLabel(m)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          id="plan-submit-btn"
+          data-testid="plan-submit-btn"
+          className="btn btn-primary btn-full"
+          disabled={loading}
+        >
+          {loading ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Menghitung Rute...
+            </>
+          ) : (
+            <>
+              <Clock size={16} aria-hidden="true" />
+              Hitung Jam Berangkat
+            </>
+          )}
+        </button>
+
+        {errorMsg && (
+          <div role="alert" className="warning-banner delay" data-testid="planner-error">
+            <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+      </form>
+
+      {/* NO_SERVICE_TODAY Edge Case */}
+      {activePlan && activePlan.status === 'NO_SERVICE_TODAY' && (
+        <div className="card card-padded planner-form-stack" data-testid="no-service-card">
+          <div className="warning-banner delay">
+            <AlertTriangle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div>
+              <strong>Belum ada kereta yang sesuai target waktu hari ini</strong>
+              <p style={{ marginTop: 4 }}>
+                {activePlan.message ||
+                  'Jadwal kereta hari ini tidak mencukupi target waktu Anda. Coba majukan jam tiba atau gunakan perjalanan langsung.'}
+              </p>
+            </div>
+          </div>
+
+          {activePlan.nextDayFirstTrain && (
+            <div className="card-tight" style={{ background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)' }}>
+              <div className="section-title" style={{ marginBottom: 4 }}>
+                Kereta Pertama Esok Hari
+              </div>
+              <div style={{ fontSize: 13.5, fontWeight: 700 }} className="tabular-nums">
+                {activePlan.nextDayFirstTrain.lineName} ({activePlan.nextDayFirstTrain.trainNo})
+              </div>
+              <div className="timeline-sub tabular-nums">
+                Berangkat dari {activePlan.nextDayFirstTrain.fromStationName} pukul{' '}
+                <strong>{activePlan.nextDayFirstTrain.departureTime}</strong> · Tiba{' '}
+                <strong>{activePlan.nextDayFirstTrain.arrivalTime}</strong>
+              </div>
+            </div>
+          )}
+
+          {activePlan.directFallback && (
+            <div className="card-tight" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
+              <div className="section-title" style={{ marginBottom: 4 }}>
+                Alternatif Perjalanan Langsung (Ojol / Mobil)
+              </div>
+              <div style={{ fontSize: 13.5 }} className="tabular-nums">
+                Estimasi <strong>{activePlan.directFallback.durationMin} mnt</strong> (
+                {activePlan.directFallback.distanceKm.toFixed(1)} km) ·{' '}
+                {formatIdr(activePlan.directFallback.fareMinIdr)} –{' '}
+                {formatIdr(activePlan.directFallback.fareMaxIdr)}
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <a
+                  id="no-service-gmaps-link"
+                  data-testid="no-service-gmaps-link"
+                  href={activePlan.directFallback.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-sm"
+                >
+                  Buka Rute di Google Maps
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Successful Journey Results */}
+      {activePlan && activePlan.status === 'OK' && activeVariant && (
+        <div className="planner-form-stack" data-testid="planner-results">
+          {/* Active Countdown Reminder Bar */}
+          {reminderActive && countdownState && (
+            <div className="countdown-bar" data-testid="countdown-reminder-bar">
+              <div>
+                <div style={{ fontSize: 11.5, opacity: 0.85, fontWeight: 600 }}>
+                  {countdownState.isPast
+                    ? 'Waktunya berangkat sekarang'
+                    : `Hitung mundur berangkat (${activeVariant.leaveOriginAt} WIB)`}
+                </div>
+                <div style={{ fontSize: 12, opacity: 0.8 }}>
+                  Menuju Stasiun {activePlan.selectedOriginStation.name}
+                </div>
+              </div>
+              <div className="countdown-bar-clock" data-testid="countdown-clock">
+                {countdownState.formatted}
+              </div>
+            </div>
+          )}
+
+          {/* Hero Departure Card */}
+          <article className="hero-departure-card" data-testid="hero-departure-card">
+            <div className="hero-departure-top">
+              <div>
+                <div className="hero-kicker">
+                  Keluar dari {activePlan.query.origin.label}
+                </div>
+                <div className="hero-time" data-testid="hero-leave-time">
+                  {activeVariant.leaveOriginAt}
+                </div>
+              </div>
+
+              <span
+                className={`badge ${
+                  activeVariant.safetyMode === 'N-1'
+                    ? 'badge-safe'
+                    : activeVariant.safetyMode === 'N-2'
+                      ? 'badge-neutral'
+                      : 'badge-warn'
+                }`}
+                data-testid="hero-safety-badge"
+              >
+                <ShieldCheck size={13} aria-hidden="true" />
+                {getSafetyBadgeLabel(activeVariant.safetyMode)}
+              </span>
+            </div>
+
+            <div className="hero-meta">
+              <span>
+                Kereta{' '}
+                <strong data-testid="hero-rail-window">
+                  {activeVariant.railDepartureAt} → {activeVariant.railArrivalAt}
+                </strong>
+              </span>
+              <span>
+                {activePlan.query.mode === 'ARRIVE_BY' ? (
+                  <>
+                    Tiba{' '}
+                    <strong>
+                      {activeVariant.marginBeforeTargetMin >= 0
+                        ? `${activeVariant.marginBeforeTargetMin} mnt lebih awal`
+                        : `${Math.abs(activeVariant.marginBeforeTargetMin)} mnt setelah target`}
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    Estimasi tiba <strong>{activeVariant.arriveDestinationAt}</strong>
+                  </>
+                )}
+              </span>
+            </div>
+          </article>
+
+          {/* Variant Tabs: N / N-1 / N-2 */}
+          <div className="variant-tabs" role="tablist" aria-label="Pilihan opsi kereta">
+            {(['N', 'N-1', 'N-2'] as SafetyMode[]).map((vMode) => {
+              const variant = activePlan.variants[vMode];
+              if (!variant) return null;
+              const isSelected = activeVariant.safetyMode === vMode;
+              return (
+                <button
+                  key={vMode}
+                  type="button"
+                  role="tab"
+                  id={`variant-tab-${vMode}`}
+                  data-testid={`variant-tab-${vMode}`}
+                  aria-selected={isSelected}
+                  className={`variant-tab${isSelected ? ' active' : ''}`}
+                  onClick={() => {
+                    setSelectedVariantMode(vMode);
+                    notifiedFlagsRef.current = { tenMin: false, leaveNow: false };
+                  }}
+                >
+                  <span className="variant-tab-label">{getVariantTabShortLabel(vMode)}</span>
+                  <span className="variant-tab-time">{variant.leaveOriginAt}</span>
+                  <span className="variant-tab-sub">
+                    KA {variant.railDepartureAt} · {variant.totalDurationMin} mnt
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Warning Banners */}
+          {activePlan.warnings.kaLokalTicketRequired && (
+            <div className="warning-banner lokal" data-testid="warning-ka-lokal">
+              <Ticket size={17} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Tiket KA Lokal wajib dipesan terpisah di Access by KAI</strong>
+                {activePlan.warnings.kaLokalMessage && (
+                  <p style={{ marginTop: 2 }}>{activePlan.warnings.kaLokalMessage}</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activePlan.warnings.longHeadway && (
+            <div className="warning-banner" data-testid="warning-long-headway">
+              <AlertTriangle size={17} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Jeda antar kereta cukup panjang (&gt;45 menit)</strong>
+                {activePlan.warnings.longHeadwayMessage && (
+                  <p style={{ marginTop: 2 }}>{activePlan.warnings.longHeadwayMessage}</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activePlan.warnings.delayDetected && (
+            <div className="warning-banner delay" data-testid="warning-delay">
+              <AlertTriangle size={17} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Terdeteksi laporan keterlambatan aktif</strong>
+                {activePlan.warnings.delayMessage && (
+                  <p style={{ marginTop: 2 }}>{activePlan.warnings.delayMessage}</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Switchable Origin & Destination Station Chips */}
+          {(activePlan.alternativeOriginStations.length > 1 ||
+            activePlan.alternativeDestStations.length > 1) && (
+            <div className="card card-tight planner-form-stack" data-testid="station-switch-card">
+              {activePlan.alternativeOriginStations.length > 0 && (
+                <div>
+                  <div className="section-title" style={{ marginBottom: 6 }}>
+                    Stasiun Keberangkatan
+                  </div>
+                  <div className="chip-row">
+                    {activePlan.alternativeOriginStations.map((st) => (
+                      <button
+                        key={st.stationId}
+                        type="button"
+                        id={`alt-origin-station-${st.stationId}`}
+                        data-testid={`alt-origin-station-${st.stationId}`}
+                        className={`chip${st.isSelected ? ' active' : ''}`}
+                        onClick={() => handleSelectOriginStationChip(st.stationId)}
+                      >
+                        {st.stationName}
+                        <span className="tabular-nums" style={{ opacity: 0.85 }}>
+                          ({st.accessMinutes}m{st.isBest ? ' · Terbaik' : ''})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activePlan.alternativeDestStations.length > 0 && (
+                <div>
+                  <div className="section-title" style={{ marginBottom: 6 }}>
+                    Stasiun Tujuan
+                  </div>
+                  <div className="chip-row">
+                    {activePlan.alternativeDestStations.map((st) => (
+                      <button
+                        key={st.stationId}
+                        type="button"
+                        id={`alt-dest-station-${st.stationId}`}
+                        data-testid={`alt-dest-station-${st.stationId}`}
+                        className={`chip${st.isSelected ? ' active' : ''}`}
+                        onClick={() => handleSelectDestStationChip(st.stationId)}
+                      >
+                        {st.stationName}
+                        <span className="tabular-nums" style={{ opacity: 0.85 }}>
+                          ({st.accessMinutes}m{st.isDirect ? ' · Langsung' : ''})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Vertical Multimodal Timeline */}
+          <div className="card card-padded" data-testid="multimodal-timeline-card">
+            <div className="section-title">Rincian Perjalanan Multimodal</div>
+            <div className="timeline">
+              {/* Step 1: First-mile */}
+              <div className="timeline-step">
+                <div className="timeline-time">{activeVariant.leaveOriginAt}</div>
+                <div className="timeline-track">
+                  <span className="timeline-dot" />
+                  <span className="timeline-line dashed" />
+                </div>
+                <div className="timeline-content">
+                  <div className="timeline-title">
+                    Menuju Stasiun {activePlan.selectedOriginStation.name}
+                  </div>
+                  {activePlan.firstMile ? (
+                    <div className="timeline-sub">
+                      {accessModeLabel(activePlan.firstMile.mode)} ·{' '}
+                      {activePlan.firstMile.distanceKm.toFixed(1)} km ·{' '}
+                      <strong>{activePlan.firstMile.durationMin} mnt</strong> (
+                      {activePlan.firstMile.trafficLabel})
+                    </div>
+                  ) : (
+                    <div className="timeline-sub">Langsung di area stasiun asal</div>
+                  )}
+                </div>
+              </div>
+
+              {/* Step 2: Station Entry & Tap-in */}
+              <div className="timeline-step">
+                <div className="timeline-time">{activeVariant.arriveOriginStationAt}</div>
+                <div className="timeline-track">
+                  <span className="timeline-dot" />
+                  <span className="timeline-line dashed" />
+                </div>
+                <div className="timeline-content">
+                  <div className="timeline-title">
+                    Masuk &amp; Tap-In Stasiun {activePlan.selectedOriginStation.name}
+                  </div>
+                  <div className="timeline-sub">
+                    Buffer masuk {activePlan.query.entryBufferMin} mnt menuju peron keberangkatan
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 3+: Rail Legs */}
+              {activeVariant.legs.map((leg, idx) => (
+                <React.Fragment key={`${leg.trainNo}-${leg.fromStationId}-${idx}`}>
+                  {idx > 0 && (
+                    <div className="timeline-step">
+                      <div className="timeline-time">{leg.departureTime}</div>
+                      <div className="timeline-track">
+                        <span
+                          className="timeline-dot"
+                          style={{ borderColor: leg.colorHex }}
+                        />
+                        <span
+                          className="timeline-line dashed"
+                          style={{ borderLeftColor: 'var(--border-strong)' }}
+                        />
+                      </div>
+                      <div className="timeline-content">
+                        <div className="transfer-box">
+                          <span>
+                            <strong>Transit di {leg.fromStationName}</strong>
+                            {leg.transferStationNote ? ` · ${leg.transferStationNote}` : ''}
+                          </span>
+                          <span className="badge badge-neutral tabular-nums">
+                            Jeda {leg.transferWaitBeforeMin ?? 8} mnt
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="timeline-step">
+                    <div className="timeline-time">{leg.departureTime}</div>
+                    <div className="timeline-track">
+                      <span
+                        className="timeline-dot"
+                        style={{
+                          borderColor: leg.colorHex,
+                          backgroundColor: leg.colorHex,
+                        }}
+                      />
+                      <span
+                        className="timeline-line"
+                        style={{ backgroundColor: leg.colorHex }}
+                      />
+                    </div>
+                    <div className="timeline-content">
+                      <div className="timeline-title">
+                        <span
+                          className="line-pill"
+                          style={{ backgroundColor: leg.colorHex }}
+                        >
+                          <TrainFront size={12} aria-hidden="true" />
+                          {leg.lineName}
+                        </span>
+                        <span className="tabular-nums" style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+                          KA {leg.trainNo}
+                        </span>
+                      </div>
+                      <div className="timeline-sub">
+                        {leg.fromStationName} ({leg.departureTime}) → {leg.toStationName} (
+                        {leg.arrivalTime}) · <strong>{leg.durationMin} mnt</strong> ·{' '}
+                        {leg.stopsCount} stasiun · {formatIdr(leg.fareIdr)}
+                      </div>
+                      <div className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                        Arah {leg.headsign} · {leg.dataSource}
+                        {leg.delayMinutes > 0 ? ` · Terlambat +${leg.delayMinutes} mnt` : ''}
+                      </div>
+                    </div>
+                  </div>
+                </React.Fragment>
+              ))}
+
+              {/* Step 4: Exit Platform */}
+              <div className="timeline-step">
+                <div className="timeline-time">{activeVariant.railArrivalAt}</div>
+                <div className="timeline-track">
+                  <span className="timeline-dot" />
+                  <span className="timeline-line dashed" />
+                </div>
+                <div className="timeline-content">
+                  <div className="timeline-title">
+                    Keluar Peron Stasiun {activePlan.selectedDestStation.name}
+                  </div>
+                  <div className="timeline-sub">
+                    Tap-out &amp; jalan keluar stasiun ({activePlan.query.exitBufferMin} mnt)
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 5: Last-mile arrival */}
+              <div className="timeline-step">
+                <div className="timeline-time">{activeVariant.arriveDestinationAt}</div>
+                <div className="timeline-track">
+                  <span
+                    className="timeline-dot"
+                    style={{
+                      borderColor: 'var(--accent-ok)',
+                      backgroundColor: 'var(--accent-ok)',
+                    }}
+                  />
+                </div>
+                <div className="timeline-content">
+                  <div className="timeline-title">Tiba di {activePlan.query.destination.label}</div>
+                  <div className="timeline-sub">
+                    Total durasi perjalanan <strong>{activeVariant.totalDurationMin} mnt</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Last-Mile Comparison Cards */}
+          {activePlan.lastMileOptions.length > 0 && (
+            <div className="card card-padded planner-form-stack" data-testid="last-mile-section">
+              <div className="section-title" style={{ marginBottom: 0 }}>
+                Perbandingan Lanjutan dari Stasiun {activePlan.selectedDestStation.name}
+              </div>
+
+              <div className="last-mile-grid">
+                {activePlan.lastMileOptions.map((opt) => (
+                  <div
+                    key={opt.id}
+                    className={`mode-card${opt.recommended ? ' recommended' : ''}`}
+                    data-testid={`last-mile-card-${opt.id}`}
+                  >
+                    <div>
+                      <div className="mode-card-header">
+                        <div className="mode-card-title">{opt.title}</div>
+                        {opt.recommended && (
+                          <span className="badge badge-safe">Disarankan</span>
+                        )}
+                      </div>
+                      <div className="mode-card-sub">{opt.subtitle}</div>
+                      {opt.matchedCorridors && opt.matchedCorridors.length > 0 && (
+                        <div className="chip-row" style={{ marginTop: 6 }}>
+                          {opt.matchedCorridors.map((corridor) => (
+                            <span key={corridor} className="badge badge-neutral">
+                              Koridor {corridor}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="mode-card-stats">
+                        <span>
+                          {opt.durationMin} mnt · {opt.distanceKm.toFixed(1)} km
+                        </span>
+                        <span>{opt.fareLabel}</span>
+                      </div>
+                      <div className="chip-row" style={{ marginTop: 8 }}>
+                        <a
+                          id={`lastmile-gmaps-${opt.id}`}
+                          data-testid={`lastmile-gmaps-${opt.id}`}
+                          href={opt.deepLinks.googleMaps}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                        >
+                          Google Maps
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                        {opt.deepLinks.gojek && (
+                          <a
+                            id={`lastmile-gojek-${opt.id}`}
+                            data-testid={`lastmile-gojek-${opt.id}`}
+                            href={opt.deepLinks.gojek}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Gojek
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        )}
+                        {opt.deepLinks.grab && (
+                          <a
+                            id={`lastmile-grab-${opt.id}`}
+                            data-testid={`lastmile-grab-${opt.id}`}
+                            href={opt.deepLinks.grab}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Grab
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Fare Summary */}
+          <div className="card card-padded planner-form-stack" data-testid="fare-summary-card">
+            <div className="section-title" style={{ marginBottom: 0 }}>
+              Ringkasan Tarif Perjalanan
+            </div>
+
+            <div className="fare-summary">
+              <div>
+                <div className="fare-cell-label">Estimasi Hemat (Jalan / Transum)</div>
+                <div className="fare-cell-value" data-testid="fare-total-hemat">
+                  {formatIdr(activeVariant.fareBreakdown.totalHematIdr)}
+                </div>
+              </div>
+              <div>
+                <div className="fare-cell-label">Estimasi Cepat (Ojol)</div>
+                <div className="fare-cell-value" data-testid="fare-total-cepat">
+                  {formatIdr(activeVariant.fareBreakdown.totalCepatIdr)}
+                </div>
+              </div>
+            </div>
+
+            <div className="timeline-sub" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+              <span>
+                Tarif KRL: <strong>{formatIdr(activeVariant.fareBreakdown.krlFareIdr)}</strong>
+              </span>
+              {activeVariant.fareBreakdown.kaLokalFareIdr > 0 && (
+                <span>
+                  Tarif KA Lokal (Access by KAI):{' '}
+                  <strong>{formatIdr(activeVariant.fareBreakdown.kaLokalFareIdr)}</strong>
+                </span>
+              )}
+              <span>
+                Total Rel: <strong>{formatIdr(activeVariant.fareBreakdown.railTotalIdr)}</strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="planner-actions-row" data-testid="planner-actions-row">
+            <button
+              type="button"
+              id="toggle-reminder-btn"
+              data-testid="toggle-reminder-btn"
+              className={`btn btn-sm ${reminderActive ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => void handleToggleReminder()}
+            >
+              {reminderActive ? (
+                <BellRing size={15} aria-hidden="true" />
+              ) : (
+                <Bell size={15} aria-hidden="true" />
+              )}
+              {reminderActive ? 'Pengingat Aktif' : 'Aktifkan Pengingat'}
+            </button>
+
+            <a
+              id="google-calendar-btn"
+              data-testid="google-calendar-btn"
+              href={googleCalendarHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-sm"
+            >
+              <Calendar size={15} aria-hidden="true" />
+              Simpan ke Google Calendar
+            </a>
+
+            <button
+              type="button"
+              id="download-ics-btn"
+              data-testid="download-ics-btn"
+              className="btn btn-secondary btn-sm"
+              onClick={handleDownloadIcs}
+            >
+              <Download size={15} aria-hidden="true" />
+              Unduh .ics
+            </button>
+
+            <button
+              type="button"
+              id="save-routine-btn"
+              data-testid="save-routine-btn"
+              className="btn btn-secondary btn-sm"
+              onClick={handleSaveRoutine}
+            >
+              <BookmarkPlus size={15} aria-hidden="true" />
+              Simpan Rute Rutin
+            </button>
+
+            <button
+              type="button"
+              id="show-on-map-btn"
+              data-testid="show-on-map-btn"
+              className="btn btn-primary btn-sm"
+              onClick={onShowOnMap}
+            >
+              <MapIcon size={15} aria-hidden="true" />
+              Lihat di Peta
+            </button>
+          </div>
+
+          {feedbackBanner && (
+            <div className="badge badge-safe" style={{ alignSelf: 'flex-start', padding: '6px 12px' }}>
+              {feedbackBanner}
+            </div>
+          )}
+
+          <p className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+            {activePlan.dataSourceSummary} · Diperbarui {activePlan.generatedAtWib} WIB
+          </p>
+        </div>
+      )}
+    </section>
+  );
+};

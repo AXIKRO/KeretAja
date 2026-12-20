@@ -1,0 +1,70 @@
+:root {
+  /* Daylight Commuter Canvas & Surfaces */
+  --bg-canvas: hsl(40, 20%, 98%);
+  --bg-surface: #ffffff;
+  --bg-subtle: hsl(40, 14%, 95%);
+  --bg-elevated: #ffffff;
+  --bg-hover: hsl(40, 16%, 93%);
+
+  /* Hairline Borders */
+  --border: hsl(220, 15%, 89%);
+  --border-strong: hsl(220, 13%, 80%);
+
+  /* Ink Hierarchy */
+  --ink-primary: hsl(222, 30%, 12%);
+  --ink-secondary: hsl(218, 14%, 44%);
+  --ink-muted: hsl(218, 11%, 58%);
+  --ink-inverse: #ffffff;
+
+  /* Functional Brand & Status Accents */
+  --accent-dark: hsl(222, 32%, 14%);
+  --accent-dark-hover: hsl(222, 30%, 22%);
+  --accent-ok: hsl(149, 66%, 36%);
+  --accent-ok-bg: hsl(149, 55%, 94%);
+  --accent-ok-border: hsl(149, 45%, 78%);
+  --accent-warn: hsl(32, 92%, 44%);
+  --accent-warn-bg: hsl(38, 92%, 94%);
+  --accent-warn-border: hsl(36, 75%, 78%);
+  --accent-danger: hsl(351, 78%, 46%);
+  --accent-danger-bg: hsl(351, 80%, 95%);
+  --accent-danger-border: hsl(351, 65%, 82%);
+  --accent-info: hsl(208, 82%, 42%);
+  --accent-info-bg: hsl(208, 75%, 95%);
+  --accent-info-border: hsl(208, 60%, 80%);
+
+  /* Official KAI Commuter & KA Lokal Line Colors */
+  --line-bogor: #D11A34;
+  --line-cikarang: #1476CB;
+  --line-rangkasbitung: #1F9957;
+  --line-tangerang: #BE6F1D;
+  --line-priok: #D32287;
+  --line-merak: #19818B;
+  --line-walahar: #D1501A;
+  --line-jatiluhur: #E06B22;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+
+  /* Shadows — warm subtle elevation */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px rgba(17, 24, 39, 0.06);
+  --shadow-lg: 0 4px 12px rgba(17, 24, 39, 0.06), 0 16px 36px rgba(17, 24, 39, 0.10);
+
+  /* Layout Dimensions */
+  --topbar-height: 60px;
+  --bottom-nav-height: 64px;
+  --split-panel-width: 448px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 140ms var(--ease-out);
+  --transition-base: 220ms var(--ease-out);
+}
