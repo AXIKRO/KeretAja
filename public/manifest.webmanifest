@@ -1,0 +1,19 @@
+{
+  "name": "KeretAja — Asisten KRL Jabodetabek & KA Lokal",
+  "short_name": "KeretAja",
+  "description": "Jadwal KRL & KA Lokal, prediksi jam berangkat N-1, peta stasiun dan posisi kereta real-time, serta routing multimodal door-to-door.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FAF9F6",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

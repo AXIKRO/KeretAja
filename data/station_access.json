@@ -1,0 +1,4688 @@
+{
+  "JAKK": {
+    "gates": [
+      {
+        "id": "JAKK-G1",
+        "stationId": "JAKK",
+        "type": "GATE",
+        "label": "Pintu Selatan Utama (Plaza Beos / Halte TransJakarta Kota)",
+        "lat": -6.1381,
+        "lng": 106.8146,
+        "notes": "Akses langsung via underpass pedestrian ke Halte TransJakarta Koridor 1 & 12.",
+        "accessible": true
+      },
+      {
+        "id": "JAKK-G2",
+        "stationId": "JAKK",
+        "type": "GATE",
+        "label": "Pintu Utara (Akses Kawasan Wisata Kota Tua)",
+        "lat": -6.137,
+        "lng": 106.8145,
+        "notes": "Langsung mengarah ke Museum Mandiri & Taman Fatahillah.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "JAKK-P1",
+        "stationId": "JAKK",
+        "type": "PARKING",
+        "label": "Parkir Sisi Barat Stasiun Jakarta Kota",
+        "lat": -6.1377,
+        "lng": 106.8138,
+        "notes": "Parkir motor dan mobil area stasiun cagar budaya.",
+        "parkingCapacity": "±320 motor, ±60 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "JAKK-O1",
+        "stationId": "JAKK",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Sisi Timur (Jl. Lada)",
+        "lat": -6.1375,
+        "lng": 106.8153,
+        "notes": "Akses lancar menuju/dari Mangga Dua & Glodok."
+      }
+    ]
+  },
+  "JYK": {
+    "gates": [
+      {
+        "id": "JYK-G1",
+        "stationId": "JYK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Jayakarta",
+        "lat": -6.141,
+        "lng": 106.8235,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Jayakarta (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "JYK-G2",
+        "stationId": "JYK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Jayakarta",
+        "lat": -6.1416,
+        "lng": 106.8229,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Jayakarta.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "JYK-P1",
+        "stationId": "JYK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Jayakarta",
+        "lat": -6.1417,
+        "lng": 106.8236,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Jayakarta.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "JYK-O1",
+        "stationId": "JYK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Jayakarta",
+        "lat": -6.1409,
+        "lng": 106.8228,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Jayakarta."
+      }
+    ]
+  },
+  "MB": {
+    "gates": [
+      {
+        "id": "MB-G1",
+        "stationId": "MB",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Mangga Besar",
+        "lat": -6.1495,
+        "lng": 106.8273,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Mangga Besar (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "MB-G2",
+        "stationId": "MB",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Mangga Besar",
+        "lat": -6.1501,
+        "lng": 106.8267,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Mangga Besar.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "MB-P1",
+        "stationId": "MB",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Mangga Besar",
+        "lat": -6.1502,
+        "lng": 106.8274,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Mangga Besar.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "MB-O1",
+        "stationId": "MB",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Mangga Besar",
+        "lat": -6.1494,
+        "lng": 106.8266,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Mangga Besar."
+      }
+    ]
+  },
+  "SW": {
+    "gates": [
+      {
+        "id": "SW-G1",
+        "stationId": "SW",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Sawah Besar",
+        "lat": -6.1604,
+        "lng": 106.828,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Sawah Besar (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "SW-G2",
+        "stationId": "SW",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Sawah Besar",
+        "lat": -6.161,
+        "lng": 106.8274,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Sawah Besar.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "SW-P1",
+        "stationId": "SW",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Sawah Besar",
+        "lat": -6.1611,
+        "lng": 106.8281,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Sawah Besar.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "SW-O1",
+        "stationId": "SW",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Sawah Besar",
+        "lat": -6.1603,
+        "lng": 106.8273,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Sawah Besar."
+      }
+    ]
+  },
+  "JUA": {
+    "gates": [
+      {
+        "id": "JUA-G1",
+        "stationId": "JUA",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Juanda",
+        "lat": -6.1666,
+        "lng": 106.8308,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Juanda (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "JUA-G2",
+        "stationId": "JUA",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Juanda",
+        "lat": -6.1672,
+        "lng": 106.8302,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Juanda.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "JUA-P1",
+        "stationId": "JUA",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Juanda",
+        "lat": -6.1673,
+        "lng": 106.8309,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Juanda.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "JUA-O1",
+        "stationId": "JUA",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Juanda",
+        "lat": -6.1665,
+        "lng": 106.8301,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Juanda."
+      }
+    ]
+  },
+  "GDD": {
+    "gates": [
+      {
+        "id": "GDD-G1",
+        "stationId": "GDD",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Gondangdia",
+        "lat": -6.1856,
+        "lng": 106.8328,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Gondangdia (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "GDD-G2",
+        "stationId": "GDD",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Gondangdia",
+        "lat": -6.1862,
+        "lng": 106.8322,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Gondangdia.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "GDD-P1",
+        "stationId": "GDD",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Gondangdia",
+        "lat": -6.1863,
+        "lng": 106.8329,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Gondangdia.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "GDD-O1",
+        "stationId": "GDD",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Gondangdia",
+        "lat": -6.1855,
+        "lng": 106.8321,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Gondangdia."
+      }
+    ]
+  },
+  "CKI": {
+    "gates": [
+      {
+        "id": "CKI-G1",
+        "stationId": "CKI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cikini",
+        "lat": -6.1981,
+        "lng": 106.8415,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cikini (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CKI-G2",
+        "stationId": "CKI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cikini",
+        "lat": -6.1987,
+        "lng": 106.8409,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cikini.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CKI-P1",
+        "stationId": "CKI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cikini",
+        "lat": -6.1988,
+        "lng": 106.8416,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cikini.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CKI-O1",
+        "stationId": "CKI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cikini",
+        "lat": -6.198,
+        "lng": 106.8408,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cikini."
+      }
+    ]
+  },
+  "MRI": {
+    "gates": [
+      {
+        "id": "MRI-G1",
+        "stationId": "MRI",
+        "type": "GATE",
+        "label": "Pintu Barat (Akses Jl. Dr. Saharjo / Terminal Manggarai)",
+        "lat": -6.2098,
+        "lng": 106.8492,
+        "notes": "Gedung baru sentral 3 lantai dengan eskalator dan lift ke Peron Bogor (Lt.3) & Cikarang (Lt.1).",
+        "accessible": true
+      },
+      {
+        "id": "MRI-G2",
+        "stationId": "MRI",
+        "type": "GATE",
+        "label": "Pintu Timur (Akses Jl. Manggarai Utara)",
+        "lat": -6.2102,
+        "lng": 106.8511,
+        "notes": "Dekat area parkir dan akses Halte TransJakarta Manggarai.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "MRI-P1",
+        "stationId": "MRI",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Timur Manggarai",
+        "lat": -6.2105,
+        "lng": 106.8514,
+        "notes": "Kapasitas terbatas, disarankan datang lebih awal.",
+        "parkingCapacity": "±280 motor, ±25 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "MRI-O1",
+        "stationId": "MRI",
+        "type": "OJOL_DROPOFF",
+        "label": "Shelter Ojol Pintu Barat Manggarai",
+        "lat": -6.2095,
+        "lng": 106.8489,
+        "notes": "Area resmi pengantaran & penjemputan ojol sisi barat."
+      },
+      {
+        "id": "MRI-O2",
+        "stationId": "MRI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Sisi Timur (Jl. Manggarai Utara)",
+        "lat": -6.2106,
+        "lng": 106.8515,
+        "notes": "Lebih lengang untuk akses menuju/dari Tebet & Matraman."
+      }
+    ]
+  },
+  "TEB": {
+    "gates": [
+      {
+        "id": "TEB-G1",
+        "stationId": "TEB",
+        "type": "GATE",
+        "label": "Pintu Barat (Jl. Tebet Raya / Integrasi TransJakarta 6C/6D)",
+        "lat": -6.2261,
+        "lng": 106.8578,
+        "notes": "Akses utama menuju Tebet, Kasablanka, dan Kuningan.",
+        "accessible": true
+      },
+      {
+        "id": "TEB-G2",
+        "stationId": "TEB",
+        "type": "GATE",
+        "label": "Pintu Timur (Jl. Lapangan Ros / Bukit Duri)",
+        "lat": -6.2262,
+        "lng": 106.859,
+        "notes": "Akses menuju Kampung Melayu dan Jatinegara.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "TEB-P1",
+        "stationId": "TEB",
+        "type": "PARKING",
+        "label": "Parkir Motor Stasiun Tebet Sisi Barat",
+        "lat": -6.2266,
+        "lng": 106.8579,
+        "notes": "Parkir resmi dekat shelter Mikrotrans.",
+        "parkingCapacity": "±250 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TEB-O1",
+        "stationId": "TEB",
+        "type": "OJOL_DROPOFF",
+        "label": "Zona Drop-off Ojol Sisi Barat Stasiun Tebet",
+        "lat": -6.2259,
+        "lng": 106.8575,
+        "notes": "Tersedia jalur khusus antrean ojol."
+      }
+    ]
+  },
+  "CW": {
+    "gates": [
+      {
+        "id": "CW-G1",
+        "stationId": "CW",
+        "type": "GATE",
+        "label": "Pintu Utara (Integrasi Halte TJ Cawang Cikoko & LRT Cikoko)",
+        "lat": -6.2422,
+        "lng": 106.8588,
+        "notes": "Terhubung langsung jembatan layang ke Halte TransJakarta Koridor 9 & Stasiun LRT Jabodebek Cikoko.",
+        "accessible": true
+      },
+      {
+        "id": "CW-G2",
+        "stationId": "CW",
+        "type": "GATE",
+        "label": "Pintu Selatan (Jl. MT Haryono Sisi Tebet)",
+        "lat": -6.2432,
+        "lng": 106.8586,
+        "notes": "Akses cepat ke perkantoran MT Haryono.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "CW-P1",
+        "stationId": "CW",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Barat Stasiun Cawang",
+        "lat": -6.2428,
+        "lng": 106.858,
+        "notes": "Area parkir resmi dekat akses Tebet Timur.",
+        "parkingCapacity": "±220 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CW-O1",
+        "stationId": "CW",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Jl. MT Haryono (Depan Stasiun Cawang)",
+        "lat": -6.2425,
+        "lng": 106.8592,
+        "notes": "Perhatikan antrean bahu jalan MT Haryono saat jam pulang."
+      }
+    ]
+  },
+  "DRN": {
+    "gates": [
+      {
+        "id": "DRN-G1",
+        "stationId": "DRN",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Duren Kalibata",
+        "lat": -6.2551,
+        "lng": 106.8554,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Duren Kalibata (Jakarta Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "DRN-G2",
+        "stationId": "DRN",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Duren Kalibata",
+        "lat": -6.2557,
+        "lng": 106.8548,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Duren Kalibata.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "DRN-P1",
+        "stationId": "DRN",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Duren Kalibata",
+        "lat": -6.2558,
+        "lng": 106.8555,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Duren Kalibata.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "DRN-O1",
+        "stationId": "DRN",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Duren Kalibata",
+        "lat": -6.255,
+        "lng": 106.8547,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Duren Kalibata."
+      }
+    ]
+  },
+  "PSMB": {
+    "gates": [
+      {
+        "id": "PSMB-G1",
+        "stationId": "PSMB",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Pasar Minggu Baru",
+        "lat": -6.2624,
+        "lng": 106.8519,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Pasar Minggu Baru (Jakarta Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "PSMB-G2",
+        "stationId": "PSMB",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Pasar Minggu Baru",
+        "lat": -6.263,
+        "lng": 106.8513,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Pasar Minggu Baru.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "PSMB-P1",
+        "stationId": "PSMB",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Pasar Minggu Baru",
+        "lat": -6.2631,
+        "lng": 106.852,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Pasar Minggu Baru.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PSMB-O1",
+        "stationId": "PSMB",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Pasar Minggu Baru",
+        "lat": -6.2623,
+        "lng": 106.8512,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Pasar Minggu Baru."
+      }
+    ]
+  },
+  "PSMG": {
+    "gates": [
+      {
+        "id": "PSMG-G1",
+        "stationId": "PSMG",
+        "type": "GATE",
+        "label": "Pintu Barat (Jl. Ragunan / Terminal Pasar Minggu)",
+        "lat": -6.2843,
+        "lng": 106.844,
+        "notes": "Terhubung langsung ke Terminal Pasar Minggu & TransJakarta 9H/6T.",
+        "accessible": true
+      },
+      {
+        "id": "PSMG-G2",
+        "stationId": "PSMG",
+        "type": "GATE",
+        "label": "Pintu Timur (Jl. Raya Pasar Minggu)",
+        "lat": -6.2845,
+        "lng": 106.8452,
+        "notes": "Dekat area Pasar Jaya dan perkantoran Poltangan.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "PSMG-P1",
+        "stationId": "PSMG",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Barat Pasar Minggu",
+        "lat": -6.2848,
+        "lng": 106.8439,
+        "notes": "Kapasitas cukup besar untuk komuter arah Ragunan/Jagakarsa.",
+        "parkingCapacity": "±400 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PSMG-O1",
+        "stationId": "PSMG",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Underpass / Sisi Barat Pasar Minggu",
+        "lat": -6.2841,
+        "lng": 106.8437,
+        "notes": "Lebih lancar menghindari kemacetan pasar."
+      }
+    ]
+  },
+  "TJM": {
+    "gates": [
+      {
+        "id": "TJM-G1",
+        "stationId": "TJM",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Tanjung Barat",
+        "lat": -6.3075,
+        "lng": 106.8392,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Tanjung Barat (Jakarta Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "TJM-G2",
+        "stationId": "TJM",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Tanjung Barat",
+        "lat": -6.3081,
+        "lng": 106.8386,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Tanjung Barat.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TJM-P1",
+        "stationId": "TJM",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tanjung Barat",
+        "lat": -6.3082,
+        "lng": 106.8393,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Tanjung Barat.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TJM-O1",
+        "stationId": "TJM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Tanjung Barat",
+        "lat": -6.3074,
+        "lng": 106.8385,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Tanjung Barat."
+      }
+    ]
+  },
+  "LTA": {
+    "gates": [
+      {
+        "id": "LTA-G1",
+        "stationId": "LTA",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Lenteng Agung",
+        "lat": -6.3303,
+        "lng": 106.8353,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Lenteng Agung (Jakarta Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "LTA-G2",
+        "stationId": "LTA",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Lenteng Agung",
+        "lat": -6.3309,
+        "lng": 106.8347,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Lenteng Agung.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "LTA-P1",
+        "stationId": "LTA",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Lenteng Agung",
+        "lat": -6.331,
+        "lng": 106.8354,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Lenteng Agung.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "LTA-O1",
+        "stationId": "LTA",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Lenteng Agung",
+        "lat": -6.3302,
+        "lng": 106.8346,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Lenteng Agung."
+      }
+    ]
+  },
+  "UP": {
+    "gates": [
+      {
+        "id": "UP-G1",
+        "stationId": "UP",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Universitas Pancasila",
+        "lat": -6.3386,
+        "lng": 106.8347,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Universitas Pancasila (Jakarta Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "UP-G2",
+        "stationId": "UP",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Universitas Pancasila",
+        "lat": -6.3392,
+        "lng": 106.8341,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Universitas Pancasila.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "UP-P1",
+        "stationId": "UP",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Universitas Pancasila",
+        "lat": -6.3393,
+        "lng": 106.8348,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Universitas Pancasila.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "UP-O1",
+        "stationId": "UP",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Universitas Pancasila",
+        "lat": -6.3385,
+        "lng": 106.834,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Universitas Pancasila."
+      }
+    ]
+  },
+  "UI": {
+    "gates": [
+      {
+        "id": "UI-G1",
+        "stationId": "UI",
+        "type": "GATE",
+        "label": "Pintu Selatan/Utama (Akses Kampus UI Depok & Halte Bikun)",
+        "lat": -6.3607,
+        "lng": 106.8313,
+        "notes": "Langsung terhubung ke jalur pedestrian Kampus UI dan Halte Bus Kuning (Bikun).",
+        "accessible": true
+      },
+      {
+        "id": "UI-G2",
+        "stationId": "UI",
+        "type": "GATE",
+        "label": "Pintu Timur (Jl. Margonda / Kukusan)",
+        "lat": -6.3608,
+        "lng": 106.8323,
+        "notes": "Akses langsung ke kawasan Margonda & Jalan Raya Lenteng Agung.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "UI-P1",
+        "stationId": "UI",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Timur Stasiun UI",
+        "lat": -6.3612,
+        "lng": 106.8322,
+        "notes": "Parkir khusus komuter mahasiswa & pekerja sekitar Margonda.",
+        "parkingCapacity": "±280 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "UI-O1",
+        "stationId": "UI",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Gerbang Stasiun UI (Sisi Timur)",
+        "lat": -6.3604,
+        "lng": 106.8324,
+        "notes": "Titik antar-jemput resmi ojol di tepi Jl. Margonda/UI."
+      }
+    ]
+  },
+  "POC": {
+    "gates": [
+      {
+        "id": "POC-G1",
+        "stationId": "POC",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Pondok Cina",
+        "lat": -6.3687,
+        "lng": 106.8325,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Pondok Cina (Depok), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "POC-G2",
+        "stationId": "POC",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Pondok Cina",
+        "lat": -6.3693,
+        "lng": 106.8319,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Pondok Cina.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "POC-P1",
+        "stationId": "POC",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Pondok Cina",
+        "lat": -6.3694,
+        "lng": 106.8326,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Pondok Cina.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "POC-O1",
+        "stationId": "POC",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Pondok Cina",
+        "lat": -6.3686,
+        "lng": 106.8318,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Pondok Cina."
+      }
+    ]
+  },
+  "DPB": {
+    "gates": [
+      {
+        "id": "DPB-G1",
+        "stationId": "DPB",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Depok Baru",
+        "lat": -6.391,
+        "lng": 106.822,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Depok Baru (Depok), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "DPB-G2",
+        "stationId": "DPB",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Depok Baru",
+        "lat": -6.3916,
+        "lng": 106.8214,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Depok Baru.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "DPB-P1",
+        "stationId": "DPB",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Depok Baru",
+        "lat": -6.3917,
+        "lng": 106.8221,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Depok Baru.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "DPB-O1",
+        "stationId": "DPB",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Depok Baru",
+        "lat": -6.3909,
+        "lng": 106.8213,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Depok Baru."
+      }
+    ]
+  },
+  "DP": {
+    "gates": [
+      {
+        "id": "DP-G1",
+        "stationId": "DP",
+        "type": "GATE",
+        "label": "Pintu Barat (Jl. Stasiun Depok Lama)",
+        "lat": -6.405,
+        "lng": 106.8167,
+        "notes": "Akses menuju Jalan Raya Sawangan & Depok Lama.",
+        "accessible": true
+      },
+      {
+        "id": "DP-G2",
+        "stationId": "DP",
+        "type": "GATE",
+        "label": "Pintu Timur (Jl. Kartini / Grand Depok City)",
+        "lat": -6.4051,
+        "lng": 106.8178,
+        "notes": "Akses cepat dari arah GDC & Margonda Selatan.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "DP-P1",
+        "stationId": "DP",
+        "type": "PARKING",
+        "label": "Parkir Resmi Sisi Barat Stasiun Depok",
+        "lat": -6.4046,
+        "lng": 106.8165,
+        "notes": "Parkir luas kapasitas besar dekat Depo KRL Depok.",
+        "parkingCapacity": "±650 motor, ±55 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "DP-O1",
+        "stationId": "DP",
+        "type": "OJOL_DROPOFF",
+        "label": "Shelter Ojol Sisi Timur (Jl. Kartini)",
+        "lat": -6.4053,
+        "lng": 106.8181,
+        "notes": "Jalur drop-off lebih lebar menuju Jl. Kartini."
+      }
+    ]
+  },
+  "CTA": {
+    "gates": [
+      {
+        "id": "CTA-G1",
+        "stationId": "CTA",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Citayam",
+        "lat": -6.4485,
+        "lng": 106.8028,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Citayam (Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CTA-G2",
+        "stationId": "CTA",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Citayam",
+        "lat": -6.4491,
+        "lng": 106.8022,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Citayam.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CTA-P1",
+        "stationId": "CTA",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Citayam",
+        "lat": -6.4492,
+        "lng": 106.8029,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Citayam.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CTA-O1",
+        "stationId": "CTA",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Citayam",
+        "lat": -6.4484,
+        "lng": 106.8021,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Citayam."
+      }
+    ]
+  },
+  "BJD": {
+    "gates": [
+      {
+        "id": "BJD-G1",
+        "stationId": "BJD",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Bojong Gede",
+        "lat": -6.4929,
+        "lng": 106.7951,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Bojong Gede (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "BJD-G2",
+        "stationId": "BJD",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Bojong Gede",
+        "lat": -6.4935,
+        "lng": 106.7945,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Bojong Gede.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "BJD-P1",
+        "stationId": "BJD",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Bojong Gede",
+        "lat": -6.4936,
+        "lng": 106.7952,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Bojong Gede.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BJD-O1",
+        "stationId": "BJD",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Bojong Gede",
+        "lat": -6.4928,
+        "lng": 106.7944,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Bojong Gede."
+      }
+    ]
+  },
+  "CLT": {
+    "gates": [
+      {
+        "id": "CLT-G1",
+        "stationId": "CLT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cilebut",
+        "lat": -6.53,
+        "lng": 106.801,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cilebut (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CLT-G2",
+        "stationId": "CLT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cilebut",
+        "lat": -6.5306,
+        "lng": 106.8004,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cilebut.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CLT-P1",
+        "stationId": "CLT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cilebut",
+        "lat": -6.5307,
+        "lng": 106.8011,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cilebut.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CLT-O1",
+        "stationId": "CLT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cilebut",
+        "lat": -6.5299,
+        "lng": 106.8003,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cilebut."
+      }
+    ]
+  },
+  "BOO": {
+    "gates": [
+      {
+        "id": "BOO-G1",
+        "stationId": "BOO",
+        "type": "GATE",
+        "label": "Pintu Timur (Alun-Alun Kota Bogor / Jl. Nyi Raja Permas)",
+        "lat": -6.5955,
+        "lng": 106.7913,
+        "notes": "Gate utama langsung menghadap Alun-Alun Bogor, tersedia ramp & lift.",
+        "accessible": true
+      },
+      {
+        "id": "BOO-G2",
+        "stationId": "BOO",
+        "type": "GATE",
+        "label": "Pintu Barat (Jl. Mayor Oking / Jembatan Merah)",
+        "lat": -6.5952,
+        "lng": 106.7895,
+        "notes": "Cocok untuk akses parkir mobil/motor sisi barat dan angkutan ke arah Dramaga.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "BOO-P1",
+        "stationId": "BOO",
+        "type": "PARKING",
+        "label": "Parkir Resmi KAI Services Sisi Barat",
+        "lat": -6.5948,
+        "lng": 106.7893,
+        "notes": "Kapasitas luas bertingkat untuk motor & mobil komuter.",
+        "parkingCapacity": "±900 motor, ±110 mobil"
+      },
+      {
+        "id": "BOO-P2",
+        "stationId": "BOO",
+        "type": "PARKING",
+        "label": "Parkir Motor Alun-Alun Timur",
+        "lat": -6.596,
+        "lng": 106.7915,
+        "notes": "Dekat pintu masuk timur.",
+        "parkingCapacity": "±350 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BOO-O1",
+        "stationId": "BOO",
+        "type": "OJOL_DROPOFF",
+        "label": "Zona Drop-off Ojol Shelter Alun-Alun Bogor",
+        "lat": -6.5957,
+        "lng": 106.7918,
+        "notes": "Area khusus ojol resmi sisi timur."
+      },
+      {
+        "id": "BOO-O2",
+        "stationId": "BOO",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Jl. Mayor Oking (Sisi Barat)",
+        "lat": -6.5949,
+        "lng": 106.7891,
+        "notes": "Alternatif lebih cepat saat Jl. Kapten Muslihat padat."
+      }
+    ]
+  },
+  "CBN": {
+    "gates": [
+      {
+        "id": "CBN-G1",
+        "stationId": "CBN",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cibinong",
+        "lat": -6.464,
+        "lng": 106.8523,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cibinong (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CBN-G2",
+        "stationId": "CBN",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cibinong",
+        "lat": -6.4646,
+        "lng": 106.8517,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cibinong.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CBN-P1",
+        "stationId": "CBN",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cibinong",
+        "lat": -6.4647,
+        "lng": 106.8524,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cibinong.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CBN-O1",
+        "stationId": "CBN",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cibinong",
+        "lat": -6.4639,
+        "lng": 106.8516,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cibinong."
+      }
+    ]
+  },
+  "NMO": {
+    "gates": [
+      {
+        "id": "NMO-G1",
+        "stationId": "NMO",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Nambo",
+        "lat": -6.4628,
+        "lng": 106.9128,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Nambo (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "NMO-G2",
+        "stationId": "NMO",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Nambo",
+        "lat": -6.4634,
+        "lng": 106.9122,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Nambo.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "NMO-P1",
+        "stationId": "NMO",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Nambo",
+        "lat": -6.4635,
+        "lng": 106.9129,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Nambo.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "NMO-O1",
+        "stationId": "NMO",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Nambo",
+        "lat": -6.4627,
+        "lng": 106.9121,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Nambo."
+      }
+    ]
+  },
+  "CKR": {
+    "gates": [
+      {
+        "id": "CKR-G1",
+        "stationId": "CKR",
+        "type": "GATE",
+        "label": "Pintu Selatan Utama (Jl. Stasiun Cikarang / KRL & KA Lokal)",
+        "lat": -6.2555,
+        "lng": 107.1456,
+        "notes": "Pintu utama KRL Cikarang sekaligus akses check-in KA Lokal Walahar & Jatiluhur (wajib tap-out KRL sebelum naik KA Lokal).",
+        "accessible": true
+      },
+      {
+        "id": "CKR-G2",
+        "stationId": "CKR",
+        "type": "GATE",
+        "label": "Pintu Utara (Akses Jl. Yos Sudarso)",
+        "lat": -6.2546,
+        "lng": 107.1457,
+        "notes": "Akses alternatif dari sisi utara pasar Cikarang.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "CKR-P1",
+        "stationId": "CKR",
+        "type": "PARKING",
+        "label": "Parkir Utama KAI Services Cikarang",
+        "lat": -6.2558,
+        "lng": 107.1462,
+        "notes": "Parkir luas motor dan mobil.",
+        "parkingCapacity": "±700 motor, ±60 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CKR-O1",
+        "stationId": "CKR",
+        "type": "OJOL_DROPOFF",
+        "label": "Zona Drop-off Ojol Pelataran Selatan Cikarang",
+        "lat": -6.2557,
+        "lng": 107.1451,
+        "notes": "Dekat area loket dan gate utama."
+      }
+    ]
+  },
+  "MTM": {
+    "gates": [
+      {
+        "id": "MTM-G1",
+        "stationId": "MTM",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Metland Telagamurni",
+        "lat": -6.2544,
+        "lng": 107.1115,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Metland Telagamurni (Kab. Bekasi), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "MTM-G2",
+        "stationId": "MTM",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Metland Telagamurni",
+        "lat": -6.255,
+        "lng": 107.1109,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Metland Telagamurni.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "MTM-P1",
+        "stationId": "MTM",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Metland Telagamurni",
+        "lat": -6.2551,
+        "lng": 107.1116,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Metland Telagamurni.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "MTM-O1",
+        "stationId": "MTM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Metland Telagamurni",
+        "lat": -6.2543,
+        "lng": 107.1108,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Metland Telagamurni."
+      }
+    ]
+  },
+  "TLM": {
+    "gates": [
+      {
+        "id": "TLM-G1",
+        "stationId": "TLM",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Telaga Murni",
+        "lat": -6.2541,
+        "lng": 107.085,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Telaga Murni (Kab. Bekasi), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "TLM-G2",
+        "stationId": "TLM",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Telaga Murni",
+        "lat": -6.2547,
+        "lng": 107.0844,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Telaga Murni.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TLM-P1",
+        "stationId": "TLM",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Telaga Murni",
+        "lat": -6.2548,
+        "lng": 107.0851,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Telaga Murni.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TLM-O1",
+        "stationId": "TLM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Telaga Murni",
+        "lat": -6.254,
+        "lng": 107.0843,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Telaga Murni."
+      }
+    ]
+  },
+  "CKM": {
+    "gates": [
+      {
+        "id": "CKM-G1",
+        "stationId": "CKM",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Tambun",
+        "lat": -6.2549,
+        "lng": 107.0569,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Tambun (Kab. Bekasi), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CKM-G2",
+        "stationId": "CKM",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Tambun",
+        "lat": -6.2555,
+        "lng": 107.0563,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Tambun.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CKM-P1",
+        "stationId": "CKM",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tambun",
+        "lat": -6.2556,
+        "lng": 107.057,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Tambun.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CKM-O1",
+        "stationId": "CKM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Tambun",
+        "lat": -6.2548,
+        "lng": 107.0562,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Tambun."
+      }
+    ]
+  },
+  "BKST": {
+    "gates": [
+      {
+        "id": "BKST-G1",
+        "stationId": "BKST",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Bekasi Timur",
+        "lat": -6.2453,
+        "lng": 107.0188,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Bekasi Timur (Bekasi), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "BKST-G2",
+        "stationId": "BKST",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Bekasi Timur",
+        "lat": -6.2459,
+        "lng": 107.0182,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Bekasi Timur.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "BKST-P1",
+        "stationId": "BKST",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Bekasi Timur",
+        "lat": -6.246,
+        "lng": 107.0189,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Bekasi Timur.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BKST-O1",
+        "stationId": "BKST",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Bekasi Timur",
+        "lat": -6.2452,
+        "lng": 107.0181,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Bekasi Timur."
+      }
+    ]
+  },
+  "BKS": {
+    "gates": [
+      {
+        "id": "BKS-G1",
+        "stationId": "BKS",
+        "type": "GATE",
+        "label": "Pintu Selatan (Jl. Ir. H. Juanda / Gedung Baru)",
+        "lat": -6.2368,
+        "lng": 106.9993,
+        "notes": "Gedung stasiun modern dengan eskalator, lift, dan koneksi TransJakarta B11.",
+        "accessible": true
+      },
+      {
+        "id": "BKS-G2",
+        "stationId": "BKS",
+        "type": "GATE",
+        "label": "Pintu Utara (Jl. Perjuangan / Summarecon Bekasi)",
+        "lat": -6.2357,
+        "lng": 106.9992,
+        "notes": "Akses cepat dari wilayah Bekasi Utara & Summarecon.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "BKS-P1",
+        "stationId": "BKS",
+        "type": "PARKING",
+        "label": "Parkir Resmi Sisi Selatan Stasiun Bekasi",
+        "lat": -6.2371,
+        "lng": 106.9997,
+        "notes": "Parkir bertingkat kapasitas besar.",
+        "parkingCapacity": "±850 motor, ±70 mobil"
+      },
+      {
+        "id": "BKS-P2",
+        "stationId": "BKS",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Utara (Jl. Perjuangan)",
+        "lat": -6.2354,
+        "lng": 106.9994,
+        "notes": "Akses langsung ke hall lantai 2 sisi utara.",
+        "parkingCapacity": "±500 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BKS-O1",
+        "stationId": "BKS",
+        "type": "OJOL_DROPOFF",
+        "label": "Shelter Ojol Sisi Selatan (Jl. Juanda)",
+        "lat": -6.237,
+        "lng": 106.9989,
+        "notes": "Terpisah dari jalur angkot sehingga lebih tertib."
+      },
+      {
+        "id": "BKS-O2",
+        "stationId": "BKS",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Sisi Utara (Jl. Perjuangan)",
+        "lat": -6.2355,
+        "lng": 106.9988,
+        "notes": "Cocok untuk penjemputan dari Bekasi Utara."
+      }
+    ]
+  },
+  "KRI": {
+    "gates": [
+      {
+        "id": "KRI-G1",
+        "stationId": "KRI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kranji",
+        "lat": -6.2241,
+        "lng": 106.9796,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Kranji (Bekasi), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KRI-G2",
+        "stationId": "KRI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kranji",
+        "lat": -6.2247,
+        "lng": 106.979,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kranji.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KRI-P1",
+        "stationId": "KRI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kranji",
+        "lat": -6.2248,
+        "lng": 106.9797,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kranji.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KRI-O1",
+        "stationId": "KRI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kranji",
+        "lat": -6.224,
+        "lng": 106.9789,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kranji."
+      }
+    ]
+  },
+  "CUK": {
+    "gates": [
+      {
+        "id": "CUK-G1",
+        "stationId": "CUK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cakung",
+        "lat": -6.2189,
+        "lng": 106.9525,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cakung (Jakarta Timur), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CUK-G2",
+        "stationId": "CUK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cakung",
+        "lat": -6.2195,
+        "lng": 106.9519,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cakung.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CUK-P1",
+        "stationId": "CUK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cakung",
+        "lat": -6.2196,
+        "lng": 106.9526,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cakung.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CUK-O1",
+        "stationId": "CUK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cakung",
+        "lat": -6.2188,
+        "lng": 106.9518,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cakung."
+      }
+    ]
+  },
+  "KLR": {
+    "gates": [
+      {
+        "id": "KLR-G1",
+        "stationId": "KLR",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Klender Baru",
+        "lat": -6.2172,
+        "lng": 106.9401,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Klender Baru (Jakarta Timur), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KLR-G2",
+        "stationId": "KLR",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Klender Baru",
+        "lat": -6.2178,
+        "lng": 106.9395,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Klender Baru.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KLR-P1",
+        "stationId": "KLR",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Klender Baru",
+        "lat": -6.2179,
+        "lng": 106.9402,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Klender Baru.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KLR-O1",
+        "stationId": "KLR",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Klender Baru",
+        "lat": -6.2171,
+        "lng": 106.9394,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Klender Baru."
+      }
+    ]
+  },
+  "BUI": {
+    "gates": [
+      {
+        "id": "BUI-G1",
+        "stationId": "BUI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Buaran",
+        "lat": -6.2153,
+        "lng": 106.9237,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Buaran (Jakarta Timur), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "BUI-G2",
+        "stationId": "BUI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Buaran",
+        "lat": -6.2159,
+        "lng": 106.9231,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Buaran.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "BUI-P1",
+        "stationId": "BUI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Buaran",
+        "lat": -6.216,
+        "lng": 106.9238,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Buaran.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BUI-O1",
+        "stationId": "BUI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Buaran",
+        "lat": -6.2152,
+        "lng": 106.923,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Buaran."
+      }
+    ]
+  },
+  "KLD": {
+    "gates": [
+      {
+        "id": "KLD-G1",
+        "stationId": "KLD",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Klender",
+        "lat": -6.2131,
+        "lng": 106.8999,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Klender (Jakarta Timur), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KLD-G2",
+        "stationId": "KLD",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Klender",
+        "lat": -6.2137,
+        "lng": 106.8993,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Klender.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KLD-P1",
+        "stationId": "KLD",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Klender",
+        "lat": -6.2138,
+        "lng": 106.9,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Klender.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KLD-O1",
+        "stationId": "KLD",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Klender",
+        "lat": -6.213,
+        "lng": 106.8992,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Klender."
+      }
+    ]
+  },
+  "JNG": {
+    "gates": [
+      {
+        "id": "JNG-G1",
+        "stationId": "JNG",
+        "type": "GATE",
+        "label": "Pintu Utama Selatan (Jl. Bekasi Barat / Pasar Jatinegara)",
+        "lat": -6.2155,
+        "lng": 106.8703,
+        "notes": "Gedung baru bereskalator dan lift menghubungkan Lin Cikarang loop via MRI & via PSE.",
+        "accessible": true
+      },
+      {
+        "id": "JNG-G2",
+        "stationId": "JNG",
+        "type": "GATE",
+        "label": "Pintu Utara (Jl. Pisangan Baru)",
+        "lat": -6.2146,
+        "lng": 106.8704,
+        "notes": "Akses cepat dari wilayah Rawamangun & Matraman.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "JNG-P1",
+        "stationId": "JNG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Sisi Selatan Jatinegara",
+        "lat": -6.2158,
+        "lng": 106.8708,
+        "notes": "Area parkir resmi terpadu KRL & KAJJ.",
+        "parkingCapacity": "±380 motor, ±50 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "JNG-O1",
+        "stationId": "JNG",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Pelataran Selatan Jatinegara",
+        "lat": -6.2156,
+        "lng": 106.8698,
+        "notes": "Dekat Halte TransJakarta Stasiun Jatinegara."
+      }
+    ]
+  },
+  "MAT": {
+    "gates": [
+      {
+        "id": "MAT-G1",
+        "stationId": "MAT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Matraman",
+        "lat": -6.2113,
+        "lng": 106.8609,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Matraman (Jakarta Timur), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "MAT-G2",
+        "stationId": "MAT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Matraman",
+        "lat": -6.2119,
+        "lng": 106.8603,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Matraman.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "MAT-P1",
+        "stationId": "MAT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Matraman",
+        "lat": -6.212,
+        "lng": 106.861,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Matraman.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "MAT-O1",
+        "stationId": "MAT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Matraman",
+        "lat": -6.2112,
+        "lng": 106.8602,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Matraman."
+      }
+    ]
+  },
+  "SUD": {
+    "gates": [
+      {
+        "id": "SUD-G1",
+        "stationId": "SUD",
+        "type": "GATE",
+        "label": "Pintu Terowongan Kendal (Integrasi MRT Dukuh Atas & TransJakarta)",
+        "lat": -6.2022,
+        "lng": 106.8232,
+        "notes": "Jalur pedestrian bebas kendaraan menuju MRT Dukuh Atas BNI (3 mnt) & Halte TJ Dukuh Atas 1.",
+        "accessible": true
+      },
+      {
+        "id": "SUD-G2",
+        "stationId": "SUD",
+        "type": "GATE",
+        "label": "Pintu Timur (Akses JPO LRT Jabodebek Dukuh Atas)",
+        "lat": -6.2026,
+        "lng": 106.8245,
+        "notes": "Akses cepat ke Stasiun LRT Jabodebek Dukuh Atas & Jl. Tanjung Karang.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "SUD-P1",
+        "stationId": "SUD",
+        "type": "PARKING",
+        "label": "Parkir Gedung Transport Hub Dukuh Atas",
+        "lat": -6.2016,
+        "lng": 106.8238,
+        "notes": "Parkir terpadu di kawasan TOD Dukuh Atas.",
+        "parkingCapacity": "±200 motor, ±80 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "SUD-O1",
+        "stationId": "SUD",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Jl. Kendal (Ujung Selatan Terowongan)",
+        "lat": -6.2029,
+        "lng": 106.823,
+        "notes": "Titik turun paling dekat dengan gate barat Stasiun Sudirman."
+      }
+    ]
+  },
+  "BNI": {
+    "gates": [
+      {
+        "id": "BNI-G1",
+        "stationId": "BNI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun BNI City",
+        "lat": -6.2004,
+        "lng": 106.8188,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun BNI City (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "BNI-G2",
+        "stationId": "BNI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun BNI City",
+        "lat": -6.201,
+        "lng": 106.8182,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar BNI City.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "BNI-P1",
+        "stationId": "BNI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun BNI City",
+        "lat": -6.2011,
+        "lng": 106.8189,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun BNI City.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BNI-O1",
+        "stationId": "BNI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun BNI City",
+        "lat": -6.2003,
+        "lng": 106.8181,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun BNI City."
+      }
+    ]
+  },
+  "KAT": {
+    "gates": [
+      {
+        "id": "KAT-G1",
+        "stationId": "KAT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Karet",
+        "lat": -6.2007,
+        "lng": 106.8163,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Karet (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KAT-G2",
+        "stationId": "KAT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Karet",
+        "lat": -6.2013,
+        "lng": 106.8157,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Karet.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KAT-P1",
+        "stationId": "KAT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Karet",
+        "lat": -6.2014,
+        "lng": 106.8164,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Karet.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KAT-O1",
+        "stationId": "KAT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Karet",
+        "lat": -6.2006,
+        "lng": 106.8156,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Karet."
+      }
+    ]
+  },
+  "THB": {
+    "gates": [
+      {
+        "id": "THB-G1",
+        "stationId": "THB",
+        "type": "GATE",
+        "label": "Pintu Utama JPO Skybridge (Akses Pasar Tanah Abang & JakLingko)",
+        "lat": -6.1856,
+        "lng": 106.8114,
+        "notes": "Dilengkapi hall baru ber-AC, lift, dan eskalator terhubung jalur Rangkasbitung & Cikarang.",
+        "accessible": true
+      },
+      {
+        "id": "THB-G2",
+        "stationId": "THB",
+        "type": "GATE",
+        "label": "Pintu Barat (Jl. Jatibaru Bengkel)",
+        "lat": -6.1855,
+        "lng": 106.8101,
+        "notes": "Akses langsung dari arah Cideng dan Tomang.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "THB-P1",
+        "stationId": "THB",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Timur Jl. Jatibaru",
+        "lat": -6.1859,
+        "lng": 106.8117,
+        "notes": "Area parkir resmi dekat pintu utama.",
+        "parkingCapacity": "±300 motor, ±30 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "THB-O1",
+        "stationId": "THB",
+        "type": "OJOL_DROPOFF",
+        "label": "Zona Drop-off JakLingko & Ojol Jatibaru",
+        "lat": -6.1853,
+        "lng": 106.8116,
+        "notes": "Terintegrasi dengan shelter TransJakarta 1R/5M/8K/9D."
+      }
+    ]
+  },
+  "DU": {
+    "gates": [
+      {
+        "id": "DU-G1",
+        "stationId": "DU",
+        "type": "GATE",
+        "label": "Pintu Timur (Jl. Duri Utara / Akses Tambora)",
+        "lat": -6.1552,
+        "lng": 106.8019,
+        "notes": "Hub transit antara Lin Cikarang dan Lin Tangerang, dilengkapi JPO penyeberangan antarperon.",
+        "accessible": true
+      },
+      {
+        "id": "DU-G2",
+        "stationId": "DU",
+        "type": "GATE",
+        "label": "Pintu Barat (Akses Jl. Kali Sekretaris)",
+        "lat": -6.1554,
+        "lng": 106.8008,
+        "notes": "Akses menuju Grogol & Jl. Daan Mogot.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "DU-P1",
+        "stationId": "DU",
+        "type": "PARKING",
+        "label": "Parkir Motor Stasiun Duri",
+        "lat": -6.1557,
+        "lng": 106.8018,
+        "notes": "Area parkir terbatas di sisi timur.",
+        "parkingCapacity": "±160 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "DU-O1",
+        "stationId": "DU",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Jl. Duri Utara",
+        "lat": -6.155,
+        "lng": 106.8021,
+        "notes": "Disarankan turun 50m sebelum gerbang bila lalu lintas padat."
+      }
+    ]
+  },
+  "AK": {
+    "gates": [
+      {
+        "id": "AK-G1",
+        "stationId": "AK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Angke",
+        "lat": -6.1443,
+        "lng": 106.801,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Angke (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "AK-G2",
+        "stationId": "AK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Angke",
+        "lat": -6.1449,
+        "lng": 106.8004,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Angke.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "AK-P1",
+        "stationId": "AK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Angke",
+        "lat": -6.145,
+        "lng": 106.8011,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Angke.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "AK-O1",
+        "stationId": "AK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Angke",
+        "lat": -6.1442,
+        "lng": 106.8003,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Angke."
+      }
+    ]
+  },
+  "KPB": {
+    "gates": [
+      {
+        "id": "KPB-G1",
+        "stationId": "KPB",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kampung Bandan",
+        "lat": -6.1323,
+        "lng": 106.8289,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Kampung Bandan (Jakarta Utara), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KPB-G2",
+        "stationId": "KPB",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kampung Bandan",
+        "lat": -6.1329,
+        "lng": 106.8283,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kampung Bandan.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KPB-P1",
+        "stationId": "KPB",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kampung Bandan",
+        "lat": -6.133,
+        "lng": 106.829,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kampung Bandan.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KPB-O1",
+        "stationId": "KPB",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kampung Bandan",
+        "lat": -6.1322,
+        "lng": 106.8282,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kampung Bandan."
+      }
+    ]
+  },
+  "RJW": {
+    "gates": [
+      {
+        "id": "RJW-G1",
+        "stationId": "RJW",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Rajawali",
+        "lat": -6.1446,
+        "lng": 106.8372,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Rajawali (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "RJW-G2",
+        "stationId": "RJW",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Rajawali",
+        "lat": -6.1452,
+        "lng": 106.8366,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Rajawali.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "RJW-P1",
+        "stationId": "RJW",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Rajawali",
+        "lat": -6.1453,
+        "lng": 106.8373,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Rajawali.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "RJW-O1",
+        "stationId": "RJW",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Rajawali",
+        "lat": -6.1445,
+        "lng": 106.8365,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Rajawali."
+      }
+    ]
+  },
+  "KMO": {
+    "gates": [
+      {
+        "id": "KMO-G1",
+        "stationId": "KMO",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kemayoran",
+        "lat": -6.1616,
+        "lng": 106.8417,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Kemayoran (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KMO-G2",
+        "stationId": "KMO",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kemayoran",
+        "lat": -6.1622,
+        "lng": 106.8411,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kemayoran.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KMO-P1",
+        "stationId": "KMO",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kemayoran",
+        "lat": -6.1623,
+        "lng": 106.8418,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kemayoran.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KMO-O1",
+        "stationId": "KMO",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kemayoran",
+        "lat": -6.1615,
+        "lng": 106.841,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kemayoran."
+      }
+    ]
+  },
+  "PSE": {
+    "gates": [
+      {
+        "id": "PSE-G1",
+        "stationId": "PSE",
+        "type": "GATE",
+        "label": "Pintu Utama Barat (Jl. Pasar Senen / Terminal Senen)",
+        "lat": -6.1749,
+        "lng": 106.8439,
+        "notes": "Akses KRL Commuter Line Cikarang via Pasar Senen terhubung ke underpass & halte TJ Senen.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "PSE-P1",
+        "stationId": "PSE",
+        "type": "PARKING",
+        "label": "Parkir Resmi Pelataran Stasiun Pasar Senen",
+        "lat": -6.1753,
+        "lng": 106.8442,
+        "notes": "Parkir luas bertingkat untuk komuter & KAJJ.",
+        "parkingCapacity": "±600 motor, ±120 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PSE-O1",
+        "stationId": "PSE",
+        "type": "OJOL_DROPOFF",
+        "label": "Zona Drop-off Ojol Gate Barat Pasar Senen",
+        "lat": -6.1745,
+        "lng": 106.8437,
+        "notes": "Area drop-off terpisah dari jalur taksi dan bus."
+      }
+    ]
+  },
+  "GST": {
+    "gates": [
+      {
+        "id": "GST-G1",
+        "stationId": "GST",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Gang Sentiong",
+        "lat": -6.1853,
+        "lng": 106.8511,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Gang Sentiong (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "GST-G2",
+        "stationId": "GST",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Gang Sentiong",
+        "lat": -6.1859,
+        "lng": 106.8505,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Gang Sentiong.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "GST-P1",
+        "stationId": "GST",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Gang Sentiong",
+        "lat": -6.186,
+        "lng": 106.8512,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Gang Sentiong.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "GST-O1",
+        "stationId": "GST",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Gang Sentiong",
+        "lat": -6.1852,
+        "lng": 106.8504,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Gang Sentiong."
+      }
+    ]
+  },
+  "KMT": {
+    "gates": [
+      {
+        "id": "KMT-G1",
+        "stationId": "KMT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kramat",
+        "lat": -6.1936,
+        "lng": 106.8568,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Kramat (Jakarta Pusat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KMT-G2",
+        "stationId": "KMT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kramat",
+        "lat": -6.1942,
+        "lng": 106.8562,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kramat.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KMT-P1",
+        "stationId": "KMT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kramat",
+        "lat": -6.1943,
+        "lng": 106.8569,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kramat.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KMT-O1",
+        "stationId": "KMT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kramat",
+        "lat": -6.1935,
+        "lng": 106.8561,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kramat."
+      }
+    ]
+  },
+  "POK": {
+    "gates": [
+      {
+        "id": "POK-G1",
+        "stationId": "POK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Pondok Jati",
+        "lat": -6.2051,
+        "lng": 106.8625,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Pondok Jati (Jakarta Timur), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "POK-G2",
+        "stationId": "POK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Pondok Jati",
+        "lat": -6.2057,
+        "lng": 106.8619,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Pondok Jati.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "POK-P1",
+        "stationId": "POK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Pondok Jati",
+        "lat": -6.2058,
+        "lng": 106.8626,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Pondok Jati.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "POK-O1",
+        "stationId": "POK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Pondok Jati",
+        "lat": -6.205,
+        "lng": 106.8618,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Pondok Jati."
+      }
+    ]
+  },
+  "PLM": {
+    "gates": [
+      {
+        "id": "PLM-G1",
+        "stationId": "PLM",
+        "type": "GATE",
+        "label": "Pintu Utama (Jl. Tentara Pelajar / Gedung DPR-MPR)",
+        "lat": -6.2073,
+        "lng": 106.798,
+        "notes": "Dilengkapi skybridge JPO langsung menuju Halte TransJakarta 1B/1F/8N/9E.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "PLM-P1",
+        "stationId": "PLM",
+        "type": "PARKING",
+        "label": "Parkir Motor Stasiun Palmerah",
+        "lat": -6.2077,
+        "lng": 106.7972,
+        "notes": "Parkir terbatas sisi selatan stasiun.",
+        "parkingCapacity": "±200 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PLM-O1",
+        "stationId": "PLM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Jl. Tentara Pelajar",
+        "lat": -6.207,
+        "lng": 106.7981,
+        "notes": "Tepat di depan lobby utama Stasiun Palmerah."
+      }
+    ]
+  },
+  "KBY": {
+    "gates": [
+      {
+        "id": "KBY-G1",
+        "stationId": "KBY",
+        "type": "GATE",
+        "label": "Pintu Utama Utara (Akses Jl. Ciledug Raya / Skywalk Velbak)",
+        "lat": -6.2368,
+        "lng": 106.7824,
+        "notes": "Terhubung langsung JPO Skywalk menuju Halte TransJakarta Koridor 8 & 13 Velbak, tersedia eskalator dan lift disabilitas.",
+        "accessible": true
+      },
+      {
+        "id": "KBY-G2",
+        "stationId": "KBY",
+        "type": "GATE",
+        "label": "Pintu Selatan (Akses Jl. Masjid Darul Falah)",
+        "lat": -6.238,
+        "lng": 106.7829,
+        "notes": "Akses cepat dari area Pondok Pinang, Kebayoran Lama Selatan, dan Cipulir.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KBY-P1",
+        "stationId": "KBY",
+        "type": "PARKING",
+        "label": "Parkir Motor & Mobil Stasiun Kebayoran Utara",
+        "lat": -6.2366,
+        "lng": 106.782,
+        "notes": "Tarif progresif, operasional 04:00–24:00 WIB.",
+        "parkingCapacity": "±320 motor, ±35 mobil"
+      },
+      {
+        "id": "KBY-P2",
+        "stationId": "KBY",
+        "type": "PARKING",
+        "label": "Parkir Motor Sisi Selatan (Pasar Kebayoran)",
+        "lat": -6.2382,
+        "lng": 106.7834,
+        "notes": "Akses mudah untuk penumpang dari arah Pondok Pinang / Gandaria.",
+        "parkingCapacity": "±180 motor"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KBY-O1",
+        "stationId": "KBY",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Jemput/Turun Ojol Sisi Utara (Depan Pos Polisi Kebayoran)",
+        "lat": -6.2367,
+        "lng": 106.7817,
+        "notes": "Jalur drop-off khusus Gojek/Grab 30m dari gate tap-in utara."
+      },
+      {
+        "id": "KBY-O2",
+        "stationId": "KBY",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Sisi Selatan (Jl. Stasiun Kebayoran)",
+        "lat": -6.2381,
+        "lng": 106.7831,
+        "notes": "Lebih lancar saat jam sibuk pagi dibanding sisi pasar."
+      }
+    ]
+  },
+  "PDJ": {
+    "gates": [
+      {
+        "id": "PDJ-G1",
+        "stationId": "PDJ",
+        "type": "GATE",
+        "label": "Pintu Utama Utara (Akses Bintaro Sektor 1 & Jl. WR Supratman)",
+        "lat": -6.2781,
+        "lng": 106.7371,
+        "notes": "Bangunan baru dengan hall luas, lift, dan eskalator.",
+        "accessible": true
+      },
+      {
+        "id": "PDJ-G2",
+        "stationId": "PDJ",
+        "type": "GATE",
+        "label": "Pintu Selatan (Akses UIN / Ciputat Timur)",
+        "lat": -6.279,
+        "lng": 106.7369,
+        "notes": "Dekat shelter JakLingko & akses menuju Ciputat.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "PDJ-P1",
+        "stationId": "PDJ",
+        "type": "PARKING",
+        "label": "Parkir Motor & Mobil Stasiun Pondok Ranji",
+        "lat": -6.2782,
+        "lng": 106.7378,
+        "notes": "Area parkir resmi sisi timur.",
+        "parkingCapacity": "±450 motor, ±40 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PDJ-O1",
+        "stationId": "PDJ",
+        "type": "OJOL_DROPOFF",
+        "label": "Shelter Ojol Sisi Selatan Pondok Ranji",
+        "lat": -6.2792,
+        "lng": 106.7366,
+        "notes": "Bebas macet dari arah Bintaro Plaza."
+      }
+    ]
+  },
+  "JMG": {
+    "gates": [
+      {
+        "id": "JMG-G1",
+        "stationId": "JMG",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Jurang Mangu",
+        "lat": -6.2883,
+        "lng": 106.7293,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Jurang Mangu (Tangerang Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "JMG-G2",
+        "stationId": "JMG",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Jurang Mangu",
+        "lat": -6.2889,
+        "lng": 106.7287,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Jurang Mangu.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "JMG-P1",
+        "stationId": "JMG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Jurang Mangu",
+        "lat": -6.289,
+        "lng": 106.7294,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Jurang Mangu.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "JMG-O1",
+        "stationId": "JMG",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Jurang Mangu",
+        "lat": -6.2882,
+        "lng": 106.7286,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Jurang Mangu."
+      }
+    ]
+  },
+  "SDM": {
+    "gates": [
+      {
+        "id": "SDM-G1",
+        "stationId": "SDM",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Sudimara",
+        "lat": -6.2963,
+        "lng": 106.7127,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Sudimara (Tangerang Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "SDM-G2",
+        "stationId": "SDM",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Sudimara",
+        "lat": -6.2969,
+        "lng": 106.7121,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Sudimara.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "SDM-P1",
+        "stationId": "SDM",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Sudimara",
+        "lat": -6.297,
+        "lng": 106.7128,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Sudimara.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "SDM-O1",
+        "stationId": "SDM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Sudimara",
+        "lat": -6.2962,
+        "lng": 106.712,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Sudimara."
+      }
+    ]
+  },
+  "RU": {
+    "gates": [
+      {
+        "id": "RU-G1",
+        "stationId": "RU",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Rawa Buntu",
+        "lat": -6.3146,
+        "lng": 106.6765,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Rawa Buntu (Tangerang Selatan), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "RU-G2",
+        "stationId": "RU",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Rawa Buntu",
+        "lat": -6.3152,
+        "lng": 106.6759,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Rawa Buntu.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "RU-P1",
+        "stationId": "RU",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Rawa Buntu",
+        "lat": -6.3153,
+        "lng": 106.6766,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Rawa Buntu.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "RU-O1",
+        "stationId": "RU",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Rawa Buntu",
+        "lat": -6.3145,
+        "lng": 106.6758,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Rawa Buntu."
+      }
+    ]
+  },
+  "SRP": {
+    "gates": [
+      {
+        "id": "SRP-G1",
+        "stationId": "SRP",
+        "type": "GATE",
+        "label": "Pintu Utama (Jl. Stasiun Serpong / Pasar Serpong)",
+        "lat": -6.3199,
+        "lng": 106.6659,
+        "notes": "Akses menuju shuttle BSD Link & Jl. Raya Serpong.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "SRP-P1",
+        "stationId": "SRP",
+        "type": "PARKING",
+        "label": "Parkir Resmi KAI Services Serpong",
+        "lat": -6.3203,
+        "lng": 106.6662,
+        "notes": "Kapasitas besar untuk komuter BSD & Serpong.",
+        "parkingCapacity": "±600 motor, ±45 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "SRP-O1",
+        "stationId": "SRP",
+        "type": "OJOL_DROPOFF",
+        "label": "Zona Drop-off Ojol & BSD Link Serpong",
+        "lat": -6.3196,
+        "lng": 106.6653,
+        "notes": "Area khusus antar-jemput ojol di pelataran stasiun."
+      }
+    ]
+  },
+  "CSK": {
+    "gates": [
+      {
+        "id": "CSK-G1",
+        "stationId": "CSK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cisauk",
+        "lat": -6.3244,
+        "lng": 106.6419,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cisauk (Kab. Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CSK-G2",
+        "stationId": "CSK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cisauk",
+        "lat": -6.325,
+        "lng": 106.6413,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cisauk.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CSK-P1",
+        "stationId": "CSK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cisauk",
+        "lat": -6.3251,
+        "lng": 106.642,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cisauk.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CSK-O1",
+        "stationId": "CSK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cisauk",
+        "lat": -6.3243,
+        "lng": 106.6412,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cisauk."
+      }
+    ]
+  },
+  "CCY": {
+    "gates": [
+      {
+        "id": "CCY-G1",
+        "stationId": "CCY",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cicayur",
+        "lat": -6.3321,
+        "lng": 106.618,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cicayur (Kab. Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CCY-G2",
+        "stationId": "CCY",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cicayur",
+        "lat": -6.3327,
+        "lng": 106.6174,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cicayur.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CCY-P1",
+        "stationId": "CCY",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cicayur",
+        "lat": -6.3328,
+        "lng": 106.6181,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cicayur.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CCY-O1",
+        "stationId": "CCY",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cicayur",
+        "lat": -6.332,
+        "lng": 106.6173,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cicayur."
+      }
+    ]
+  },
+  "PRP": {
+    "gates": [
+      {
+        "id": "PRP-G1",
+        "stationId": "PRP",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Parung Panjang",
+        "lat": -6.3443,
+        "lng": 106.5698,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Parung Panjang (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "PRP-G2",
+        "stationId": "PRP",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Parung Panjang",
+        "lat": -6.3449,
+        "lng": 106.5692,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Parung Panjang.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "PRP-P1",
+        "stationId": "PRP",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Parung Panjang",
+        "lat": -6.345,
+        "lng": 106.5699,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Parung Panjang.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PRP-O1",
+        "stationId": "PRP",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Parung Panjang",
+        "lat": -6.3442,
+        "lng": 106.5691,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Parung Panjang."
+      }
+    ]
+  },
+  "CJT": {
+    "gates": [
+      {
+        "id": "CJT-G1",
+        "stationId": "CJT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cilejit",
+        "lat": -6.3544,
+        "lng": 106.5081,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cilejit (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CJT-G2",
+        "stationId": "CJT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cilejit",
+        "lat": -6.355,
+        "lng": 106.5075,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cilejit.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CJT-P1",
+        "stationId": "CJT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cilejit",
+        "lat": -6.3551,
+        "lng": 106.5082,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cilejit.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CJT-O1",
+        "stationId": "CJT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cilejit",
+        "lat": -6.3543,
+        "lng": 106.5074,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cilejit."
+      }
+    ]
+  },
+  "DAR": {
+    "gates": [
+      {
+        "id": "DAR-G1",
+        "stationId": "DAR",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Daru",
+        "lat": -6.356,
+        "lng": 106.4799,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Daru (Kab. Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "DAR-G2",
+        "stationId": "DAR",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Daru",
+        "lat": -6.3566,
+        "lng": 106.4793,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Daru.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "DAR-P1",
+        "stationId": "DAR",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Daru",
+        "lat": -6.3567,
+        "lng": 106.48,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Daru.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "DAR-O1",
+        "stationId": "DAR",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Daru",
+        "lat": -6.3559,
+        "lng": 106.4792,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Daru."
+      }
+    ]
+  },
+  "TEJ": {
+    "gates": [
+      {
+        "id": "TEJ-G1",
+        "stationId": "TEJ",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Tenjo",
+        "lat": -6.3583,
+        "lng": 106.4584,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Tenjo (Kab. Bogor), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "TEJ-G2",
+        "stationId": "TEJ",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Tenjo",
+        "lat": -6.3589,
+        "lng": 106.4578,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Tenjo.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TEJ-P1",
+        "stationId": "TEJ",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tenjo",
+        "lat": -6.359,
+        "lng": 106.4585,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Tenjo.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TEJ-O1",
+        "stationId": "TEJ",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Tenjo",
+        "lat": -6.3582,
+        "lng": 106.4577,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Tenjo."
+      }
+    ]
+  },
+  "CKY": {
+    "gates": [
+      {
+        "id": "CKY-G1",
+        "stationId": "CKY",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cikoya",
+        "lat": -6.3539,
+        "lng": 106.4226,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Cikoya (Kab. Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CKY-G2",
+        "stationId": "CKY",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cikoya",
+        "lat": -6.3545,
+        "lng": 106.422,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cikoya.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CKY-P1",
+        "stationId": "CKY",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cikoya",
+        "lat": -6.3546,
+        "lng": 106.4227,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cikoya.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CKY-O1",
+        "stationId": "CKY",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cikoya",
+        "lat": -6.3538,
+        "lng": 106.4219,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cikoya."
+      }
+    ]
+  },
+  "MJ": {
+    "gates": [
+      {
+        "id": "MJ-G1",
+        "stationId": "MJ",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Maja",
+        "lat": -6.3372,
+        "lng": 106.3967,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Maja (Kab. Lebak), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "MJ-G2",
+        "stationId": "MJ",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Maja",
+        "lat": -6.3378,
+        "lng": 106.3961,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Maja.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "MJ-P1",
+        "stationId": "MJ",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Maja",
+        "lat": -6.3379,
+        "lng": 106.3968,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Maja.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "MJ-O1",
+        "stationId": "MJ",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Maja",
+        "lat": -6.3371,
+        "lng": 106.396,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Maja."
+      }
+    ]
+  },
+  "CT": {
+    "gates": [
+      {
+        "id": "CT-G1",
+        "stationId": "CT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Citeras",
+        "lat": -6.3393,
+        "lng": 106.3267,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Citeras (Kab. Lebak), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "CT-G2",
+        "stationId": "CT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Citeras",
+        "lat": -6.3399,
+        "lng": 106.3261,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Citeras.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CT-P1",
+        "stationId": "CT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Citeras",
+        "lat": -6.34,
+        "lng": 106.3268,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Citeras.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CT-O1",
+        "stationId": "CT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Citeras",
+        "lat": -6.3392,
+        "lng": 106.326,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Citeras."
+      }
+    ]
+  },
+  "RK": {
+    "gates": [
+      {
+        "id": "RK-G1",
+        "stationId": "RK",
+        "type": "GATE",
+        "label": "Pintu Utama KRL & Peron KA Lokal Merak (Jl. Stasiun Rangkasbitung)",
+        "lat": -6.3526,
+        "lng": 106.2518,
+        "notes": "Gate KRL terpisah dengan ruang tunggu & boarding pass KA Lokal Merak; transit wajib keluar gate tap-out KRL lalu check-in Access by KAI.",
+        "accessible": true
+      },
+      {
+        "id": "RK-G2",
+        "stationId": "RK",
+        "type": "GATE",
+        "label": "Pintu Utara (Akses Pasar Rangkasbitung)",
+        "lat": -6.352,
+        "lng": 106.2512,
+        "notes": "Akses langsung ke area pasar dan terminal angkot.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "RK-P1",
+        "stationId": "RK",
+        "type": "PARKING",
+        "label": "Parkir Utama Stasiun Rangkasbitung",
+        "lat": -6.3531,
+        "lng": 106.2521,
+        "notes": "Area parkir resmi terbuka 24 jam untuk pengguna KRL & KA Lokal.",
+        "parkingCapacity": "±450 motor, ±50 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "RK-O1",
+        "stationId": "RK",
+        "type": "OJOL_DROPOFF",
+        "label": "Pelataran Drop-off Ojol Stasiun Rangkasbitung",
+        "lat": -6.3528,
+        "lng": 106.2522,
+        "notes": "Tepat di depan lobi kedatangan & loket KA Lokal."
+      }
+    ]
+  },
+  "GRG": {
+    "gates": [
+      {
+        "id": "GRG-G1",
+        "stationId": "GRG",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Grogol",
+        "lat": -6.1616,
+        "lng": 106.7888,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Grogol (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "GRG-G2",
+        "stationId": "GRG",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Grogol",
+        "lat": -6.1622,
+        "lng": 106.7882,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Grogol.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "GRG-P1",
+        "stationId": "GRG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Grogol",
+        "lat": -6.1623,
+        "lng": 106.7889,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Grogol.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "GRG-O1",
+        "stationId": "GRG",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Grogol",
+        "lat": -6.1615,
+        "lng": 106.7881,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Grogol."
+      }
+    ]
+  },
+  "PSG": {
+    "gates": [
+      {
+        "id": "PSG-G1",
+        "stationId": "PSG",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Pesing",
+        "lat": -6.161,
+        "lng": 106.772,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Pesing (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "PSG-G2",
+        "stationId": "PSG",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Pesing",
+        "lat": -6.1616,
+        "lng": 106.7714,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Pesing.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "PSG-P1",
+        "stationId": "PSG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Pesing",
+        "lat": -6.1617,
+        "lng": 106.7721,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Pesing.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PSG-O1",
+        "stationId": "PSG",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Pesing",
+        "lat": -6.1609,
+        "lng": 106.7713,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Pesing."
+      }
+    ]
+  },
+  "TMK": {
+    "gates": [
+      {
+        "id": "TMK-G1",
+        "stationId": "TMK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Taman Kota",
+        "lat": -6.157,
+        "lng": 106.7565,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Taman Kota (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "TMK-G2",
+        "stationId": "TMK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Taman Kota",
+        "lat": -6.1576,
+        "lng": 106.7559,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Taman Kota.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TMK-P1",
+        "stationId": "TMK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Taman Kota",
+        "lat": -6.1577,
+        "lng": 106.7566,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Taman Kota.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TMK-O1",
+        "stationId": "TMK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Taman Kota",
+        "lat": -6.1569,
+        "lng": 106.7558,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Taman Kota."
+      }
+    ]
+  },
+  "BOI": {
+    "gates": [
+      {
+        "id": "BOI-G1",
+        "stationId": "BOI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Bojong Indah",
+        "lat": -6.1594,
+        "lng": 106.7368,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Bojong Indah (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "BOI-G2",
+        "stationId": "BOI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Bojong Indah",
+        "lat": -6.16,
+        "lng": 106.7362,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Bojong Indah.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "BOI-P1",
+        "stationId": "BOI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Bojong Indah",
+        "lat": -6.1601,
+        "lng": 106.7369,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Bojong Indah.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BOI-O1",
+        "stationId": "BOI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Bojong Indah",
+        "lat": -6.1593,
+        "lng": 106.7361,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Bojong Indah."
+      }
+    ]
+  },
+  "RW": {
+    "gates": [
+      {
+        "id": "RW-G1",
+        "stationId": "RW",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Rawa Buaya",
+        "lat": -6.1625,
+        "lng": 106.7232,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Rawa Buaya (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "RW-G2",
+        "stationId": "RW",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Rawa Buaya",
+        "lat": -6.1631,
+        "lng": 106.7226,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Rawa Buaya.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "RW-P1",
+        "stationId": "RW",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Rawa Buaya",
+        "lat": -6.1632,
+        "lng": 106.7233,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Rawa Buaya.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "RW-O1",
+        "stationId": "RW",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Rawa Buaya",
+        "lat": -6.1624,
+        "lng": 106.7225,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Rawa Buaya."
+      }
+    ]
+  },
+  "KDS": {
+    "gates": [
+      {
+        "id": "KDS-G1",
+        "stationId": "KDS",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kalideres",
+        "lat": -6.1653,
+        "lng": 106.704,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Kalideres (Jakarta Barat), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "KDS-G2",
+        "stationId": "KDS",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kalideres",
+        "lat": -6.1659,
+        "lng": 106.7034,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kalideres.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KDS-P1",
+        "stationId": "KDS",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kalideres",
+        "lat": -6.166,
+        "lng": 106.7041,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kalideres.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KDS-O1",
+        "stationId": "KDS",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kalideres",
+        "lat": -6.1652,
+        "lng": 106.7033,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kalideres."
+      }
+    ]
+  },
+  "PI": {
+    "gates": [
+      {
+        "id": "PI-G1",
+        "stationId": "PI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Poris",
+        "lat": -6.1692,
+        "lng": 106.6809,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Poris (Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "PI-G2",
+        "stationId": "PI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Poris",
+        "lat": -6.1698,
+        "lng": 106.6803,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Poris.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "PI-P1",
+        "stationId": "PI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Poris",
+        "lat": -6.1699,
+        "lng": 106.681,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Poris.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PI-O1",
+        "stationId": "PI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Poris",
+        "lat": -6.1691,
+        "lng": 106.6802,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Poris."
+      }
+    ]
+  },
+  "BPR": {
+    "gates": [
+      {
+        "id": "BPR-G1",
+        "stationId": "BPR",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Batuceper",
+        "lat": -6.1712,
+        "lng": 106.6653,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Batuceper (Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "BPR-G2",
+        "stationId": "BPR",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Batuceper",
+        "lat": -6.1718,
+        "lng": 106.6647,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Batuceper.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "BPR-P1",
+        "stationId": "BPR",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Batuceper",
+        "lat": -6.1719,
+        "lng": 106.6654,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Batuceper.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "BPR-O1",
+        "stationId": "BPR",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Batuceper",
+        "lat": -6.1711,
+        "lng": 106.6646,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Batuceper."
+      }
+    ]
+  },
+  "TTI": {
+    "gates": [
+      {
+        "id": "TTI-G1",
+        "stationId": "TTI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Tanah Tinggi",
+        "lat": -6.175,
+        "lng": 106.6461,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Tanah Tinggi (Tangerang), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "TTI-G2",
+        "stationId": "TTI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Tanah Tinggi",
+        "lat": -6.1756,
+        "lng": 106.6455,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Tanah Tinggi.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TTI-P1",
+        "stationId": "TTI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tanah Tinggi",
+        "lat": -6.1757,
+        "lng": 106.6462,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Tanah Tinggi.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TTI-O1",
+        "stationId": "TTI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Tanah Tinggi",
+        "lat": -6.1749,
+        "lng": 106.6454,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Tanah Tinggi."
+      }
+    ]
+  },
+  "TNG": {
+    "gates": [
+      {
+        "id": "TNG-G1",
+        "stationId": "TNG",
+        "type": "GATE",
+        "label": "Pintu Utama (Jl. Ki Asnawi / Pasar Anyar)",
+        "lat": -6.1768,
+        "lng": 106.6326,
+        "notes": "Akses utama menuju pusat Kota Tangerang & Alun-Alun.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "TNG-P1",
+        "stationId": "TNG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tangerang",
+        "lat": -6.1771,
+        "lng": 106.6331,
+        "notes": "Parkir motor & mobil sisi selatan.",
+        "parkingCapacity": "±480 motor, ±40 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TNG-O1",
+        "stationId": "TNG",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Jl. Ki Asnawi",
+        "lat": -6.1765,
+        "lng": 106.6321,
+        "notes": "Titik antar/jemput tepat di sebelah gerbang utama."
+      }
+    ]
+  },
+  "AC": {
+    "gates": [
+      {
+        "id": "AC-G1",
+        "stationId": "AC",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Ancol",
+        "lat": -6.1274,
+        "lng": 106.8456,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Ancol (Jakarta Utara), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "AC-G2",
+        "stationId": "AC",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Ancol",
+        "lat": -6.128,
+        "lng": 106.845,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Ancol.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "AC-P1",
+        "stationId": "AC",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Ancol",
+        "lat": -6.1281,
+        "lng": 106.8457,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Ancol.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "AC-O1",
+        "stationId": "AC",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Ancol",
+        "lat": -6.1273,
+        "lng": 106.8449,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Ancol."
+      }
+    ]
+  },
+  "TPK": {
+    "gates": [
+      {
+        "id": "TPK-G1",
+        "stationId": "TPK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Tanjung Priok",
+        "lat": -6.1103,
+        "lng": 106.8817,
+        "notes": "Gerbang tap-in/tap-out KRL utama Stasiun Tanjung Priok (Jakarta Utara), tersedia jalur prioritas.",
+        "accessible": true
+      },
+      {
+        "id": "TPK-G2",
+        "stationId": "TPK",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Tanjung Priok",
+        "lat": -6.1109,
+        "lng": 106.8811,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Tanjung Priok.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TPK-P1",
+        "stationId": "TPK",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tanjung Priok",
+        "lat": -6.111,
+        "lng": 106.8818,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Tanjung Priok.",
+        "parkingCapacity": "±220 motor, ±20 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TPK-O1",
+        "stationId": "TPK",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Tanjung Priok",
+        "lat": -6.1102,
+        "lng": 106.881,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Tanjung Priok."
+      }
+    ]
+  },
+  "JMB": {
+    "gates": [
+      {
+        "id": "JMB-G1",
+        "stationId": "JMB",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Jambu Baru",
+        "lat": -6.2833,
+        "lng": 106.2244,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Jambu Baru (Kab. Serang).",
+        "accessible": true
+      },
+      {
+        "id": "JMB-G2",
+        "stationId": "JMB",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Jambu Baru",
+        "lat": -6.2839,
+        "lng": 106.2238,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Jambu Baru.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "JMB-P1",
+        "stationId": "JMB",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Jambu Baru",
+        "lat": -6.284,
+        "lng": 106.2245,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Jambu Baru.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "JMB-O1",
+        "stationId": "JMB",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Jambu Baru",
+        "lat": -6.2832,
+        "lng": 106.2237,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Jambu Baru."
+      }
+    ]
+  },
+  "CTR": {
+    "gates": [
+      {
+        "id": "CTR-G1",
+        "stationId": "CTR",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Catang",
+        "lat": -6.2353,
+        "lng": 106.2114,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Catang (Kab. Serang).",
+        "accessible": true
+      },
+      {
+        "id": "CTR-G2",
+        "stationId": "CTR",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Catang",
+        "lat": -6.2359,
+        "lng": 106.2108,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Catang.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CTR-P1",
+        "stationId": "CTR",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Catang",
+        "lat": -6.236,
+        "lng": 106.2115,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Catang.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CTR-O1",
+        "stationId": "CTR",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Catang",
+        "lat": -6.2352,
+        "lng": 106.2107,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Catang."
+      }
+    ]
+  },
+  "CKS": {
+    "gates": [
+      {
+        "id": "CKS-G1",
+        "stationId": "CKS",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cikeusal",
+        "lat": -6.2162,
+        "lng": 106.1975,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Cikeusal (Kab. Serang).",
+        "accessible": true
+      },
+      {
+        "id": "CKS-G2",
+        "stationId": "CKS",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cikeusal",
+        "lat": -6.2168,
+        "lng": 106.1969,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cikeusal.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CKS-P1",
+        "stationId": "CKS",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cikeusal",
+        "lat": -6.2169,
+        "lng": 106.1976,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cikeusal.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CKS-O1",
+        "stationId": "CKS",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cikeusal",
+        "lat": -6.2161,
+        "lng": 106.1968,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cikeusal."
+      }
+    ]
+  },
+  "WLT": {
+    "gates": [
+      {
+        "id": "WLT-G1",
+        "stationId": "WLT",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Walantaka",
+        "lat": -6.1681,
+        "lng": 106.1838,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Walantaka (Serang).",
+        "accessible": true
+      },
+      {
+        "id": "WLT-G2",
+        "stationId": "WLT",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Walantaka",
+        "lat": -6.1687,
+        "lng": 106.1832,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Walantaka.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "WLT-P1",
+        "stationId": "WLT",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Walantaka",
+        "lat": -6.1688,
+        "lng": 106.1839,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Walantaka.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "WLT-O1",
+        "stationId": "WLT",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Walantaka",
+        "lat": -6.168,
+        "lng": 106.1831,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Walantaka."
+      }
+    ]
+  },
+  "SRG": {
+    "gates": [
+      {
+        "id": "SRG-G1",
+        "stationId": "SRG",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Serang (Jl. Kitapa)",
+        "lat": -6.1175,
+        "lng": 106.1582,
+        "notes": "Dekat Alun-Alun Kota Serang; boarding KA Lokal Merak.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "SRG-P1",
+        "stationId": "SRG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Serang",
+        "lat": -6.1178,
+        "lng": 106.1586,
+        "notes": "Parkir resmi 24 jam di sisi depan stasiun.",
+        "parkingCapacity": "±220 motor, ±30 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "SRG-O1",
+        "stationId": "SRG",
+        "type": "OJOL_DROPOFF",
+        "label": "Pelataran Drop-off Ojol Stasiun Serang",
+        "lat": -6.1177,
+        "lng": 106.1579,
+        "notes": "Mudah dijangkau dari pusat Kota Serang."
+      }
+    ]
+  },
+  "KRM": {
+    "gates": [
+      {
+        "id": "KRM-G1",
+        "stationId": "KRM",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Karangantu",
+        "lat": -6.0464,
+        "lng": 106.163,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Karangantu (Serang).",
+        "accessible": true
+      },
+      {
+        "id": "KRM-G2",
+        "stationId": "KRM",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Karangantu",
+        "lat": -6.047,
+        "lng": 106.1624,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Karangantu.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KRM-P1",
+        "stationId": "KRM",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Karangantu",
+        "lat": -6.0471,
+        "lng": 106.1631,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Karangantu.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KRM-O1",
+        "stationId": "KRM",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Karangantu",
+        "lat": -6.0463,
+        "lng": 106.1623,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Karangantu."
+      }
+    ]
+  },
+  "TON": {
+    "gates": [
+      {
+        "id": "TON-G1",
+        "stationId": "TON",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Tonjong Baru",
+        "lat": -6.0262,
+        "lng": 106.116,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Tonjong Baru (Serang).",
+        "accessible": true
+      },
+      {
+        "id": "TON-G2",
+        "stationId": "TON",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Tonjong Baru",
+        "lat": -6.0268,
+        "lng": 106.1154,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Tonjong Baru.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "TON-P1",
+        "stationId": "TON",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Tonjong Baru",
+        "lat": -6.0269,
+        "lng": 106.1161,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Tonjong Baru.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "TON-O1",
+        "stationId": "TON",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Tonjong Baru",
+        "lat": -6.0261,
+        "lng": 106.1153,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Tonjong Baru."
+      }
+    ]
+  },
+  "CLG": {
+    "gates": [
+      {
+        "id": "CLG-G1",
+        "stationId": "CLG",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cilegon (Jl. Maulana Yusuf)",
+        "lat": -6.0177,
+        "lng": 106.0537,
+        "notes": "Layanan boarding KA Lokal Merak via aplikasi Access by KAI / loket go-show.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "CLG-P1",
+        "stationId": "CLG",
+        "type": "PARKING",
+        "label": "Parkir Halaman Stasiun Cilegon",
+        "lat": -6.018,
+        "lng": 106.0541,
+        "notes": "Parkir kendaraan roda 2 dan 4 dekat pintu keberangkatan.",
+        "parkingCapacity": "±180 motor, ±25 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CLG-O1",
+        "stationId": "CLG",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Depan Stasiun Cilegon",
+        "lat": -6.0179,
+        "lng": 106.0534,
+        "notes": "Akses langsung ke ruang tunggu KA Lokal."
+      }
+    ]
+  },
+  "KRC": {
+    "gates": [
+      {
+        "id": "KRC-G1",
+        "stationId": "KRC",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Krenceng",
+        "lat": -5.9987,
+        "lng": 106.0159,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Krenceng (Cilegon).",
+        "accessible": true
+      },
+      {
+        "id": "KRC-G2",
+        "stationId": "KRC",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Krenceng",
+        "lat": -5.9993,
+        "lng": 106.0153,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Krenceng.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KRC-P1",
+        "stationId": "KRC",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Krenceng",
+        "lat": -5.9994,
+        "lng": 106.016,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Krenceng.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KRC-O1",
+        "stationId": "KRC",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Krenceng",
+        "lat": -5.9986,
+        "lng": 106.0152,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Krenceng."
+      }
+    ]
+  },
+  "MER": {
+    "gates": [
+      {
+        "id": "MER-G1",
+        "stationId": "MER",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Merak",
+        "lat": -5.9303,
+        "lng": 105.9988,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Merak (Cilegon).",
+        "accessible": true
+      },
+      {
+        "id": "MER-G2",
+        "stationId": "MER",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Merak",
+        "lat": -5.9309,
+        "lng": 105.9982,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Merak.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "MER-P1",
+        "stationId": "MER",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Merak",
+        "lat": -5.931,
+        "lng": 105.9989,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Merak.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "MER-O1",
+        "stationId": "MER",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Merak",
+        "lat": -5.9302,
+        "lng": 105.9981,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Merak."
+      }
+    ]
+  },
+  "LMB": {
+    "gates": [
+      {
+        "id": "LMB-G1",
+        "stationId": "LMB",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Lemahabang",
+        "lat": -6.2693,
+        "lng": 107.1814,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Lemahabang (Kab. Bekasi).",
+        "accessible": true
+      },
+      {
+        "id": "LMB-G2",
+        "stationId": "LMB",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Lemahabang",
+        "lat": -6.2699,
+        "lng": 107.1808,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Lemahabang.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "LMB-P1",
+        "stationId": "LMB",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Lemahabang",
+        "lat": -6.27,
+        "lng": 107.1815,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Lemahabang.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "LMB-O1",
+        "stationId": "LMB",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Lemahabang",
+        "lat": -6.2692,
+        "lng": 107.1807,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Lemahabang."
+      }
+    ]
+  },
+  "KGD": {
+    "gates": [
+      {
+        "id": "KGD-G1",
+        "stationId": "KGD",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kedunggedeh",
+        "lat": -6.2709,
+        "lng": 107.2665,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Kedunggedeh (Kab. Bekasi).",
+        "accessible": true
+      },
+      {
+        "id": "KGD-G2",
+        "stationId": "KGD",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kedunggedeh",
+        "lat": -6.2715,
+        "lng": 107.2659,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kedunggedeh.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KGD-P1",
+        "stationId": "KGD",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kedunggedeh",
+        "lat": -6.2716,
+        "lng": 107.2666,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kedunggedeh.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KGD-O1",
+        "stationId": "KGD",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kedunggedeh",
+        "lat": -6.2708,
+        "lng": 107.2658,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kedunggedeh."
+      }
+    ]
+  },
+  "KWG": {
+    "gates": [
+      {
+        "id": "KWG-G1",
+        "stationId": "KWG",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Karawang (Jl. Arif Rahman Hakim)",
+        "lat": -6.3055,
+        "lng": 107.3002,
+        "notes": "Melayani KA Lokal Walahar & Jatiluhur serta KA Jarak Jauh.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "KWG-P1",
+        "stationId": "KWG",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Karawang",
+        "lat": -6.3058,
+        "lng": 107.3006,
+        "notes": "Parkir resmi sisi depan stasiun.",
+        "parkingCapacity": "±300 motor, ±40 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KWG-O1",
+        "stationId": "KWG",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Karawang",
+        "lat": -6.3056,
+        "lng": 107.2997,
+        "notes": "Dekat gate boarding KA Lokal."
+      }
+    ]
+  },
+  "KLI": {
+    "gates": [
+      {
+        "id": "KLI-G1",
+        "stationId": "KLI",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Klari",
+        "lat": -6.3419,
+        "lng": 107.3599,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Klari (Kab. Karawang).",
+        "accessible": true
+      },
+      {
+        "id": "KLI-G2",
+        "stationId": "KLI",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Klari",
+        "lat": -6.3425,
+        "lng": 107.3593,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Klari.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KLI-P1",
+        "stationId": "KLI",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Klari",
+        "lat": -6.3426,
+        "lng": 107.36,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Klari.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KLI-O1",
+        "stationId": "KLI",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Klari",
+        "lat": -6.3418,
+        "lng": 107.3592,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Klari."
+      }
+    ]
+  },
+  "KOS": {
+    "gates": [
+      {
+        "id": "KOS-G1",
+        "stationId": "KOS",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Kosambi",
+        "lat": -6.3575,
+        "lng": 107.3866,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Kosambi (Kab. Karawang).",
+        "accessible": true
+      },
+      {
+        "id": "KOS-G2",
+        "stationId": "KOS",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Kosambi",
+        "lat": -6.3581,
+        "lng": 107.386,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Kosambi.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "KOS-P1",
+        "stationId": "KOS",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Kosambi",
+        "lat": -6.3582,
+        "lng": 107.3867,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Kosambi.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "KOS-O1",
+        "stationId": "KOS",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Kosambi",
+        "lat": -6.3574,
+        "lng": 107.3859,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Kosambi."
+      }
+    ]
+  },
+  "DWN": {
+    "gates": [
+      {
+        "id": "DWN-G1",
+        "stationId": "DWN",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Dawuan",
+        "lat": -6.3907,
+        "lng": 107.4369,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Dawuan (Kab. Karawang).",
+        "accessible": true
+      },
+      {
+        "id": "DWN-G2",
+        "stationId": "DWN",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Dawuan",
+        "lat": -6.3913,
+        "lng": 107.4363,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Dawuan.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "DWN-P1",
+        "stationId": "DWN",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Dawuan",
+        "lat": -6.3914,
+        "lng": 107.437,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Dawuan.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "DWN-O1",
+        "stationId": "DWN",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Dawuan",
+        "lat": -6.3906,
+        "lng": 107.4362,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Dawuan."
+      }
+    ]
+  },
+  "CKP": {
+    "gates": [
+      {
+        "id": "CKP-G1",
+        "stationId": "CKP",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cikampek",
+        "lat": -6.4052,
+        "lng": 107.4589,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Cikampek (Kab. Karawang).",
+        "accessible": true
+      },
+      {
+        "id": "CKP-G2",
+        "stationId": "CKP",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cikampek",
+        "lat": -6.4058,
+        "lng": 107.4583,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cikampek.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CKP-P1",
+        "stationId": "CKP",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cikampek",
+        "lat": -6.4059,
+        "lng": 107.459,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cikampek.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CKP-O1",
+        "stationId": "CKP",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cikampek",
+        "lat": -6.4051,
+        "lng": 107.4582,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cikampek."
+      }
+    ]
+  },
+  "CBR": {
+    "gates": [
+      {
+        "id": "CBR-G1",
+        "stationId": "CBR",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Cibungur",
+        "lat": -6.4688,
+        "lng": 107.4731,
+        "notes": "Akses boarding & loket KA Lokal di Stasiun Cibungur (Kab. Purwakarta).",
+        "accessible": true
+      },
+      {
+        "id": "CBR-G2",
+        "stationId": "CBR",
+        "type": "GATE",
+        "label": "Pintu Sisi Alternatif Stasiun Cibungur",
+        "lat": -6.4694,
+        "lng": 107.4725,
+        "notes": "Akses penyeberangan pejalan kaki menuju area permukiman sekitar Cibungur.",
+        "accessible": false
+      }
+    ],
+    "parking": [
+      {
+        "id": "CBR-P1",
+        "stationId": "CBR",
+        "type": "PARKING",
+        "label": "Parkir Resmi Stasiun Cibungur",
+        "lat": -6.4695,
+        "lng": 107.4732,
+        "notes": "Area parkir resmi dekat pintu masuk Stasiun Cibungur.",
+        "parkingCapacity": "±120 motor, ±15 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "CBR-O1",
+        "stationId": "CBR",
+        "type": "OJOL_DROPOFF",
+        "label": "Titik Drop-off Ojol Stasiun Cibungur",
+        "lat": -6.4687,
+        "lng": 107.4724,
+        "notes": "Titik antar-jemput Gojek/Grab ±40m dari pintu masuk utama Stasiun Cibungur."
+      }
+    ]
+  },
+  "PWK": {
+    "gates": [
+      {
+        "id": "PWK-G1",
+        "stationId": "PWK",
+        "type": "GATE",
+        "label": "Pintu Utama Stasiun Purwakarta (Jl. Kolonel Kornel Singawinata)",
+        "lat": -6.5529,
+        "lng": 107.4465,
+        "notes": "Terminus KA Lokal Walahar; dekat Situ Buleud & Alun-Alun Purwakarta.",
+        "accessible": true
+      }
+    ],
+    "parking": [
+      {
+        "id": "PWK-P1",
+        "stationId": "PWK",
+        "type": "PARKING",
+        "label": "Parkir Stasiun Purwakarta",
+        "lat": -6.5532,
+        "lng": 107.4469,
+        "notes": "Area parkir resmi untuk penumpang KA Lokal & Jarak Jauh.",
+        "parkingCapacity": "±260 motor, ±35 mobil"
+      }
+    ],
+    "ojolDropoffs": [
+      {
+        "id": "PWK-O1",
+        "stationId": "PWK",
+        "type": "OJOL_DROPOFF",
+        "label": "Drop-off Ojol Halaman Stasiun Purwakarta",
+        "lat": -6.553,
+        "lng": 107.4461,
+        "notes": "Langsung di depan lobi stasiun."
+      }
+    ]
+  }
+}

@@ -1,0 +1,1732 @@
+[
+  {
+    "id": "JAKK",
+    "name": "Jakarta Kota",
+    "city": "Jakarta Barat",
+    "lat": -6.1376,
+    "lng": 106.8146,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "BOGOR",
+      "PRIOK"
+    ],
+    "lineKm": {
+      "BOGOR": 0,
+      "PRIOK": 0
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 8
+  },
+  {
+    "id": "JYK",
+    "name": "Jayakarta",
+    "city": "Jakarta Pusat",
+    "lat": -6.1413,
+    "lng": 106.8232,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 1.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "MB",
+    "name": "Mangga Besar",
+    "city": "Jakarta Barat",
+    "lat": -6.1498,
+    "lng": 106.827,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 2.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "SW",
+    "name": "Sawah Besar",
+    "city": "Jakarta Pusat",
+    "lat": -6.1607,
+    "lng": 106.8277,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 3.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "JUA",
+    "name": "Juanda",
+    "city": "Jakarta Pusat",
+    "lat": -6.1669,
+    "lng": 106.8305,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 4.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "GDD",
+    "name": "Gondangdia",
+    "city": "Jakarta Pusat",
+    "lat": -6.1859,
+    "lng": 106.8325,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 6.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CKI",
+    "name": "Cikini",
+    "city": "Jakarta Pusat",
+    "lat": -6.1984,
+    "lng": 106.8412,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 8.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "MRI",
+    "name": "Manggarai",
+    "city": "Jakarta Selatan",
+    "lat": -6.2099,
+    "lng": 106.8502,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "BOGOR",
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "BOGOR": 9.9,
+      "CIKARANG": 34.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 12
+  },
+  {
+    "id": "TEB",
+    "name": "Tebet",
+    "city": "Jakarta Selatan",
+    "lat": -6.2261,
+    "lng": 106.8583,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 12.1
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CW",
+    "name": "Cawang",
+    "city": "Jakarta Selatan",
+    "lat": -6.2426,
+    "lng": 106.8587,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 14
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "DRN",
+    "name": "Duren Kalibata",
+    "city": "Jakarta Selatan",
+    "lat": -6.2554,
+    "lng": 106.8551,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 15.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PSMB",
+    "name": "Pasar Minggu Baru",
+    "city": "Jakarta Selatan",
+    "lat": -6.2627,
+    "lng": 106.8516,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 16.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PSMG",
+    "name": "Pasar Minggu",
+    "city": "Jakarta Selatan",
+    "lat": -6.2844,
+    "lng": 106.8446,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 19
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TJM",
+    "name": "Tanjung Barat",
+    "city": "Jakarta Selatan",
+    "lat": -6.3078,
+    "lng": 106.8389,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 21.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "LTA",
+    "name": "Lenteng Agung",
+    "city": "Jakarta Selatan",
+    "lat": -6.3306,
+    "lng": 106.835,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 24.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "UP",
+    "name": "Universitas Pancasila",
+    "city": "Jakarta Selatan",
+    "lat": -6.3389,
+    "lng": 106.8344,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 25.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "UI",
+    "name": "Universitas Indonesia",
+    "city": "Depok",
+    "lat": -6.3607,
+    "lng": 106.8318,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 27.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "POC",
+    "name": "Pondok Cina",
+    "city": "Depok",
+    "lat": -6.369,
+    "lng": 106.8322,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 28.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "DPB",
+    "name": "Depok Baru",
+    "city": "Depok",
+    "lat": -6.3913,
+    "lng": 106.8217,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 31.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "DP",
+    "name": "Depok",
+    "city": "Depok",
+    "lat": -6.405,
+    "lng": 106.8172,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 33.1
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CTA",
+    "name": "Citayam",
+    "city": "Bogor",
+    "lat": -6.4488,
+    "lng": 106.8025,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 38.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BJD",
+    "name": "Bojong Gede",
+    "city": "Kab. Bogor",
+    "lat": -6.4932,
+    "lng": 106.7948,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 43.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CLT",
+    "name": "Cilebut",
+    "city": "Kab. Bogor",
+    "lat": -6.5303,
+    "lng": 106.8007,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 47.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BOO",
+    "name": "Bogor",
+    "city": "Bogor",
+    "lat": -6.5955,
+    "lng": 106.7905,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 54.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CBN",
+    "name": "Cibinong",
+    "city": "Kab. Bogor",
+    "lat": -6.4643,
+    "lng": 106.852,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 44.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "NMO",
+    "name": "Nambo",
+    "city": "Kab. Bogor",
+    "lat": -6.4631,
+    "lng": 106.9125,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 51.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CKR",
+    "name": "Cikarang",
+    "city": "Kab. Bekasi",
+    "lat": -6.2551,
+    "lng": 107.1456,
+    "serviceType": "BOTH",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG",
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "CIKARANG": 0,
+      "WALAHAR": 0,
+      "JATILUHUR": 0
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 20
+  },
+  {
+    "id": "MTM",
+    "name": "Metland Telagamurni",
+    "city": "Kab. Bekasi",
+    "lat": -6.2547,
+    "lng": 107.1112,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 3.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TLM",
+    "name": "Telaga Murni",
+    "city": "Kab. Bekasi",
+    "lat": -6.2544,
+    "lng": 107.0847,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 6.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CKM",
+    "name": "Tambun",
+    "city": "Kab. Bekasi",
+    "lat": -6.2552,
+    "lng": 107.0566,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 10.1
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BKST",
+    "name": "Bekasi Timur",
+    "city": "Bekasi",
+    "lat": -6.2456,
+    "lng": 107.0185,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 14.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BKS",
+    "name": "Bekasi",
+    "city": "Bekasi",
+    "lat": -6.2363,
+    "lng": 106.9993,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 17
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KRI",
+    "name": "Kranji",
+    "city": "Bekasi",
+    "lat": -6.2244,
+    "lng": 106.9793,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 19.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CUK",
+    "name": "Cakung",
+    "city": "Jakarta Timur",
+    "lat": -6.2192,
+    "lng": 106.9522,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 22.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KLR",
+    "name": "Klender Baru",
+    "city": "Jakarta Timur",
+    "lat": -6.2175,
+    "lng": 106.9398,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 24.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BUI",
+    "name": "Buaran",
+    "city": "Jakarta Timur",
+    "lat": -6.2156,
+    "lng": 106.9234,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 26.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KLD",
+    "name": "Klender",
+    "city": "Jakarta Timur",
+    "lat": -6.2134,
+    "lng": 106.8996,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 28.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "JNG",
+    "name": "Jatinegara",
+    "city": "Jakarta Timur",
+    "lat": -6.2151,
+    "lng": 106.8703,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 32.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 8
+  },
+  {
+    "id": "MAT",
+    "name": "Matraman",
+    "city": "Jakarta Timur",
+    "lat": -6.2116,
+    "lng": 106.8606,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 33.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "SUD",
+    "name": "Sudirman",
+    "city": "Jakarta Pusat",
+    "lat": -6.2023,
+    "lng": 106.8235,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 37.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BNI",
+    "name": "BNI City",
+    "city": "Jakarta Pusat",
+    "lat": -6.2007,
+    "lng": 106.8185,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 38.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KAT",
+    "name": "Karet",
+    "city": "Jakarta Pusat",
+    "lat": -6.201,
+    "lng": 106.816,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 38.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "THB",
+    "name": "Tanah Abang",
+    "city": "Jakarta Pusat",
+    "lat": -6.1856,
+    "lng": 106.8109,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG",
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "CIKARANG": 40.9,
+      "RANGKAS": 0
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 10
+  },
+  {
+    "id": "DU",
+    "name": "Duri",
+    "city": "Jakarta Barat",
+    "lat": -6.1553,
+    "lng": 106.8014,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG",
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 44.5,
+      "TANGERANG": 0
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 10
+  },
+  {
+    "id": "AK",
+    "name": "Angke",
+    "city": "Jakarta Barat",
+    "lat": -6.1446,
+    "lng": 106.8007,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 45.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KPB",
+    "name": "Kampung Bandan",
+    "city": "Jakarta Utara",
+    "lat": -6.1326,
+    "lng": 106.8286,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG",
+      "PRIOK"
+    ],
+    "lineKm": {
+      "CIKARANG": 49.2,
+      "PRIOK": 1.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 8
+  },
+  {
+    "id": "RJW",
+    "name": "Rajawali",
+    "city": "Jakarta Pusat",
+    "lat": -6.1449,
+    "lng": 106.8369,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 41.4
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KMO",
+    "name": "Kemayoran",
+    "city": "Jakarta Pusat",
+    "lat": -6.1619,
+    "lng": 106.8414,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 39.4
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PSE",
+    "name": "Pasar Senen",
+    "city": "Jakarta Pusat",
+    "lat": -6.1749,
+    "lng": 106.8444,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 37.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "GST",
+    "name": "Gang Sentiong",
+    "city": "Jakarta Pusat",
+    "lat": -6.1856,
+    "lng": 106.8508,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 36.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KMT",
+    "name": "Kramat",
+    "city": "Jakarta Pusat",
+    "lat": -6.1939,
+    "lng": 106.8565,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 35.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "POK",
+    "name": "Pondok Jati",
+    "city": "Jakarta Timur",
+    "lat": -6.2054,
+    "lng": 106.8622,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "CIKARANG"
+    ],
+    "lineKm": {
+      "CIKARANG": 33.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PLM",
+    "name": "Palmerah",
+    "city": "Jakarta Pusat",
+    "lat": -6.2073,
+    "lng": 106.7975,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 3.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KBY",
+    "name": "Kebayoran",
+    "city": "Jakarta Selatan",
+    "lat": -6.2373,
+    "lng": 106.7825,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 7.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PDJ",
+    "name": "Pondok Ranji",
+    "city": "Tangerang Selatan",
+    "lat": -6.2785,
+    "lng": 106.737,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 13.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "JMG",
+    "name": "Jurang Mangu",
+    "city": "Tangerang Selatan",
+    "lat": -6.2886,
+    "lng": 106.729,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 15.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "SDM",
+    "name": "Sudimara",
+    "city": "Tangerang Selatan",
+    "lat": -6.2966,
+    "lng": 106.7124,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 17.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "RU",
+    "name": "Rawa Buntu",
+    "city": "Tangerang Selatan",
+    "lat": -6.3149,
+    "lng": 106.6762,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 22.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "SRP",
+    "name": "Serpong",
+    "city": "Tangerang Selatan",
+    "lat": -6.3198,
+    "lng": 106.6656,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 24
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CSK",
+    "name": "Cisauk",
+    "city": "Kab. Tangerang",
+    "lat": -6.3247,
+    "lng": 106.6416,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 26.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CCY",
+    "name": "Cicayur",
+    "city": "Kab. Tangerang",
+    "lat": -6.3324,
+    "lng": 106.6177,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 29.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PRP",
+    "name": "Parung Panjang",
+    "city": "Kab. Bogor",
+    "lat": -6.3446,
+    "lng": 106.5695,
+    "serviceType": "KRL",
+    "isTransferHub": true,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 35.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CJT",
+    "name": "Cilejit",
+    "city": "Kab. Bogor",
+    "lat": -6.3547,
+    "lng": 106.5078,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 42.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "DAR",
+    "name": "Daru",
+    "city": "Kab. Tangerang",
+    "lat": -6.3563,
+    "lng": 106.4796,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 45.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TEJ",
+    "name": "Tenjo",
+    "city": "Kab. Bogor",
+    "lat": -6.3586,
+    "lng": 106.4581,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 48.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CKY",
+    "name": "Cikoya",
+    "city": "Kab. Tangerang",
+    "lat": -6.3542,
+    "lng": 106.4223,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 52.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "MJ",
+    "name": "Maja",
+    "city": "Kab. Lebak",
+    "lat": -6.3375,
+    "lng": 106.3964,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 56
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CT",
+    "name": "Citeras",
+    "city": "Kab. Lebak",
+    "lat": -6.3396,
+    "lng": 106.3264,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 63.9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "RK",
+    "name": "Rangkasbitung",
+    "city": "Kab. Lebak",
+    "lat": -6.3526,
+    "lng": 106.2515,
+    "serviceType": "BOTH",
+    "isTransferHub": true,
+    "lines": [
+      "RANGKAS",
+      "MERAK"
+    ],
+    "lineKm": {
+      "RANGKAS": 72.8,
+      "MERAK": 0
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 20
+  },
+  {
+    "id": "GRG",
+    "name": "Grogol",
+    "city": "Jakarta Barat",
+    "lat": -6.1619,
+    "lng": 106.7885,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 1.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PSG",
+    "name": "Pesing",
+    "city": "Jakarta Barat",
+    "lat": -6.1613,
+    "lng": 106.7717,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 3.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TMK",
+    "name": "Taman Kota",
+    "city": "Jakarta Barat",
+    "lat": -6.1573,
+    "lng": 106.7562,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 5.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BOI",
+    "name": "Bojong Indah",
+    "city": "Jakarta Barat",
+    "lat": -6.1597,
+    "lng": 106.7365,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 7.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "RW",
+    "name": "Rawa Buaya",
+    "city": "Jakarta Barat",
+    "lat": -6.1628,
+    "lng": 106.7229,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 9
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KDS",
+    "name": "Kalideres",
+    "city": "Jakarta Barat",
+    "lat": -6.1656,
+    "lng": 106.7037,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 11.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PI",
+    "name": "Poris",
+    "city": "Tangerang",
+    "lat": -6.1695,
+    "lng": 106.6806,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 13.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "BPR",
+    "name": "Batuceper",
+    "city": "Tangerang",
+    "lat": -6.1715,
+    "lng": 106.665,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 15.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TTI",
+    "name": "Tanah Tinggi",
+    "city": "Tangerang",
+    "lat": -6.1753,
+    "lng": 106.6458,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 17.7
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TNG",
+    "name": "Tangerang",
+    "city": "Tangerang",
+    "lat": -6.1766,
+    "lng": 106.6326,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "TANGERANG"
+    ],
+    "lineKm": {
+      "TANGERANG": 19.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "AC",
+    "name": "Ancol",
+    "city": "Jakarta Utara",
+    "lat": -6.1277,
+    "lng": 106.8453,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "PRIOK"
+    ],
+    "lineKm": {
+      "PRIOK": 3.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TPK",
+    "name": "Tanjung Priok",
+    "city": "Jakarta Utara",
+    "lat": -6.1106,
+    "lng": 106.8814,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "PRIOK"
+    ],
+    "lineKm": {
+      "PRIOK": 8.1
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "JMB",
+    "name": "Jambu Baru",
+    "city": "Kab. Serang",
+    "lat": -6.2836,
+    "lng": 106.2241,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 8.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CTR",
+    "name": "Catang",
+    "city": "Kab. Serang",
+    "lat": -6.2356,
+    "lng": 106.2111,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 14.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CKS",
+    "name": "Cikeusal",
+    "city": "Kab. Serang",
+    "lat": -6.2165,
+    "lng": 106.1972,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 17
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "WLT",
+    "name": "Walantaka",
+    "city": "Serang",
+    "lat": -6.1684,
+    "lng": 106.1835,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 22.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "SRG",
+    "name": "Serang",
+    "city": "Serang",
+    "lat": -6.1173,
+    "lng": 106.1582,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 29.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KRM",
+    "name": "Karangantu",
+    "city": "Serang",
+    "lat": -6.0467,
+    "lng": 106.1627,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 37.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TON",
+    "name": "Tonjong Baru",
+    "city": "Serang",
+    "lat": -6.0265,
+    "lng": 106.1157,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 43.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CLG",
+    "name": "Cilegon",
+    "city": "Cilegon",
+    "lat": -6.0175,
+    "lng": 106.0537,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 51
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KRC",
+    "name": "Krenceng",
+    "city": "Cilegon",
+    "lat": -5.999,
+    "lng": 106.0156,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 55.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "MER",
+    "name": "Merak",
+    "city": "Cilegon",
+    "lat": -5.9306,
+    "lng": 105.9985,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "MERAK"
+    ],
+    "lineKm": {
+      "MERAK": 68.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "LMB",
+    "name": "Lemahabang",
+    "city": "Kab. Bekasi",
+    "lat": -6.2696,
+    "lng": 107.1811,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 4.3,
+      "JATILUHUR": 4.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KGD",
+    "name": "Kedunggedeh",
+    "city": "Kab. Bekasi",
+    "lat": -6.2712,
+    "lng": 107.2662,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 13.8,
+      "JATILUHUR": 13.8
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KWG",
+    "name": "Karawang",
+    "city": "Kab. Karawang",
+    "lat": -6.3052,
+    "lng": 107.3002,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 19.2,
+      "JATILUHUR": 19.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KLI",
+    "name": "Klari",
+    "city": "Kab. Karawang",
+    "lat": -6.3422,
+    "lng": 107.3596,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 27.1,
+      "JATILUHUR": 27.1
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "KOS",
+    "name": "Kosambi",
+    "city": "Kab. Karawang",
+    "lat": -6.3578,
+    "lng": 107.3863,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 30.6,
+      "JATILUHUR": 30.6
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "DWN",
+    "name": "Dawuan",
+    "city": "Kab. Karawang",
+    "lat": -6.391,
+    "lng": 107.4366,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 37.3,
+      "JATILUHUR": 37.3
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CKP",
+    "name": "Cikampek",
+    "city": "Kab. Karawang",
+    "lat": -6.4055,
+    "lng": 107.4586,
+    "serviceType": "LOKAL",
+    "isTransferHub": true,
+    "lines": [
+      "WALAHAR",
+      "JATILUHUR"
+    ],
+    "lineKm": {
+      "WALAHAR": 40.5,
+      "JATILUHUR": 40.5
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "CBR",
+    "name": "Cibungur",
+    "city": "Kab. Purwakarta",
+    "lat": -6.4691,
+    "lng": 107.4728,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR"
+    ],
+    "lineKm": {
+      "WALAHAR": 48.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "PWK",
+    "name": "Purwakarta",
+    "city": "Kab. Purwakarta",
+    "lat": -6.5526,
+    "lng": 107.4465,
+    "serviceType": "LOKAL",
+    "isTransferHub": false,
+    "lines": [
+      "WALAHAR"
+    ],
+    "lineKm": {
+      "WALAHAR": 59
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  }
+]

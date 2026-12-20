@@ -1,0 +1,649 @@
+[
+  {
+    "id": "TC-KBY-TJ",
+    "stationId": "KBY",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Kebayoran / Velbak (Skywalk)",
+    "corridors": [
+      "8",
+      "13",
+      "13B",
+      "6V"
+    ],
+    "walkMinutes": 4,
+    "baseFareIdr": 3500,
+    "lat": -6.2367,
+    "lng": 106.7834,
+    "destinations": [
+      "senopati",
+      "scbd",
+      "blok m",
+      "tendean",
+      "pancoran",
+      "grogol",
+      "harmoni",
+      "lebak bulus",
+      "pondok indah",
+      "gandaria",
+      "caffe x",
+      "gunawarman",
+      "plaza senayan"
+    ],
+    "notes": "Terhubung langsung melalui JPO Skywalk Velbak."
+  },
+  {
+    "id": "TC-KBY-JAK",
+    "stationId": "KBY",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Pasar Kebayoran Lama",
+    "corridors": [
+      "JAK11",
+      "JAK12",
+      "JAK32",
+      "JAK49"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 0,
+    "lat": -6.2379,
+    "lng": 106.7831,
+    "destinations": [
+      "pondok pinang",
+      "tanah kusir",
+      "cipulir",
+      "petukangan",
+      "lebak bulus",
+      "permata hijau"
+    ],
+    "notes": "Gratis dengan kartu uang elektronik JakLingko."
+  },
+  {
+    "id": "TC-PLM-TJ",
+    "stationId": "PLM",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte Bus TransJakarta Stasiun Palmerah",
+    "corridors": [
+      "1B",
+      "1F",
+      "8N",
+      "9E"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 3500,
+    "lat": -6.2071,
+    "lng": 106.7982,
+    "destinations": [
+      "senayan",
+      "bundaran hi",
+      "tosari",
+      "kebon jeruk",
+      "kebayoran",
+      "dukuh atas",
+      "gelora bung karno",
+      "plaza senayan",
+      "scbd"
+    ],
+    "notes": "Terhubung langsung jembatan penyeberangan."
+  },
+  {
+    "id": "TC-SUD-MRT",
+    "stationId": "SUD",
+    "mode": "MRT",
+    "stopName": "Stasiun MRT Dukuh Atas BNI",
+    "corridors": [
+      "M1 (Lebak Bulus–Bundaran HI)"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 5000,
+    "lat": -6.2008,
+    "lng": 106.8228,
+    "destinations": [
+      "senopati",
+      "scbd",
+      "istora mandiri",
+      "senayan",
+      "blok m",
+      "bundaran hi",
+      "thamrin",
+      "fx sudirman",
+      "gunawarman",
+      "plaza senayan",
+      "caffe x",
+      "kopi kalyan",
+      "lebak bulus"
+    ],
+    "notes": "Via Terowongan Kendal (3 menit jalan kaki); turun di Istora Mandiri / Senayan untuk SCBD & Senopati."
+  },
+  {
+    "id": "TC-SUD-TJ",
+    "stationId": "SUD",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Dukuh Atas 1 & 2",
+    "corridors": [
+      "1",
+      "4",
+      "6",
+      "6B",
+      "9B",
+      "13C"
+    ],
+    "walkMinutes": 4,
+    "baseFareIdr": 3500,
+    "lat": -6.2031,
+    "lng": 106.8228,
+    "destinations": [
+      "senopati",
+      "scbd",
+      "blok m",
+      "bundaran hi",
+      "thamrin",
+      "kuningan",
+      "menteng",
+      "kota tua",
+      "caffe x",
+      "kopi kalyan",
+      "gunawarman",
+      "plaza senayan",
+      "ragunan"
+    ],
+    "notes": "Koridor 1 & 6B langsung melintas koridor Sudirman–Senayan–Blok M & Kuningan."
+  },
+  {
+    "id": "TC-SUD-LRT",
+    "stationId": "SUD",
+    "mode": "LRT",
+    "stopName": "Stasiun LRT Jabodebek Dukuh Atas",
+    "corridors": [
+      "LRT Cibubur",
+      "LRT Bekasi"
+    ],
+    "walkMinutes": 5,
+    "baseFareIdr": 7000,
+    "lat": -6.205,
+    "lng": 106.8256,
+    "destinations": [
+      "kuningan",
+      "rasuna said",
+      "pancoran",
+      "cawang",
+      "bekasi",
+      "cibubur",
+      "setiabudi"
+    ],
+    "notes": "Akses melalui JPO Multiguna Dukuh Atas."
+  },
+  {
+    "id": "TC-CW-TJ",
+    "stationId": "CW",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Cawang Cikoko / Cawang Sentral",
+    "corridors": [
+      "9",
+      "9C",
+      "7",
+      "7D",
+      "6V",
+      "10"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 3500,
+    "lat": -6.2422,
+    "lng": 106.8593,
+    "destinations": [
+      "senopati",
+      "scbd",
+      "semanggi",
+      "pancoran",
+      "kuningan",
+      "grogol",
+      "pluit",
+      "tanjung priok",
+      "kampung rambutan",
+      "caffe x",
+      "plaza senayan",
+      "bundaran senayan"
+    ],
+    "notes": "Koridor 9 & 9C langsung ke Semanggi / Bundaran Senayan menuju SCBD & Senopati."
+  },
+  {
+    "id": "TC-CW-LRT",
+    "stationId": "CW",
+    "mode": "LRT",
+    "stopName": "Stasiun LRT Jabodebek Cikoko",
+    "corridors": [
+      "LRT Cawang–Dukuh Atas",
+      "LRT Cibubur",
+      "LRT Bekasi"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 6000,
+    "lat": -6.2432,
+    "lng": 106.8595,
+    "destinations": [
+      "dukuh atas",
+      "kuningan",
+      "pancoran",
+      "rasuna said",
+      "sudirman",
+      "cibubur",
+      "bekasi"
+    ],
+    "notes": "Terintegrasi langsung di atas Stasiun KRL Cawang."
+  },
+  {
+    "id": "TC-CW-JAK",
+    "stationId": "CW",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Cawang / Tebet Timur",
+    "corridors": [
+      "JAK18",
+      "JAK43"
+    ],
+    "walkMinutes": 4,
+    "baseFareIdr": 0,
+    "lat": -6.243,
+    "lng": 106.8581,
+    "destinations": [
+      "kalibata",
+      "tebet",
+      "cililitan",
+      "kramat jati"
+    ]
+  },
+  {
+    "id": "TC-TEB-TJ",
+    "stationId": "TEB",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte Bus TransJakarta Stasiun Tebet",
+    "corridors": [
+      "6C",
+      "6D",
+      "6E",
+      "6V"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 3500,
+    "lat": -6.2261,
+    "lng": 106.8576,
+    "destinations": [
+      "kuningan",
+      "kasablanka",
+      "karet",
+      "mega kuningan",
+      "rasuna said",
+      "setiabudi",
+      "scbd"
+    ],
+    "notes": "Feeder TransJakarta langsung ke kawasan Mega Kuningan & Kasablanka."
+  },
+  {
+    "id": "TC-TEB-JAK",
+    "stationId": "TEB",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Tebet",
+    "corridors": [
+      "JAK43",
+      "JAK105"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 0,
+    "lat": -6.2264,
+    "lng": 106.8579,
+    "destinations": [
+      "tebet",
+      "kampung melayu",
+      "kalibata",
+      "pancoran"
+    ]
+  },
+  {
+    "id": "TC-MRI-TJ",
+    "stationId": "MRI",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Manggarai",
+    "corridors": [
+      "4",
+      "4D",
+      "6M"
+    ],
+    "walkMinutes": 4,
+    "baseFareIdr": 3500,
+    "lat": -6.2098,
+    "lng": 106.8476,
+    "destinations": [
+      "dukuh atas",
+      "kuningan",
+      "matraman",
+      "pulogadung",
+      "blok m",
+      "menteng",
+      "scbd",
+      "senopati"
+    ]
+  },
+  {
+    "id": "TC-MRI-JAK",
+    "stationId": "MRI",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Terminal Manggarai",
+    "corridors": [
+      "JAK10A",
+      "JAK10B",
+      "JAK43"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 0,
+    "lat": -6.2094,
+    "lng": 106.8482,
+    "destinations": [
+      "gondangdia",
+      "cikini",
+      "tebet",
+      "menteng"
+    ]
+  },
+  {
+    "id": "TC-THB-TJ",
+    "stationId": "THB",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Bus Stop JakLingko / TransJakarta Stasiun Tanah Abang",
+    "corridors": [
+      "1R",
+      "5M",
+      "8K",
+      "9D"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 3500,
+    "lat": -6.1852,
+    "lng": 106.8116,
+    "destinations": [
+      "senen",
+      "kampung melayu",
+      "kebon jeruk",
+      "pasar minggu",
+      "sudirman",
+      "thamrin",
+      "bundaran hi",
+      "senopati"
+    ]
+  },
+  {
+    "id": "TC-THB-JAK",
+    "stationId": "THB",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Jatibaru Tanah Abang",
+    "corridors": [
+      "JAK07",
+      "JAK08",
+      "JAK09",
+      "JAK10",
+      "JAK14"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 0,
+    "lat": -6.1854,
+    "lng": 106.8117,
+    "destinations": [
+      "roxy",
+      "kota",
+      "grogol",
+      "benhil",
+      "karet",
+      "meruya"
+    ]
+  },
+  {
+    "id": "TC-PSMG-TJ",
+    "stationId": "PSMG",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Terminal & Halte TransJakarta Pasar Minggu",
+    "corridors": [
+      "9H",
+      "6T"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 3500,
+    "lat": -6.2842,
+    "lng": 106.8435,
+    "destinations": [
+      "pancoran",
+      "ragunan",
+      "cipedak",
+      "kebayoran",
+      "velbak",
+      "kemang",
+      "pejaten"
+    ]
+  },
+  {
+    "id": "TC-PSMG-JAK",
+    "stationId": "PSMG",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Pasar Minggu",
+    "corridors": [
+      "JAK46",
+      "JAK47",
+      "JAK95"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 0,
+    "lat": -6.2847,
+    "lng": 106.8437,
+    "destinations": [
+      "jagakarsa",
+      "cilandak",
+      "kemang",
+      "ragunan",
+      "lebak bulus"
+    ]
+  },
+  {
+    "id": "TC-BOO-TRANS",
+    "stationId": "BOO",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte BisKita Trans Pakuan Stasiun Bogor",
+    "corridors": [
+      "K1",
+      "K2",
+      "K5",
+      "Angkot Bogor 02/03"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 4000,
+    "lat": -6.5958,
+    "lng": 106.7914,
+    "destinations": [
+      "kebun raya bogor",
+      "botani square",
+      "baranangsiang",
+      "terminal bubulak",
+      "cibinong",
+      "pajajaran",
+      "suryakencana"
+    ],
+    "notes": "BisKita Trans Pakuan terintegrasi di kawasan Alun-Alun Kota Bogor."
+  },
+  {
+    "id": "TC-BKS-TJ",
+    "stationId": "BKS",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta B11 & Trans Patriot Stasiun Bekasi",
+    "corridors": [
+      "B11",
+      "Trans Patriot K1"
+    ],
+    "walkMinutes": 4,
+    "baseFareIdr": 3500,
+    "lat": -6.2374,
+    "lng": 106.9994,
+    "destinations": [
+      "tosari",
+      "bundaran hi",
+      "semanggi",
+      "cawang",
+      "summarecon bekasi",
+      "harapan indah"
+    ]
+  },
+  {
+    "id": "TC-JAKK-TJ",
+    "stationId": "JAKK",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Kota (Underpass)",
+    "corridors": [
+      "1",
+      "12",
+      "3H"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 3500,
+    "lat": -6.1384,
+    "lng": 106.8145,
+    "destinations": [
+      "kota tua",
+      "glodok",
+      "harmoni",
+      "monas",
+      "thamrin",
+      "bundaran hi",
+      "blok m",
+      "tanjung priok",
+      "pluit",
+      "jelambar"
+    ]
+  },
+  {
+    "id": "TC-JAKK-JAK",
+    "stationId": "JAKK",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Kota Tua",
+    "corridors": [
+      "JAK10",
+      "JAK13",
+      "JAK33"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 0,
+    "lat": -6.1371,
+    "lng": 106.814,
+    "destinations": [
+      "tanah abang",
+      "pulogadung",
+      "kota tua",
+      "mangga dua"
+    ]
+  },
+  {
+    "id": "TC-DU-TJ",
+    "stationId": "DU",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Jembatan Besi / Grogol (Akses Feeder)",
+    "corridors": [
+      "3",
+      "8"
+    ],
+    "walkMinutes": 7,
+    "baseFareIdr": 3500,
+    "lat": -6.1588,
+    "lng": 106.7945,
+    "destinations": [
+      "kalideres",
+      "harmoni",
+      "lebak bulus",
+      "pasar baru",
+      "grogol",
+      "tomang"
+    ]
+  },
+  {
+    "id": "TC-SRP-SHUTTLE",
+    "stationId": "SRP",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte Shuttle BSD Link Stasiun Serpong",
+    "corridors": [
+      "BSD Link S1",
+      "BSD Link S2"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 0,
+    "lat": -6.3195,
+    "lng": 106.6654,
+    "destinations": [
+      "ice bsd",
+      "aeon mall bsd",
+      "the breeze",
+      "qbig bsd",
+      "green office park",
+      "pasar modern bsd"
+    ],
+    "notes": "Shuttle gratis BSD Link menuju kawasan BSD City."
+  },
+  {
+    "id": "TC-PDJ-JAK",
+    "stationId": "PDJ",
+    "mode": "JAKLINGKO",
+    "stopName": "Mikrotrans JakLingko Stasiun Pondok Ranji",
+    "corridors": [
+      "JAK31",
+      "JAK49"
+    ],
+    "walkMinutes": 2,
+    "baseFareIdr": 0,
+    "lat": -6.2791,
+    "lng": 106.7368,
+    "destinations": [
+      "bintaro",
+      "ciputat",
+      "blok m",
+      "lebak bulus",
+      "rempoa"
+    ]
+  },
+  {
+    "id": "TC-JNG-TJ",
+    "stationId": "JNG",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Stasiun Jatinegara",
+    "corridors": [
+      "5",
+      "5C",
+      "7F",
+      "11"
+    ],
+    "walkMinutes": 3,
+    "baseFareIdr": 3500,
+    "lat": -6.2159,
+    "lng": 106.8703,
+    "destinations": [
+      "kampung melayu",
+      "ancol",
+      "pulogebang",
+      "matraman",
+      "senen",
+      "cawang"
+    ]
+  },
+  {
+    "id": "TC-PSE-TJ",
+    "stationId": "PSE",
+    "mode": "TRANSJAKARTA",
+    "stopName": "Halte TransJakarta Senen Sentral",
+    "corridors": [
+      "2",
+      "5",
+      "14"
+    ],
+    "walkMinutes": 4,
+    "baseFareIdr": 3500,
+    "lat": -6.1765,
+    "lng": 106.8422,
+    "destinations": [
+      "monas",
+      "harmoni",
+      "pulogadung",
+      "ancol",
+      "jakarta international stadium",
+      "kampung melayu"
+    ]
+  }
+]
