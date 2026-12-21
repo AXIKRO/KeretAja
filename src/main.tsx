@@ -25,5 +25,12 @@ if (
     navigator.serviceWorker.register('/sw.js').catch(() => {
       // Service worker registration failed softly
     });
+    // Fetch the offline engine once the page is idle so the service worker keeps it.
+    const warm = () => import('./lib/offlineEngine').then((m) => m.warmOfflineEngine());
+    if ('requestIdleCallback' in window) {
+      (window as Window & { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(warm);
+    } else {
+      setTimeout(warm, 4000);
+    }
   });
 }
