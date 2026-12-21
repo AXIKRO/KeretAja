@@ -10,6 +10,7 @@ import type {
   StationAccessDetail,
   TrainDeparture,
   TripDetail,
+  NextTrainsResponse,
   VoteType,
 } from '@shared/types';
 
@@ -193,6 +194,14 @@ export function fetchStationDepartures(
         `/api/v1/stations/${encodeURIComponent(stationId)}/departures${suffix}`,
       ),
     () => import('./offlineEngine').then((m) => m.offlineStationDepartures(stationId, time, direction)),
+  );
+}
+
+export function fetchNextTrains(from: string, to: string): Promise<NextTrainsResponse> {
+  const qs = new URLSearchParams({ from, to }).toString();
+  return withOfflineFallback(
+    () => requestJson<NextTrainsResponse>(`/api/v1/routes/next?${qs}`),
+    () => import('./offlineEngine').then((m) => m.offlineNextTrains(from, to)),
   );
 }
 

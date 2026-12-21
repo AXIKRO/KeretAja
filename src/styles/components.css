@@ -2686,3 +2686,386 @@
 .alight-alarm-msg.is-error {
   color: var(--accent-danger);
 }
+
+/* ===== Desktop hub layout: nav rail, resizable panel, full-bleed map ===== */
+@media (min-width: 960px) {
+  .app-shell.has-rail {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-shell.has-rail > .topbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .app-shell.has-rail > .offline-banner,
+  .app-shell.has-rail > .warning-banner {
+    grid-column: 2;
+  }
+
+  .app-shell.has-rail > .main-content {
+    grid-column: 2;
+    grid-row: 4;
+    min-height: 0;
+  }
+
+  .side-rail {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 8px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+  }
+
+  .rail-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px 8px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-secondary);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+  }
+
+  .rail-item svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rail-item:hover {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+    }
+  }
+
+  .rail-item:active {
+    transform: scale(0.97);
+  }
+
+  .rail-item.active {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  .rail-item:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .main-content.is-split-view,
+  .main-content.is-map-view {
+    padding: 0;
+    height: 100%;
+  }
+
+  .split-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--panel-w, 420px) 0 minmax(0, 1fr);
+    gap: 0;
+    height: 100%;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    transition: grid-template-columns 220ms var(--ease-out);
+  }
+
+  .split-layout.is-dragging {
+    transition: none;
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  .split-layout.is-folded {
+    grid-template-columns: 0 0 minmax(0, 1fr);
+  }
+
+  .split-panel {
+    height: 100%;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px 20px 28px;
+    background: var(--bg-canvas);
+    border-right: 1px solid var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    overscroll-behavior: contain;
+  }
+
+  .split-layout.is-folded .split-panel {
+    padding: 0;
+    border: none;
+    overflow: hidden;
+  }
+
+  .split-handle {
+    position: relative;
+    z-index: 6;
+    width: 12px;
+    margin-left: -6px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .split-handle::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 5px;
+    width: 2px;
+    background: transparent;
+    transition: background-color 150ms ease;
+  }
+
+  .split-handle:hover::after,
+  .split-layout.is-dragging .split-handle::after,
+  .split-handle:focus-visible::after {
+    background: var(--brand);
+  }
+
+  .split-handle:focus-visible {
+    outline: none;
+  }
+
+  .split-layout.is-folded .split-handle {
+    display: none;
+  }
+
+  .split-toggle {
+    position: absolute;
+    z-index: 7;
+    top: 14px;
+    left: calc(var(--panel-w, 420px) + 12px);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: left 220ms var(--ease-out), transform 160ms var(--ease-out);
+  }
+
+  .split-layout.is-dragging .split-toggle {
+    transition: none;
+  }
+
+  .split-layout.is-folded .split-toggle {
+    left: 12px;
+  }
+
+  .split-toggle:active {
+    transform: scale(0.97);
+  }
+
+  .split-map {
+    height: 100%;
+    min-width: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The map fills its side edge to edge; its own header sits clear of the panel toggle. */
+  .split-map .map-frame-card {
+    border: none;
+    border-radius: 0;
+    height: 100% !important;
+  }
+
+  .split-map .map-frame-card .map-frame-header {
+    padding-left: 56px;
+  }
+
+  .split-panel .view-container,
+  .split-panel > section,
+  .split-panel > div {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-layout,
+  .split-toggle {
+    transition: none;
+  }
+}
+
+/* --- Station info ribbon: one strip of what riders check before going --- */
+.station-ribbon {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 1px 4px;
+  margin: 0 -1px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.station-ribbon::-webkit-scrollbar { display: none; }
+
+.ribbon-chip {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease;
+}
+.ribbon-chip:disabled { cursor: default; }
+.ribbon-chip:not(:disabled):active { transform: scale(0.97); }
+.ribbon-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .ribbon-chip:not(:disabled):hover { background: var(--bg-subtle); border-color: var(--border-strong, var(--border)); }
+}
+.ribbon-chip svg { color: var(--brand); flex-shrink: 0; }
+.ribbon-label { font-weight: 600; color: var(--ink-primary); }
+.ribbon-value { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-weight: 600; }
+
+.station-ribbon.is-compact .ribbon-chip { height: 30px; padding: 0 10px; font-size: 12px; }
+
+.amenity-count {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+.amenity-count.is-unknown { color: var(--ink-muted); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-chip { transition: background-color 150ms ease, border-color 150ms ease; }
+  .ribbon-chip:not(:disabled):active { transform: none; }
+}
+
+/* --- Last train today --- */
+.last-train-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.last-train-note svg { flex-shrink: 0; margin-top: 1px; color: var(--ink-muted); }
+.last-train-note strong { display: block; color: var(--ink-primary); font-size: 13px; }
+.last-train-note span { font-variant-numeric: tabular-nums; }
+.last-train-note.is-soon {
+  background: var(--accent-warn-bg);
+  border: 1px solid var(--accent-warn-border);
+  color: var(--accent-warn);
+}
+.last-train-note.is-soon svg,
+.last-train-note.is-soon strong { color: var(--accent-warn); }
+.last-train-note.is-gone { background: var(--accent-danger-bg); color: var(--accent-danger); }
+.last-train-note.is-gone strong,
+.last-train-note.is-gone svg { color: var(--accent-danger); }
+
+/* --- Favourite routes --- */
+.fav-routes { display: flex; flex-direction: column; gap: 8px; }
+.fav-routes-title { font-size: 13px; font-weight: 700; color: var(--ink-secondary); padding: 0 2px; }
+.fav-route-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.fav-route { display: flex; align-items: stretch; }
+.fav-route + .fav-route { border-top: 1px solid var(--border); }
+.fav-route-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fav-route-main:hover { background: var(--bg-subtle); }
+}
+.fav-route-main:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.fav-route-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.fav-route-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fav-route-title { font-size: 13.5px; font-weight: 650; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-route-sub { font-size: 12px; color: var(--ink-muted); }
+.fav-route-last { font-size: 12px; font-weight: 600; color: var(--accent-warn); }
+.fav-route-wait {
+  flex-shrink: 0;
+  min-width: 46px;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.fav-route-wait.is-now { color: var(--brand); }
+.fav-route-remove {
+  flex-shrink: 0;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fav-route-remove:hover { color: var(--ink-primary); background: var(--bg-subtle); }
+}
+.fav-route-remove:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+
+.save-route-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ribbon-chip.is-active { background: var(--brand-soft); border-color: var(--brand); }
+.ribbon-chip.is-active .ribbon-label { color: var(--brand); }
+.fav-route-wait small { font-size: 11px; font-weight: 600; color: var(--ink-muted); letter-spacing: 0; }

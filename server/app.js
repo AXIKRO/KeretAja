@@ -6,6 +6,7 @@ import {
   getNearbyStations,
   getStationAccess,
   getStationDepartures,
+  getNextTrainsBetween,
   getTripDetail,
   getActiveTrains,
   getRailGeometry,
@@ -144,6 +145,14 @@ app.get('/api/v1/stations/:id/departures', (req, res) => {
     timeWib,
     departures,
   });
+});
+
+app.get('/api/v1/routes/next', (req, res) => {
+  const from = typeof req.query.from === 'string' ? req.query.from.trim() : '';
+  const to = typeof req.query.to === 'string' ? req.query.to.trim() : '';
+  const result = getNextTrainsBetween(from, to, null, getActiveDelaysByLine());
+  if (!result) throw httpError(404, 'Rute tidak ditemukan.');
+  res.json(result);
 });
 
 app.get('/api/v1/trips/:trainNo', (req, res) => {

@@ -32,10 +32,12 @@ import {
   toggleFavoriteStationId,
 } from '../lib/storage';
 import { Time24Input } from './Time24Input';
+import { StationInfoRibbon } from './StationGuidePanels';
 
 const QUICK_LOKAL_STATION_IDS = ['KRC', 'CLG', 'SRG', 'MER', 'RK', 'PWK'];
 
 export interface ScheduleTabProps {
+  onOpenStationInfo?: (stationId: string, tab: 'platforms' | 'nearby') => void;
   stations: Station[];
   lines: RailLine[];
   isOffline: boolean;
@@ -109,6 +111,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   onConsumeInitialStation,
   onTrackTrainOnMap,
   onPlanFromStation,
+  onOpenStationInfo,
 }) => {
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
     getFavoriteStationIds(),
@@ -585,6 +588,11 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               )}
             </div>
           </div>
+
+          <StationInfoRibbon
+            stationId={selectedStation.id}
+            onOpen={onOpenStationInfo ? (t) => onOpenStationInfo(selectedStation.id, t) : undefined}
+          />
 
           <div className="divider" style={{ margin: '2px 0' }} />
 

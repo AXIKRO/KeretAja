@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import { ResizableSplit } from './components/ResizableSplit';
 import {
   Clock,
   Info,
@@ -145,6 +146,11 @@ export const App: React.FC = () => {
     label: string;
   } | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
+  const [sheetInitialTab, setSheetInitialTab] = useState<'platforms' | 'nearby' | null>(null);
+  const handleOpenStationInfo = useCallback((stationId: string, tab: 'platforms' | 'nearby') => {
+    setSheetInitialTab(tab);
+    setSelectedStationId(stationId);
+  }, []);
 
   // Pin Picker Modal state
   const [pinTarget, setPinTarget] = useState<PinTarget>(null);
@@ -328,7 +334,7 @@ export const App: React.FC = () => {
         : 'Pilih Lokasi Tempat Favorit';
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${isDesktop ? ' has-rail' : ''}`}>
       <header className="topbar">
         <div className="brand-mark">
           <div className="brand-icon" aria-hidden="true">
@@ -344,23 +350,6 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {isDesktop && (
-          <nav className="desktop-nav" aria-label="Navigasi utama">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                id={`nav-${item.id}`}
-                data-testid={`nav-${item.id}`}
-                className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                aria-current={activeTab === item.id ? 'page' : undefined}
-                onClick={() => setActiveTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
 
         <div className="topbar-meta">
           <button
@@ -389,6 +378,25 @@ export const App: React.FC = () => {
         </div>
       </header>
 
+      {isDesktop && (
+        <nav className="side-rail" aria-label="Navigasi utama">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              id={`nav-${item.id}`}
+              data-testid={`nav-${item.id}`}
+              className={`rail-item ${activeTab === item.id ? 'active' : ''}`}
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              onClick={() => setActiveTab(item.id)}
+            >
+              {item.icon}
+              <span>{item.id === 'map' ? 'Peta' : item.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+
       {isOffline && (
         <div className="offline-banner" role="status" data-testid="offline-banner">
           <WifiOff size={15} aria-hidden="true" />
@@ -405,62 +413,16 @@ export const App: React.FC = () => {
       )}
 
       <main
-        className={`main-content ${activeTab === 'map' ? 'is-map-view' : ''} ${
-          activeTab === 'plan' && isDesktop ? 'is-split-view' : ''
-        }`}
+        className={`main-content ${activeTab === 'map' ? 'is-map-view' : ''} ${isDesktop ? 'is-split-view' : ''}`}
       >
-        {activeTab === 'plan' && isDesktop && (
-          <div className="split-layout">
-            <div className="split-panel">
-              <PlannerTab
-                stations={stations}
-                lines={lines}
-                savedPlaces={savedPlaces}
-                preferences={preferences}
-                activePlan={activePlan}
-                onPlanChange={setActivePlan}
-                pendingRoutine={pendingRoutine}
-                onConsumeRoutine={handleConsumeRoutine}
-                prefillOrigin={prefillOrigin}
-                prefillDest={prefillDest}
-                onConsumePrefill={handleConsumePrefill}
-                onOpenPinPicker={(target) => setPinTarget(target)}
-                onRoutineSaved={refreshRoutines}
-                onShowOnMap={handleShowOnMap}
-              />
-            </div>
-            <div className="split-map">
-              <Suspense
-                fallback={
-                  <div className="map-frame-card" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
-                      <span className="spinner" aria-hidden="true" />
-                      <span>Memuat peta…</span>
-                    </div>
-                  </div>
-                }
-              >
-                <LiveMapView
-                  theme={theme}
-                  stations={stations}
-                  lines={lines}
-                  activePlan={activePlan}
-                  selectedTrainNo={selectedTrainNo}
-                  focusLineFilter={focusLineFilter}
-                  focusCoords={focusCoords}
-                  onConsumeFocusCoords={handleConsumeFocusCoords}
-                  onSelectStation={setSelectedStationId}
-                  onSelectTrain={setSelectedTrainNo}
-                  isPanelMode={true}
-                />
-              </Suspense>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'plan' && !isDesktop && (
-          <div className="view-container">
-            <PlannerTab
+        {isDesktop ? (
+          <ResizableSplit
+            collapsed={activeTab === 'map'}
+            onExpand={() => setActiveTab('plan')}
+            panel={
+              <>
+                {activeTab === 'plan' && (
+                  <PlannerTab
               stations={stations}
               lines={lines}
               savedPlaces={savedPlaces}
@@ -476,11 +438,39 @@ export const App: React.FC = () => {
               onRoutineSaved={refreshRoutines}
               onShowOnMap={handleShowOnMap}
             />
-          </div>
-        )}
-
-        {activeTab === 'map' && (
-          <Suspense
+                )}
+                {activeTab === 'schedule' && (
+                  <ScheduleTab
+            stations={stations}
+            lines={lines}
+            isOffline={isOffline}
+            initialStationId={initialScheduleStationId}
+            onConsumeInitialStation={handleConsumeInitialStation}
+            onTrackTrainOnMap={handleTrackTrainOnMap}
+            onPlanFromStation={handlePlanFromStation}
+            onOpenStationInfo={handleOpenStationInfo}
+          />
+                )}
+                {activeTab === 'info' && (
+                  <InfoProfileTab
+            stations={stations}
+            lines={lines}
+            savedPlaces={savedPlaces}
+            routineTrips={routineTrips}
+            preferences={preferences}
+            onPlacesChanged={refreshPlaces}
+            onRoutinesChanged={refreshRoutines}
+            onPrefsChanged={refreshPreferences}
+            onLoadRoutine={handleLoadRoutine}
+            onOpenPinPickerForPlace={() => setPinTarget('savedPlace')}
+            pickedPlaceLocation={pickedPlaceLocation}
+            onConsumePickedPlace={handleConsumePickedPlace}
+          />
+                )}
+              </>
+            }
+            map={
+              <Suspense
             fallback={
               <div className="map-frame-card" style={{ height: 'calc(100dvh - var(--topbar-height))', display: 'grid', placeItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
@@ -501,13 +491,61 @@ export const App: React.FC = () => {
               onConsumeFocusCoords={handleConsumeFocusCoords}
               onSelectStation={setSelectedStationId}
               onSelectTrain={setSelectedTrainNo}
-              isPanelMode={false}
+              isPanelMode={isDesktop && activeTab !== 'map'}
             />
           </Suspense>
-        )}
-
-        {activeTab === 'schedule' && (
-          <ScheduleTab
+            }
+          />
+        ) : (
+          <>
+            {activeTab === 'plan' && (
+              <div className="view-container">
+                <PlannerTab
+              stations={stations}
+              lines={lines}
+              savedPlaces={savedPlaces}
+              preferences={preferences}
+              activePlan={activePlan}
+              onPlanChange={setActivePlan}
+              pendingRoutine={pendingRoutine}
+              onConsumeRoutine={handleConsumeRoutine}
+              prefillOrigin={prefillOrigin}
+              prefillDest={prefillDest}
+              onConsumePrefill={handleConsumePrefill}
+              onOpenPinPicker={(target) => setPinTarget(target)}
+              onRoutineSaved={refreshRoutines}
+              onShowOnMap={handleShowOnMap}
+            />
+              </div>
+            )}
+            {activeTab === 'map' && (
+              <Suspense
+            fallback={
+              <div className="map-frame-card" style={{ height: 'calc(100dvh - var(--topbar-height))', display: 'grid', placeItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
+                  <span className="spinner" aria-hidden="true" />
+                  <span>Memuat peta…</span>
+                </div>
+              </div>
+            }
+          >
+            <LiveMapView
+              theme={theme}
+              stations={stations}
+              lines={lines}
+              activePlan={activePlan}
+              selectedTrainNo={selectedTrainNo}
+              focusLineFilter={focusLineFilter}
+              focusCoords={focusCoords}
+              onConsumeFocusCoords={handleConsumeFocusCoords}
+              onSelectStation={setSelectedStationId}
+              onSelectTrain={setSelectedTrainNo}
+              isPanelMode={isDesktop && activeTab !== 'map'}
+            />
+          </Suspense>
+            )}
+            {activeTab === 'schedule' && (
+              <ScheduleTab
             stations={stations}
             lines={lines}
             isOffline={isOffline}
@@ -515,11 +553,11 @@ export const App: React.FC = () => {
             onConsumeInitialStation={handleConsumeInitialStation}
             onTrackTrainOnMap={handleTrackTrainOnMap}
             onPlanFromStation={handlePlanFromStation}
+            onOpenStationInfo={handleOpenStationInfo}
           />
-        )}
-
-        {activeTab === 'info' && (
-          <InfoProfileTab
+            )}
+            {activeTab === 'info' && (
+              <InfoProfileTab
             stations={stations}
             lines={lines}
             savedPlaces={savedPlaces}
@@ -533,6 +571,8 @@ export const App: React.FC = () => {
             pickedPlaceLocation={pickedPlaceLocation}
             onConsumePickedPlace={handleConsumePickedPlace}
           />
+            )}
+          </>
         )}
       </main>
 
@@ -557,11 +597,15 @@ export const App: React.FC = () => {
 
       <StationAccessSheet
         stationId={selectedStationId}
-        onClose={() => setSelectedStationId(null)}
+        onClose={() => {
+          setSelectedStationId(null);
+          setSheetInitialTab(null);
+        }}
         onFocusCoords={handleSheetFocusCoords}
         onSetAsOrigin={handleSheetSetAsOrigin}
         onSetAsDest={handleSheetSetAsDest}
         onOpenSchedule={handleSheetOpenSchedule}
+        initialTab={sheetInitialTab}
       />
 
       {pinTarget !== null && (

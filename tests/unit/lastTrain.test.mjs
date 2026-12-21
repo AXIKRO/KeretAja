@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findLastTrainToday, getNextTrainsBetween } from '../../server/railEngine.js';
+
+test('last train Bogor to Jakarta Kota is the latest departure that still arrives', () => {
+  const last = findLastTrainToday('BOO', 'JAKK');
+  assert.ok(last, 'expected a last train');
+  assert.ok(last.departureSec >= 22 * 3600, 'last train should leave late in the evening');
+  assert.ok(last.arrivalSec > last.departureSec);
+  assert.match(last.trainNo, /^\d+/);
+});
+
+test('last train with transfers is found (Rangkasbitung to Kampung Bandan)', () => {
+  const last = findLastTrainToday('RK', 'KPB');
+  assert.ok(last);
+  assert.ok(last.transfers >= 1);
+});
+
+test('next trains come in departure order and after the asked time', () => {
+  const r = getNextTrainsBetween('BOO', 'JAKK', '07:00');
+  assert.ok(r && r.next.length > 0);
+  assert.ok(r.next[0].departureSec >= 7 * 3600);
+  for (let i = 1; i < r.next.length; i++) assert.ok(r.next[i].departureSec >= r.next[i - 1].departureSec);
+  assert.ok(r.lastTrain && r.lastTrain.departureSec >= r.next[0].departureSec);
+});
+
+test('next trains returns null for unknown or same station', () => {
+  assert.equal(getNextTrainsBetween('BOO', 'BOO'), null);
+  assert.equal(getNextTrainsBetween('XXX', 'BOO'), null);
+});

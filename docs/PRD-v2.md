@@ -50,3 +50,12 @@ Tujuan:
 - Unit test: `npm run test:unit` (mesin, filter tujuan, data stasiun, singkatan alamat).
 - `tsc --noEmit` dan `npm run build` bersih.
 - Uji manual di preview Cloudflare dengan lebar layar ponsel: alamat ke Cilegon, popup Manggarai (Peron, Sekitar), filter Tanah Abang ke Cikarang, rincian kereta.
+
+## Round 4 (21 Dec 2026, night): desktop hub and rider tools
+
+- Desktop: left nav rail, one map that stays put across tabs, resizable and foldable left panel (drag, arrow keys, double-click resets; width saved).
+- Map: live trains are one GPU map layer, positions run on the device clock, so they no longer jump back every 15 s or move on zoom. Trips past midnight now show.
+- Station info ribbon: platforms, nearest minimarket, ATM, motor parking, lifts, escalators and toilets in one strip, in the station sheet and the schedule view. Lifts, escalators and toilets come from OpenStreetMap (200 m); "belum terdata" means not mapped yet.
+- Last train: every result for a trip tonight shows today's last train to that station, and warns when it is an hour away or less.
+- Favourite routes: save a station pair as Pulang, Ke kantor or Favorit; the planner home shows the next train with a minute countdown and the last train when it is near. API: `GET /api/v1/routes/next?from=&to=`.
+- Not done: official KAI Commuter disruption notices. The official site (commuterline.id → kci.id) was not reachable and there is no public feed; we do not use private KAI APIs.

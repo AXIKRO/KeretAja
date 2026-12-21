@@ -1,0 +1,100 @@
+{
+ "generatedAt": "2026-12-21",
+ "source": "OpenStreetMap contributors (ODbL), via Overpass API",
+ "radiusM": {
+  "elevator": 200,
+  "escalator": 200,
+  "toilets": 150
+ },
+ "note": "Counts only what is mapped in OpenStreetMap. A station missing here may still have lifts or toilets; it just is not mapped yet.",
+ "stations": {
+  "JAKK": {
+   "toilets": 1
+  },
+  "JUA": {
+   "elevator": 2,
+   "toilets": 2
+  },
+  "CKI": {
+   "toilets": 1
+  },
+  "MRI": {
+   "toilets": 1
+  },
+  "CW": {
+   "elevator": 3,
+   "escalator": 2,
+   "toilets": 1
+  },
+  "POC": {
+   "toilets": 1
+  },
+  "DPB": {
+   "toilets": 1
+  },
+  "DP": {
+   "toilets": 1
+  },
+  "BJD": {
+   "toilets": 1
+  },
+  "BOO": {
+   "toilets": 2
+  },
+  "BKST": {
+   "elevator": 1
+  },
+  "BKS": {
+   "elevator": 1
+  },
+  "SUD": {
+   "elevator": 2,
+   "toilets": 1
+  },
+  "THB": {
+   "escalator": 3,
+   "toilets": 2
+  },
+  "KPB": {
+   "toilets": 1
+  },
+  "PSE": {
+   "toilets": 1
+  },
+  "KBY": {
+   "elevator": 1,
+   "toilets": 1
+  },
+  "JTK": {
+   "elevator": 2,
+   "escalator": 3
+  },
+  "TGS": {
+   "toilets": 1
+  },
+  "RK": {
+   "elevator": 1
+  },
+  "GRG": {
+   "toilets": 1
+  },
+  "BOI": {
+   "toilets": 1
+  },
+  "BPR": {
+   "escalator": 8
+  },
+  "TNG": {
+   "toilets": 1
+  },
+  "TPK": {
+   "toilets": 2
+  },
+  "CKP": {
+   "toilets": 1
+  },
+  "PWK": {
+   "toilets": 1
+  }
+ }
+}

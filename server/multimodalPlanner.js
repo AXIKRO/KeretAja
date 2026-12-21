@@ -729,6 +729,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
         }
       : {}),
     ...(finalRailPlan.nextDayFirstTrain ? { nextDayFirstTrain: finalRailPlan.nextDayFirstTrain } : {}),
+    ...(finalRailPlan.lastTrain ? { lastTrain: finalRailPlan.lastTrain } : {}),
     query: {
       origin,
       destination,
