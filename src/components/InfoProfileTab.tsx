@@ -305,7 +305,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
       </header>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-        {/* SECTION 1: Laporan Komunitas Real-Time */}
+        {/* SECTION 1: Laporan komunitas */}
         <section className="card card-padded" aria-labelledby="sec-community-reports">
           <div
             style={{
@@ -322,7 +322,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
                 id="sec-community-reports"
                 style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em' }}
               >
-                Laporan Komunitas Real-Time
+                Laporan komunitas
               </h2>
               <p style={{ fontSize: 12.5, color: 'var(--ink-secondary)', marginTop: 2 }}>
                 Laporan terverifikasi otomatis menyesuaikan estimasi jadwal lintas.

@@ -62,6 +62,12 @@ const LABELED_STATION_IDS = new Set([
 
 const KA_LOKAL_LINES = new Set(['MERAK', 'WALAHAR', 'JATILUHUR']);
 
+const MINOR_LABEL_ZOOM = 12.5;
+const STATION_GLYPH_SVG =
+  '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8 2 4 2.5 4 6v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2.2l2-2h3.6l2 2H18v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-3.6-4-8-4zM7.5 17a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>';
+
+const MAX_TAGGED_TRAINS = 6;
+
 function formatTrainCode(trainNo: string): string {
   return trainNo.startsWith('KA-') ? trainNo : `KA ${trainNo}`;
 }
@@ -749,6 +755,20 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
   }, [mapReady, styleVersion, plannedOverlay, isRouteFocusActive, brandRed, theme]);
 
+  // Show every station name once the map is zoomed in far enough to fit them.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const sync = () => {
+      map.getContainer().classList.toggle('show-minor-labels', map.getZoom() >= MINOR_LABEL_ZOOM);
+    };
+    sync();
+    map.on('zoomend', sync);
+    return () => {
+      map.off('zoomend', sync);
+    };
+  }, [mapReady]);
+
   // Station markers with crisp pill labels
   useEffect(() => {
     const map = mapRef.current;
@@ -776,26 +796,30 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       btn.title = `Stasiun ${formatStationShortLabel(st)}`;
       btn.style.opacity = matchesFilter ? '1' : '0.2';
 
+      // Station pictogram: transfer hubs get a filled square with a train glyph,
+      // other stations a ringed dot. Every station carries a label; minor labels
+      // only show when zoomed in (see the zoom listener below).
       const dot = document.createElement('span');
-      const size = isPlanEndpoint ? 13 : st.isTransferHub ? 11 : 8;
-      dot.style.cssText = `display:block;width:${size}px;height:${size}px;border-radius:9999px;background:#fff;border:${
-        isPlanEndpoint ? `3px solid ${brandRed}` : st.isTransferHub ? `2.5px solid ${theme === 'dark' ? '#E2E8F0' : '#14171F'}` : '2px solid #64748B'
-      };box-shadow:0 1px 4px rgba(0,0,0,0.28);`;
+      dot.className = `station-pin${st.isTransferHub ? ' is-hub' : ''}${isPlanEndpoint ? ' is-endpoint' : ''}`;
+      if (st.isTransferHub) dot.innerHTML = STATION_GLYPH_SVG;
       btn.appendChild(dot);
 
-      if (showLabel) {
-        const lbl = document.createElement('span');
-        lbl.className = `station-map-label${isPlanEndpoint ? ' is-highlight' : ''}`;
-        lbl.textContent = formatStationShortLabel(st);
-        btn.appendChild(lbl);
-      }
+      const lbl = document.createElement('span');
+      lbl.className = `station-map-label${isPlanEndpoint ? ' is-highlight' : ''}${showLabel ? '' : ' is-minor'}`;
+      lbl.textContent = formatStationShortLabel(st);
+      btn.appendChild(lbl);
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         onSelectStationRef.current(st.id);
       });
 
-      const marker = new maplibregl.Marker({ element: btn, anchor: showLabel ? 'top' : 'center' })
+      // Anchor at the top, shifted up by half the pin, so the pin's centre sits on the station.
+      const marker = new maplibregl.Marker({
+        element: btn,
+        anchor: 'top',
+        offset: [0, st.isTransferHub ? -9 : -5],
+      })
         .setLngLat([st.lng, st.lat])
         .addTo(map);
       stationMarkersRef.current.set(st.id, marker);
@@ -818,11 +842,11 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     for (const train of visibleTrains) {
       const isSelected = train.trainNo === selectedTrainNo;
       const markerColor = isRouteFocusActive ? brandRed : train.colorHex;
+      // Tags only when few trains are on screen; with many they overlap into noise.
       const showTag =
         isSelected ||
-        isRouteFocusActive ||
-        activeLineFilter !== 'ALL' ||
-        KA_LOKAL_LINES.has(train.lineId);
+        (visibleTrains.length <= MAX_TAGGED_TRAINS &&
+          (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
       const fromCode = train.currentOrLastStationId || train.currentOrLastStationName.slice(0, 4);
       const toCode = train.nextStationId || train.headsign;
       const routeTagText = `${formatTrainCode(train.trainNo)} · ${fromCode}${toCode ? ` → ${toCode}` : ''}`;
@@ -1079,7 +1103,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         })),
         pct,
         summary: `Kecepatan: ${selectedTrain.speedKmh} km/jam · Status: ${
-          selectedTrain.delayMinutes > 0 ? `Terlambat +${selectedTrain.delayMinutes} mnt` : 'Tepat Waktu'
+          selectedTrain.delayMinutes > 0 ? `Dilaporkan telat +${selectedTrain.delayMinutes} mnt` : 'Tanpa laporan telat'
         } · ${selectedTrain.dataSource}`,
       };
     }
@@ -1167,22 +1191,22 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   return (
     <div
-      className="map-frame-card"
-      style={{ height: isPanelMode ? '100%' : 'calc(100dvh - var(--topbar-height))' }}
+      className={`map-frame-card${isPanelMode ? '' : ' is-full-view'}`}
+      style={isPanelMode ? { height: '100%' } : undefined}
     >
       {/* Framed Map Header (matching image.png & image_2.png) */}
       <div className="map-frame-header">
         <div>
-          <div className="map-frame-title">Live Tracking Real-Time</div>
+          <div className="map-frame-title">Perkiraan posisi kereta</div>
           <div className="map-frame-sub">
             <span>{headerSubtitle}</span>
             {selectedTrain ? (
               <span className={`badge ${selectedTrain.isCrowdsourced ? 'badge-safe' : selectedTrain.delayMinutes > 0 ? 'badge-warn' : 'badge-safe'}`}>
                 {selectedTrain.isCrowdsourced
-                  ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
+                  ? `Laporan GPS (${selectedTrain.livePassengerCount ?? 1})`
                   : selectedTrain.delayMinutes > 0
-                    ? `Terlambat +${selectedTrain.delayMinutes} mnt`
-                    : 'Tepat Waktu'}
+                    ? `Dilaporkan telat +${selectedTrain.delayMinutes} mnt`
+                    : 'Dari jadwal'}
               </span>
             ) : (
               <span className="badge badge-neutral tabular-nums">{visibleTrains.length} kereta aktif</span>
@@ -1393,9 +1417,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 const fill = isRouteFocusActive ? brandRed : train.colorHex;
                 const showTag =
                   isSelected ||
-                  isRouteFocusActive ||
-                  activeLineFilter !== 'ALL' ||
-                  KA_LOKAL_LINES.has(train.lineId);
+                  (visibleTrains.length <= MAX_TAGGED_TRAINS &&
+                    (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
                 const fromCode = train.currentOrLastStationId || '';
                 const toCode = train.nextStationId || train.headsign;
                 return (
@@ -1496,7 +1519,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                           data-testid="telemetry-source-badge"
                         >
                           {selectedTrain.isCrowdsourced
-                            ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
+                            ? `Laporan GPS (${selectedTrain.livePassengerCount ?? 1})`
                             : selectedTrain.delayMinutes > 0
                               ? `+${selectedTrain.delayMinutes} mnt · Jadwal`
                               : `Estimasi Jadwal (${selectedTrain.currentOrLastStationId} → ${selectedTrain.nextStationId || selectedTrain.headsign})`}

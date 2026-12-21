@@ -34,6 +34,18 @@ function normalizeHHMM(raw) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+// Rail corridor Merak–Jabodetabek–Purwakarta plus a margin for first/last mile.
+const SERVICE_AREA = { minLat: -7.0, maxLat: -5.7, minLng: 105.7, maxLng: 107.8 };
+
+function isInsideServiceArea(lat, lng) {
+  return (
+    lat >= SERVICE_AREA.minLat &&
+    lat <= SERVICE_AREA.maxLat &&
+    lng >= SERVICE_AREA.minLng &&
+    lng <= SERVICE_AREA.maxLng
+  );
+}
+
 function resolveLocationInput(raw, fieldName) {
   if (!raw || typeof raw !== 'object') {
     throw badRequestError(`Field "${fieldName}" wajib diisi.`);
@@ -53,10 +65,20 @@ function resolveLocationInput(raw, fieldName) {
     };
   }
 
+  // Number(null) and Number('') are 0, so reject empty values before converting.
+  const isBlank = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+  if (isBlank(raw.lat) || isBlank(raw.lng)) {
+    throw badRequestError(`Koordinat "${fieldName}" wajib diisi.`);
+  }
   const lat = Number(raw.lat);
   const lng = Number(raw.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     throw badRequestError(`Koordinat "${fieldName}" tidak valid.`);
+  }
+  if (!isInsideServiceArea(lat, lng)) {
+    throw badRequestError(
+      `Lokasi "${raw.label || fieldName}" berada di luar area layanan KRL Jabodetabek & KA Lokal.`,
+    );
   }
   return {
     label: String(raw.label || fieldName).trim(),
@@ -606,9 +628,10 @@ export async function planJourney(req, activeDelaysByLine = {}) {
   const walkLastOpt = lastMileOptions.find((o) => o.mode === 'WALK');
   const transumLastOpt = lastMileOptions.find((o) => o.mode === 'TRANSUM');
   const recommendedLastOpt = lastMileOptions.find((o) => o.recommended) || lastMileOptions[0];
+  // "Hemat" means the cheapest option: walking or public transport, never ojol.
   const hematLastOpt = (walkLastOpt && walkLastOpt.recommended)
     ? walkLastOpt
-    : (transumLastOpt || recommendedLastOpt);
+    : (transumLastOpt || walkLastOpt || recommendedLastOpt);
   const lastMileMinHematIdr = hematLastOpt ? (hematLastOpt.fareMinIdr || 0) : 0;
   const lastMileMaxCepatIdr = lastMileOptions.length > 0
     ? Math.max(...lastMileOptions.map((o) => o.fareMaxIdr || 0))
@@ -757,8 +780,8 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     },
     ...(directFallback ? { directFallback } : {}),
     dataSourceSummary: hasDelay || hasReportedSource
-      ? 'Jadwal GAPEKA + Terkoreksi Laporan Komunitas'
-      : 'Jadwal GAPEKA Resmi',
+      ? 'Jadwal perkiraan, dikoreksi laporan komunitas'
+      : 'Jadwal perkiraan, belum dari data resmi KAI Commuter',
     generatedAtWib: getCurrentWibHHMM(),
   };
 }

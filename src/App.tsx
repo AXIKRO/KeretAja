@@ -82,8 +82,8 @@ function useIsDesktop(): boolean {
 const NAV_ITEMS: { id: AppTab; label: string; icon: React.ReactNode }[] = [
   { id: 'plan', label: 'Rencanakan', icon: <Route size={18} aria-hidden="true" /> },
   { id: 'schedule', label: 'Jadwal', icon: <Clock size={18} aria-hidden="true" /> },
-  { id: 'map', label: 'Live Tracking', icon: <MapIcon size={18} aria-hidden="true" /> },
-  { id: 'info', label: 'Info & Profil', icon: <Info size={18} aria-hidden="true" /> },
+  { id: 'map', label: 'Peta kereta', icon: <MapIcon size={18} aria-hidden="true" /> },
+  { id: 'info', label: 'Profil', icon: <Info size={18} aria-hidden="true" /> },
 ];
 
 export const App: React.FC = () => {
@@ -393,7 +393,7 @@ export const App: React.FC = () => {
         <div className="offline-banner" role="status" data-testid="offline-banner">
           <WifiOff size={15} aria-hidden="true" />
           <span>
-            Mode Offline — Menampilkan jadwal &amp; katalog stasiun tersimpan
+            Kamu sedang offline. Jadwal yang tampil adalah salinan tersimpan.
           </span>
         </div>
       )}
@@ -435,7 +435,7 @@ export const App: React.FC = () => {
                   <div className="map-frame-card" style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
                       <span className="spinner" aria-hidden="true" />
-                      <span>Memuat peta interaktif...</span>
+                      <span>Memuat peta…</span>
                     </div>
                   </div>
                 }
@@ -485,7 +485,7 @@ export const App: React.FC = () => {
               <div className="map-frame-card" style={{ height: 'calc(100dvh - var(--topbar-height))', display: 'grid', placeItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink-secondary)', fontSize: 13 }}>
                   <span className="spinner" aria-hidden="true" />
-                  <span>Memuat peta langsung...</span>
+                  <span>Memuat peta…</span>
                 </div>
               </div>
             }
@@ -549,7 +549,7 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab(item.id)}
             >
               {item.icon}
-              <span>{item.id === 'map' ? 'Live' : item.id === 'info' ? 'Profil' : item.label}</span>
+              <span>{item.id === 'map' ? 'Peta' : item.id === 'info' ? 'Profil' : item.label}</span>
             </button>
           ))}
         </nav>

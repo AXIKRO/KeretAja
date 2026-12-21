@@ -63,11 +63,17 @@ export const LocationInput: React.FC<LocationInputProps> = ({
   const [locatingGps, setLocatingGps] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Mirror a chosen value into the box. When the value is cleared because the user
+  // started typing, keep their text: resetting it here wiped the first keystroke.
+  const clearedByTypingRef = useRef(false);
   useEffect(() => {
-    setQuery(value?.label || '');
     if (value) {
+      setQuery(value.label);
       setErrorMsg(null);
+    } else if (!clearedByTypingRef.current) {
+      setQuery('');
     }
+    clearedByTypingRef.current = false;
   }, [value?.label, value?.lat, value?.lng, value?.stationId]);
 
   useEffect(() => {
@@ -158,6 +164,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
     setOpen(true);
 
     if (value && nextText !== value.label) {
+      clearedByTypingRef.current = true;
       onChange(null);
     }
 

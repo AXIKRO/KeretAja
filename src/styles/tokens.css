@@ -1,7 +1,6 @@
 :root,
 [data-theme='light'] {
-  /* Crisp Daylight Transit Studio (matching Light reference) */
-  --bg-canvas: #F4F5F7;
+  --bg-canvas: #F3F4F6;
   --bg-surface: #FFFFFF;
   --bg-surface-2: #F7F8FA;
   --bg-subtle: #EFF1F4;
@@ -19,7 +18,8 @@
   --ink-muted: #717C8E;
   --ink-inverse: #FFFFFF;
 
-  /* Brand Crimson (KeretAja Identity) */
+  /* Brand red: taken from the KRL Commuter Line livery. Reserved for the
+     one main action per screen and the Bogor line, nothing decorative. */
   --brand: #D91B33;
   --brand-hover: #BE152B;
   --brand-soft: rgba(217, 27, 51, 0.09);
@@ -66,10 +66,10 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Radii */
-  --radius-xs: 8px;
-  --radius-sm: 11px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
   --radius-pill: 9999px;
 
   /* Shadows */
@@ -97,7 +97,6 @@
 }
 
 [data-theme='dark'] {
-  /* Obsidian Dark Transit Studio (matching Dark reference) */
   --bg-canvas: #0B0D11;
   --bg-surface: #13161C;
   --bg-surface-2: #191D25;

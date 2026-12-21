@@ -172,13 +172,14 @@ app.get('/api/v1/trains/live', (req, res) => {
   res.json({
     wibTime: nowWib,
     trains,
-    trackingMode: 'HYBRID_GAPEKA_CROWDSOURCED',
+    trackingMode: 'SCHEDULE_ESTIMATE_CROWDSOURCED',
     crowdsourcedCount: Object.keys(liveCheckins).length,
   });
 });
 
 app.post('/api/v1/trains/checkin', reportsWriteRateLimiter, (req, res) => {
-  const clientId = req.body?.clientId || req.headers['x-client-id'] || req.ip;
+  // Identity from the network address, never from the body (prevents vote stuffing).
+  const clientId = `ip:${req.ip}`;
   const saved = submitTrainCheckin({
     trainNo: req.body?.trainNo,
     clientId,
@@ -192,7 +193,7 @@ app.get('/api/v1/rail-geometry', (_req, res) => {
   res.json(getRailGeometry());
 });
 
-app.post('/api/v1/plan/journey', async (req, res) => {
+app.post('/api/v1/plan/journey', geoRateLimiter, async (req, res) => {
   const activeDelays = getActiveDelaysByLine();
   const result = await planJourney(req.body, activeDelays);
   res.json(result);
@@ -226,7 +227,8 @@ app.get('/api/v1/reports', (req, res) => {
 });
 
 app.post('/api/v1/reports', reportsWriteRateLimiter, (req, res) => {
-  const clientId = req.body?.clientId || req.headers['x-client-id'] || req.ip;
+  // Identity from the network address, never from the body (prevents vote stuffing).
+  const clientId = `ip:${req.ip}`;
   const created = createReport({
     clientId,
     displayAuthor: req.body?.displayAuthor,
@@ -240,7 +242,8 @@ app.post('/api/v1/reports', reportsWriteRateLimiter, (req, res) => {
 });
 
 app.post('/api/v1/reports/:id/vote', reportsWriteRateLimiter, (req, res) => {
-  const clientId = req.body?.clientId || req.headers['x-client-id'] || req.ip;
+  // Identity from the network address, never from the body (prevents vote stuffing).
+  const clientId = `ip:${req.ip}`;
   const updated = voteReport({
     clientId,
     reportId: req.params.id,

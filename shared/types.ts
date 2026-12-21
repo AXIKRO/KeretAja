@@ -87,6 +87,8 @@ export interface TrainDeparture {
   departureSec: number;
   countdownMin: number;
   stopsCount: number;
+  /** [stationId, arrival HH:mm] for every stop after this one. */
+  nextStops?: [string, string][];
   estimatedArrivalTerminus: string;
   delayMinutes: number;
   dataSource: string;

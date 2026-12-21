@@ -182,9 +182,10 @@ export const LANDMARKS = [
   },
   {
     label: 'Cilegon Center Mall',
-    subtitle: 'Sukmajaya, Jombang, Kota Cilegon',
-    lat: -6.0176,
-    lng: 106.0537,
+    subtitle: 'Jl. Jend. A. Yani, Ketileng, Cilegon',
+    // Position from OpenStreetMap (Photon); the old value was Stasiun Cilegon's.
+    lat: -6.02407,
+    lng: 106.07003,
     keywords: ['cilegon', 'cilegon center mall', 'ccm'],
   },
   {
@@ -340,6 +341,24 @@ async function fetchPhotonPlaces(query, biasLatLng) {
   }
 }
 
+const ADDRESS_ABBREVIATIONS = [
+  [/\b(jl|jln)\.?(?=\s)/gi, 'Jalan'],
+  [/\bgg\.?(?=\s)/gi, 'Gang'],
+  [/\bkel\.?(?=\s)/gi, 'Kelurahan'],
+  [/\bkec\.?(?=\s)/gi, 'Kecamatan'],
+  [/\bjaksel\b/gi, 'Jakarta Selatan'],
+  [/\bjakpus\b/gi, 'Jakarta Pusat'],
+  [/\bjaktim\b/gi, 'Jakarta Timur'],
+  [/\bjakbar\b/gi, 'Jakarta Barat'],
+  [/\bjakut\b/gi, 'Jakarta Utara'],
+];
+
+export function expandIndonesianAbbreviations(text) {
+  let out = String(text);
+  for (const [re, full] of ADDRESS_ABBREVIATIONS) out = out.replace(re, full);
+  return out.replace(/\s+/g, ' ').trim();
+}
+
 export async function searchPlaces(query, biasLatLng = null) {
   const trimmed = typeof query === 'string' ? query.trim() : '';
   if (!trimmed) {
@@ -416,8 +435,13 @@ export async function searchPlaces(query, biasLatLng = null) {
 
   // (c) Photon OSM search (skip external network call if query is < 2 chars)
   if (trimmed.length >= 2) {
-    let photonResults = await fetchPhotonPlaces(trimmed, biasLatLng);
-    if (photonResults.length === 0) photonResults = await fetchNominatimPlaces(trimmed);
+    // OSM spells streets out ("Jalan"), people type "Jl." — search the expanded form.
+    const expanded = expandIndonesianAbbreviations(trimmed);
+    let photonResults = await fetchPhotonPlaces(expanded, biasLatLng);
+    if (photonResults.length < 3) {
+      const extra = await fetchNominatimPlaces(expanded);
+      photonResults = [...photonResults, ...extra];
+    }
     for (let i = 0; i < photonResults.length; i += 1) {
       candidates.push({
         score: 50 - i * 3,

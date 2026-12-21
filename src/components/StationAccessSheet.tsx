@@ -19,6 +19,7 @@ import type {
   TransitConnector,
 } from '@shared/types';
 import { fetchStationAccess, fetchStationDepartures } from '../lib/api';
+import { NearbyPanel, PlatformPanel, hasPlatformInfo } from './StationGuidePanels';
 
 export interface StationAccessSheetProps {
   stationId: string | null;
@@ -29,7 +30,7 @@ export interface StationAccessSheetProps {
   onOpenSchedule: (stationId: string) => void;
 }
 
-type SheetTab = 'access' | 'schedule';
+type SheetTab = 'platforms' | 'access' | 'nearby' | 'schedule';
 
 function formatRupiah(amount: number): string {
   if (amount <= 0) return 'Gratis';
@@ -59,7 +60,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
   onSetAsDest,
   onOpenSchedule,
 }) => {
-  const [activeTab, setActiveTab] = useState<SheetTab>('access');
+  const [activeTab, setActiveTab] = useState<SheetTab>('platforms');
   const [accessDetail, setAccessDetail] = useState<StationAccessDetail | null>(null);
   const [departures, setDepartures] = useState<TrainDeparture[]>([]);
   const [timeWib, setTimeWib] = useState<string>('');
@@ -75,7 +76,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
     }
 
     let cancelled = false;
-    setActiveTab('access');
+    setActiveTab(hasPlatformInfo(stationId) ? 'platforms' : 'access');
     setLoading(true);
     setErrorMsg(null);
 
@@ -195,6 +196,18 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
           <button
             type="button"
             role="tab"
+            id="sheet-tab-platforms"
+            data-testid="sheet-tab-platforms"
+            aria-selected={activeTab === 'platforms'}
+            className={`chip ${activeTab === 'platforms' ? 'active' : ''}`}
+            onClick={() => setActiveTab('platforms')}
+          >
+            <TrainFront size={14} aria-hidden="true" />
+            <span>Peron</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             id="sheet-tab-access"
             data-testid="sheet-tab-access"
             aria-selected={activeTab === 'access'}
@@ -202,7 +215,19 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
             onClick={() => setActiveTab('access')}
           >
             <DoorOpen size={14} aria-hidden="true" />
-            <span>Info Akses</span>
+            <span>Akses</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="sheet-tab-nearby"
+            data-testid="sheet-tab-nearby"
+            aria-selected={activeTab === 'nearby'}
+            className={`chip ${activeTab === 'nearby' ? 'active' : ''}`}
+            onClick={() => setActiveTab('nearby')}
+          >
+            <MapPin size={14} aria-hidden="true" />
+            <span>Sekitar</span>
           </button>
           <button
             type="button"
@@ -214,12 +239,12 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
             onClick={() => setActiveTab('schedule')}
           >
             <Clock size={14} aria-hidden="true" />
-            <span>Jadwal Berikutnya</span>
+            <span>Jadwal</span>
           </button>
         </div>
 
         <div className="sheet-body">
-          {loading && (
+          {loading && (activeTab === 'access' || activeTab === 'schedule') && (
             <div
               className="empty-state"
               role="status"
@@ -230,11 +255,15 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
             </div>
           )}
 
-          {!loading && errorMsg && (
+          {!loading && errorMsg && (activeTab === 'access' || activeTab === 'schedule') && (
             <div className="warning-banner delay" role="alert">
               {errorMsg}
             </div>
           )}
+
+          {stationId && activeTab === 'platforms' && <PlatformPanel stationId={stationId} />}
+
+          {stationId && activeTab === 'nearby' && <NearbyPanel stationId={stationId} />}
 
           {!loading && !errorMsg && accessDetail && activeTab === 'access' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
