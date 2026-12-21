@@ -96,7 +96,7 @@ const TripTrackingSummary: React.FC<{ trip: TripDetail; focusStationId: string |
       <div className="trip-tracking-label">Perkiraan posisi sekarang</div>
       <div className="trip-tracking-value">{position}</div>
       {focusLine && <div className="trip-tracking-focus">{focusLine}</div>}
-      <div className="trip-tracking-note">Dihitung dari jadwal perkiraan, bukan posisi GPS kereta.</div>
+      <div className="trip-tracking-note">Dihitung dari jadwal resmi GAPEKA 2026, bukan posisi GPS kereta.</div>
     </div>
   );
 };
@@ -382,8 +382,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <>
                 <Database size={12} aria-hidden="true" />
                 {hasCacheCopy
-                  ? 'Jadwal perkiraan · tersimpan offline'
-                  : 'Jadwal perkiraan'}
+                  ? 'Jadwal GAPEKA 2026 · tersimpan offline'
+                  : 'Jadwal GAPEKA 2026'}
               </>
             )}
           </span>

@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'keretaja-shell-v2';
-const DATA_CACHE = 'keretaja-data-v2';
+const SHELL_CACHE = 'keretaja-shell-v3';
+const DATA_CACHE = 'keretaja-data-v3';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

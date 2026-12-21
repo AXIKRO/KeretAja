@@ -580,7 +580,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         activePlan.firstMile
           ? `Keluar dari ${originName} pukul ${activeVariant.leaveOriginAt} WIB menuju Stasiun ${originStationName}.`
           : `Naik kereta dari Stasiun ${originStationName} pukul ${activeVariant.railDepartureAt} WIB menuju ${destName}.`
-      }\n\nRute kereta:\n${legsSummary}\n\nPerkiraan tiba: ${activeVariant.arriveDestinationAt} WIB\nJadwal adalah perkiraan, cek ulang di stasiun.`,
+      }\n\nRute kereta:\n${legsSummary}\n\nPerkiraan tiba: ${activeVariant.arriveDestinationAt} WIB\nJadwal dari GAPEKA 2026, cek ulang di stasiun.`,
       location: `Stasiun ${activePlan.selectedOriginStation.name}`,
       startHHMM: activeVariant.leaveOriginAt,
       endHHMM: activeVariant.arriveDestinationAt,
