@@ -153,7 +153,7 @@ const FavoriteRouteRow: React.FC<{
         </span>
         {wait !== null && (
           <span className={`fav-route-wait tabular-nums${wait <= 5 ? ' is-now' : ''}`} aria-label={`Berangkat ${formatWait(wait)}`}>
-            {wait <= 0 ? 'Kini' : wait < 100 ? `${wait}′` : first?.departureTime}
+            {wait <= 0 ? 'Kini' : wait < 100 ? (<>{wait}<small> mnt</small></>) : first?.departureTime}
           </span>
         )}
       </button>
@@ -177,7 +177,7 @@ export const FavoriteRoutesCard: React.FC<{
   const routes = useFavoriteRoutes();
   const now = useNowTick();
   const byId = useMemo(() => new Map(stations.map((s) => [s.id, s])), [stations]);
-  if (routes.length === 0) return null;
+  if (routes.length === 0 || stations.length === 0) return null;
   const order: Record<FavoriteRouteKind, number> = { home: 0, work: 1, other: 2 };
   const sorted = [...routes].sort((a, b) => order[a.kind] - order[b.kind]);
   return (
