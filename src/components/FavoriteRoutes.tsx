@@ -205,7 +205,7 @@ export const SaveRouteChips: React.FC<{ fromStationId: string; toStationId: stri
   const savedKind = routes.find((r) => r.fromStationId === fromStationId && r.toStationId === toStationId)?.kind;
   return (
     <div className="save-route-chips" data-testid="save-route-chips">
-      <span className="chip-row-label">Simpan rute stasiun ini:</span>
+      <span className="chip-row-label">Jadikan rute favorit:</span>
       {(['home', 'work', 'other'] as FavoriteRouteKind[]).map((k) => (
         <button
           key={k}
