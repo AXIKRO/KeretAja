@@ -51,6 +51,7 @@ import { addRoutineTrip } from '../lib/storage';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
 import { AlightAlarm } from './AlightAlarm';
+import { FavoriteRoutesCard, LastTrainNote, SaveRouteChips } from './FavoriteRoutes';
 
 export interface PlannerTabProps {
   stations: Station[];
@@ -419,6 +420,20 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     }
     onConsumePrefill();
   }, [prefillOrigin, prefillDest, onConsumePrefill]);
+
+  const handleFavoritePlan = useCallback(
+    (from: Station, to: Station) => {
+      const o: LocationInputValue = { label: `Stasiun ${from.name}`, lat: from.lat, lng: from.lng, stationId: from.id, source: 'station' };
+      const d: LocationInputValue = { label: `Stasiun ${to.name}`, lat: to.lat, lng: to.lng, stationId: to.id, source: 'station' };
+      setOrigin(o);
+      setDestination(d);
+      setMode('DEPART_NOW');
+      setOverrideOriginStationId(undefined);
+      setOverrideDestStationId(undefined);
+      void runPlan({ orig: o, dest: d, planMode: 'DEPART_NOW', ovOrigStationId: from.id, ovDestStationId: to.id, scrollToResult: true });
+    },
+    [runPlan],
+  );
 
   // Handle pending saved routine launch
   useEffect(() => {
@@ -1012,6 +1027,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         )}
       </form>
 
+      {!activePlan && <FavoriteRoutesCard stations={stations} onPlan={handleFavoritePlan} />}
+
       {/* NO_SERVICE_TODAY Edge Case */}
       {activePlan && activePlan.status === 'NO_SERVICE_TODAY' && (
         <div className="card card-padded planner-form-stack" data-testid="no-service-card">
@@ -1195,6 +1212,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               );
             })}
           </div>
+
+          {activePlan.lastTrain && (
+            <LastTrainNote lastTrain={activePlan.lastTrain} destName={activePlan.selectedDestStation.name} />
+          )}
 
           {/* Warning Banners */}
           {activePlan.warnings.isLastTrain && (
@@ -1587,6 +1608,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               </span>
             </div>
           </div>
+
+          <SaveRouteChips
+            fromStationId={activePlan.selectedOriginStation.id}
+            toStationId={activePlan.selectedDestStation.id}
+          />
 
           {/* Action Buttons */}
           <div className="planner-actions-row" data-testid="planner-actions-row">

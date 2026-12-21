@@ -1,4 +1,4 @@
-import type { RoutineTrip, SavedPlace, UserPreferences } from '@shared/types';
+import type { FavoriteRoute, FavoriteRouteKind, RoutineTrip, SavedPlace, UserPreferences } from '@shared/types';
 
 const KEYS = {
   clientId: 'keretaja.clientId.v1',
@@ -6,6 +6,7 @@ const KEYS = {
   routineTrips: 'keretaja.routineTrips.v1',
   preferences: 'keretaja.preferences.v1',
   favoriteStations: 'keretaja.favoriteStations.v1',
+  favoriteRoutes: 'keretaja.favoriteRoutes.v1',
 } as const;
 
 const DEFAULT_PREFERENCES: UserPreferences = {
@@ -155,4 +156,38 @@ export function toggleFavoriteStationId(id: string): string[] {
   const updated = exists ? current.filter((item) => item !== id) : [id, ...current];
   safeWriteJson(KEYS.favoriteStations, updated);
   return updated;
+}
+
+export const FAVORITE_ROUTES_EVENT = 'keretaja:favorite-routes';
+
+export function getFavoriteRoutes(): FavoriteRoute[] {
+  const list = safeReadJson<FavoriteRoute[]>(KEYS.favoriteRoutes, []);
+  return Array.isArray(list) ? list.filter((r) => r && r.fromStationId && r.toStationId) : [];
+}
+
+function writeFavoriteRoutes(list: FavoriteRoute[]): FavoriteRoute[] {
+  safeWriteJson(KEYS.favoriteRoutes, list);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(FAVORITE_ROUTES_EVENT));
+  return list;
+}
+
+/** Home and work hold one route each; saving again replaces it. Others stack, newest first, max 6. */
+export function saveFavoriteRoute(kind: FavoriteRouteKind, fromStationId: string, toStationId: string): FavoriteRoute[] {
+  const current = getFavoriteRoutes().filter(
+    (r) =>
+      !(kind !== 'other' && r.kind === kind) &&
+      !(r.fromStationId === fromStationId && r.toStationId === toStationId),
+  );
+  const item: FavoriteRoute = {
+    id: generateId('route'),
+    kind,
+    fromStationId,
+    toStationId,
+    createdAt: new Date().toISOString(),
+  };
+  return writeFavoriteRoutes([item, ...current].slice(0, 8));
+}
+
+export function deleteFavoriteRoute(id: string): FavoriteRoute[] {
+  return writeFavoriteRoutes(getFavoriteRoutes().filter((r) => r.id !== id));
 }

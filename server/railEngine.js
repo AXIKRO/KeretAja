@@ -813,6 +813,77 @@ function findNextDayFirstTrain(originStationId, destStationId, activeDelaysByLin
   return undefined;
 }
 
+/** Latest departure from origin today that still reaches dest (any number of transfers). */
+export function findLastTrainToday(originStationId, destStationId, activeDelaysByLine = {}) {
+  const entries = stationDeparturesIndex.get(originStationId) || [];
+  const sorted = entries
+    .map((e) => ({
+      entry: e,
+      effDep: e.depSec + getDelaySecForLine(trips[e.tripIdx].lineId, activeDelaysByLine),
+    }))
+    .sort((a, b) => b.effDep - a.effDep);
+
+  let tries = 0;
+  for (const { entry } of sorted) {
+    if (++tries > 80) break;
+    const found = findBestJourneyFromDeparture(
+      originStationId,
+      destStationId,
+      entry,
+      null,
+      activeDelaysByLine
+    );
+    if (!found) continue;
+    const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+    const firstLeg = fin.legs[0];
+    return {
+      trainNo: firstLeg.trainNo,
+      lineName: firstLeg.lineName,
+      fromStationName: firstLeg.fromStationName,
+      departureSec: fin.railDepartureSec,
+      arrivalSec: fin.railArrivalSec,
+      departureTime: formatSecToHHMM(fin.railDepartureSec),
+      arrivalTime: formatSecToHHMM(fin.railArrivalSec),
+      transfers: Math.max(0, fin.legs.length - 1),
+    };
+  }
+  return undefined;
+}
+
+/** Next few trains between two stations from a WIB time, plus today's last one. */
+export function getNextTrainsBetween(fromStationId, toStationId, timeWib = null, activeDelaysByLine = {}) {
+  const from = getStationById(fromStationId);
+  const to = getStationById(toStationId);
+  if (!from || !to || from.id === to.id) return null;
+  const nowHHMM = timeWib || getCurrentWibHHMM();
+  const plan = planRailJourneys({
+    originStationId: from.id,
+    destStationId: to.id,
+    mode: 'DEPART_NOW',
+    targetTimeWib: nowHHMM,
+    activeDelaysByLine,
+  });
+  const next = Object.values(plan.variants || {})
+    .sort((a, b) => a.railDepartureSec - b.railDepartureSec)
+    .map((v) => ({
+      trainNo: v.legs[0]?.trainNo,
+      lineName: v.legs[0]?.lineName,
+      departureSec: v.railDepartureSec,
+      arrivalSec: v.railArrivalSec,
+      departureTime: formatSecToHHMM(v.railDepartureSec),
+      arrivalTime: formatSecToHHMM(v.railArrivalSec),
+      transfers: Math.max(0, v.legs.length - 1),
+    }));
+  return {
+    from: { id: from.id, name: from.name },
+    to: { id: to.id, name: to.name },
+    timeWib: nowHHMM,
+    next,
+    lastTrain: plan.lastTrain || findLastTrainToday(from.id, to.id, activeDelaysByLine),
+    nextDayFirstTrain: plan.nextDayFirstTrain,
+  };
+}
+
 export function planRailJourneys({
   originStationId,
   destStationId,
@@ -1043,5 +1114,6 @@ export function planRailJourneys({
     delayDetected,
     delayMessage,
     isLastTrain,
+    lastTrain: findLastTrainToday(originStationId, destStationId, activeDelaysByLine),
   };
 }

@@ -97,3 +97,10 @@ export async function offlineSearchPlaces(query: string) {
     return { results: [] };
   }
 }
+
+export async function offlineNextTrains(from: string, to: string) {
+  const e: any = await loadEngine();
+  const result = e.getNextTrainsBetween(from, to, null, {});
+  if (!result) throw notFound('Rute tidak ditemukan.');
+  return result;
+}

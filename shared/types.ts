@@ -286,6 +286,18 @@ export interface JourneyPlanRequest {
   isWeekend?: boolean;
 }
 
+export interface LastTrainInfo {
+  trainNo: string;
+  lineName: string;
+  fromStationName: string;
+  /** Seconds since 00:00 WIB of the service day; may exceed 86400 after midnight. */
+  departureSec: number;
+  arrivalSec: number;
+  departureTime: string;
+  arrivalTime: string;
+  transfers: number;
+}
+
 export interface JourneyPlanResponse {
   status: 'OK' | 'NO_SERVICE_TODAY';
   message?: string;
@@ -297,6 +309,7 @@ export interface JourneyPlanResponse {
     departureTime: string;
     arrivalTime: string;
   };
+  lastTrain?: LastTrainInfo;
   query: {
     origin: LocationInputValue;
     destination: LocationInputValue;
@@ -400,4 +413,39 @@ export interface UserPreferences {
   entryBufferMin: number;
   accessMode: AccessMode;
   displayAuthor: string;
+}
+
+export interface NextTrainItem {
+  trainNo: string;
+  lineName: string;
+  departureSec: number;
+  arrivalSec: number;
+  departureTime: string;
+  arrivalTime: string;
+  transfers: number;
+}
+
+export interface NextTrainsResponse {
+  from: { id: string; name: string };
+  to: { id: string; name: string };
+  timeWib: string;
+  next: NextTrainItem[];
+  lastTrain?: LastTrainInfo;
+  nextDayFirstTrain?: {
+    trainNo: string;
+    lineName: string;
+    fromStationName: string;
+    departureTime: string;
+    arrivalTime: string;
+  };
+}
+
+export type FavoriteRouteKind = 'home' | 'work' | 'other';
+
+export interface FavoriteRoute {
+  id: string;
+  kind: FavoriteRouteKind;
+  fromStationId: string;
+  toStationId: string;
+  createdAt: string;
 }

@@ -2967,3 +2967,104 @@
   .ribbon-chip { transition: background-color 150ms ease, border-color 150ms ease; }
   .ribbon-chip:not(:disabled):active { transform: none; }
 }
+
+/* --- Last train today --- */
+.last-train-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.last-train-note svg { flex-shrink: 0; margin-top: 1px; color: var(--ink-muted); }
+.last-train-note strong { display: block; color: var(--ink-primary); font-size: 13px; }
+.last-train-note span { font-variant-numeric: tabular-nums; }
+.last-train-note.is-soon {
+  background: var(--accent-warn-bg);
+  border: 1px solid var(--accent-warn-border);
+  color: var(--accent-warn);
+}
+.last-train-note.is-soon svg,
+.last-train-note.is-soon strong { color: var(--accent-warn); }
+.last-train-note.is-gone { background: var(--accent-danger-bg); color: var(--accent-danger); }
+.last-train-note.is-gone strong,
+.last-train-note.is-gone svg { color: var(--accent-danger); }
+
+/* --- Favourite routes --- */
+.fav-routes { display: flex; flex-direction: column; gap: 8px; }
+.fav-routes-title { font-size: 13px; font-weight: 700; color: var(--ink-secondary); padding: 0 2px; }
+.fav-route-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.fav-route { display: flex; align-items: stretch; }
+.fav-route + .fav-route { border-top: 1px solid var(--border); }
+.fav-route-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fav-route-main:hover { background: var(--bg-subtle); }
+}
+.fav-route-main:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.fav-route-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.fav-route-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fav-route-title { font-size: 13.5px; font-weight: 650; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-route-sub { font-size: 12px; color: var(--ink-muted); }
+.fav-route-last { font-size: 12px; font-weight: 600; color: var(--accent-warn); }
+.fav-route-wait {
+  flex-shrink: 0;
+  min-width: 46px;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+.fav-route-wait.is-now { color: var(--brand); }
+.fav-route-remove {
+  flex-shrink: 0;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fav-route-remove:hover { color: var(--ink-primary); background: var(--bg-subtle); }
+}
+.fav-route-remove:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+
+.save-route-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ribbon-chip.is-active { background: var(--brand-soft); border-color: var(--brand); }
+.ribbon-chip.is-active .ribbon-label { color: var(--brand); }
