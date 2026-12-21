@@ -293,12 +293,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               Jadwal Stasiun
             </h1>
             <p className="view-subtitle">
-              Papan keberangkatan KRL &amp; KA Lokal dengan dukungan simpan offline
+              Kereta berikutnya dari stasiun pilihanmu, tetap bisa dibuka saat offline.
             </p>
           </div>
 
           <span
-            className={`badge ${isOffline || servedFromCache ? 'badge-warn' : 'badge-info'}`}
+            className={`badge ${isOffline || servedFromCache ? 'badge-warn' : 'badge-neutral'}`}
             data-testid="schedule-cache-badge"
           >
             {isOffline ? (

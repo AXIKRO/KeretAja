@@ -173,7 +173,7 @@ function getVariantTabShortLabel(mode: SafetyMode, planMode: PlanTimeMode = 'ARR
     case 'N':
       return 'Mepet';
     case 'N-1':
-      return 'Aman · disarankan';
+      return 'Aman';
     case 'N-2':
       return 'Santai';
   }
@@ -820,7 +820,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 id="origin-location"
                 testId="origin-location"
                 label="Dari Mana"
-                placeholder="Stasiun, alamat, atau link Google Maps"
+                placeholder="Stasiun atau alamat"
                 value={origin}
                 onChange={(val) => {
                   setOrigin(val);
@@ -855,7 +855,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 id="dest-location"
                 testId="dest-location"
                 label="Mau Ke Mana"
-                placeholder="Stasiun, kantor, atau link Google Maps"
+                placeholder="Stasiun, kantor, atau alamat"
                 value={destination}
                 onChange={(val) => {
                   setDestination(val);
@@ -1351,7 +1351,9 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 <React.Fragment key={`${leg.trainNo}-${leg.fromStationId}-${idx}`}>
                   {idx > 0 && (
                     <div className="timeline-step">
-                      <div className="timeline-time">{leg.departureTime}</div>
+                      <div className="timeline-time">
+                        {activeVariant.legs[idx - 1]?.arrivalTime ?? leg.departureTime}
+                      </div>
                       <div className="timeline-track">
                         <span
                           className="timeline-dot"
@@ -1366,7 +1368,6 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                         <div className="transfer-box">
                           <span>
                             <strong>Pindah kereta di {leg.fromStationName}</strong>
-                            {leg.transferStationNote ? ` · ${leg.transferStationNote}` : ''}
                           </span>
                           <span className="badge badge-neutral tabular-nums">
                             Tunggu {leg.transferWaitBeforeMin ?? 8} mnt
@@ -1651,7 +1652,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               type="button"
               id="show-on-map-btn"
               data-testid="show-on-map-btn"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary btn-sm btn-span"
               onClick={onShowOnMap}
             >
               <MapIcon size={15} aria-hidden="true" />
@@ -1668,8 +1669,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           <p className="data-note" data-testid="data-source-note">
             <Info size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <span>
-              {activePlan.dataSourceSummary}. Jam kereta bisa berbeda dari jadwal resmi KAI
-              Commuter, jadi cek ulang papan di stasiun. Dihitung {activePlan.generatedAtWib} WIB.
+              {activePlan.dataSourceSummary}. Jam kereta bisa berbeda, jadi cek ulang papan di
+              stasiun. Dihitung {activePlan.generatedAtWib} WIB.
             </span>
           </p>
         </div>

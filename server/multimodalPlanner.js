@@ -781,7 +781,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     ...(directFallback ? { directFallback } : {}),
     dataSourceSummary: hasDelay || hasReportedSource
       ? 'Jadwal perkiraan, dikoreksi laporan komunitas'
-      : 'Jadwal perkiraan (belum data resmi KAI)',
+      : 'Jadwal perkiraan, belum dari data resmi KAI Commuter',
     generatedAtWib: getCurrentWibHHMM(),
   };
 }
