@@ -19,7 +19,7 @@ import type {
   TransitConnector,
 } from '@shared/types';
 import { fetchStationAccess, fetchStationDepartures } from '../lib/api';
-import { NearbyPanel, PlatformPanel, hasPlatformInfo } from './StationGuidePanels';
+import { NearbyPanel, PlatformPanel, StationInfoRibbon, hasPlatformInfo } from './StationGuidePanels';
 
 export interface StationAccessSheetProps {
   stationId: string | null;
@@ -28,6 +28,7 @@ export interface StationAccessSheetProps {
   onSetAsOrigin: (station: Station) => void;
   onSetAsDest: (station: Station) => void;
   onOpenSchedule: (stationId: string) => void;
+  initialTab?: 'platforms' | 'nearby' | null;
 }
 
 type SheetTab = 'platforms' | 'access' | 'nearby' | 'schedule';
@@ -59,6 +60,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
   onSetAsOrigin,
   onSetAsDest,
   onOpenSchedule,
+  initialTab = null,
 }) => {
   const [activeTab, setActiveTab] = useState<SheetTab>('platforms');
   const [accessDetail, setAccessDetail] = useState<StationAccessDetail | null>(null);
@@ -76,7 +78,13 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
     }
 
     let cancelled = false;
-    setActiveTab(hasPlatformInfo(stationId) ? 'platforms' : 'access');
+    setActiveTab(
+      initialTab === 'nearby'
+        ? 'nearby'
+        : hasPlatformInfo(stationId)
+          ? 'platforms'
+          : 'access',
+    );
     setLoading(true);
     setErrorMsg(null);
 
@@ -192,6 +200,8 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
           </button>
         </header>
 
+        {stationId && <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />}
+
         <div className="sheet-tabs" role="tablist" aria-label="Detail stasiun">
           <button
             type="button"
@@ -227,7 +237,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
             onClick={() => setActiveTab('nearby')}
           >
             <MapPin size={14} aria-hidden="true" />
-            <span>Sekitar</span>
+            <span>Fasilitas</span>
           </button>
           <button
             type="button"

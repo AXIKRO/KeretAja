@@ -146,6 +146,11 @@ export const App: React.FC = () => {
     label: string;
   } | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
+  const [sheetInitialTab, setSheetInitialTab] = useState<'platforms' | 'nearby' | null>(null);
+  const handleOpenStationInfo = useCallback((stationId: string, tab: 'platforms' | 'nearby') => {
+    setSheetInitialTab(tab);
+    setSelectedStationId(stationId);
+  }, []);
 
   // Pin Picker Modal state
   const [pinTarget, setPinTarget] = useState<PinTarget>(null);
@@ -443,6 +448,7 @@ export const App: React.FC = () => {
             onConsumeInitialStation={handleConsumeInitialStation}
             onTrackTrainOnMap={handleTrackTrainOnMap}
             onPlanFromStation={handlePlanFromStation}
+            onOpenStationInfo={handleOpenStationInfo}
           />
                 )}
                 {activeTab === 'info' && (
@@ -547,6 +553,7 @@ export const App: React.FC = () => {
             onConsumeInitialStation={handleConsumeInitialStation}
             onTrackTrainOnMap={handleTrackTrainOnMap}
             onPlanFromStation={handlePlanFromStation}
+            onOpenStationInfo={handleOpenStationInfo}
           />
             )}
             {activeTab === 'info' && (
@@ -590,11 +597,15 @@ export const App: React.FC = () => {
 
       <StationAccessSheet
         stationId={selectedStationId}
-        onClose={() => setSelectedStationId(null)}
+        onClose={() => {
+          setSelectedStationId(null);
+          setSheetInitialTab(null);
+        }}
         onFocusCoords={handleSheetFocusCoords}
         onSetAsOrigin={handleSheetSetAsOrigin}
         onSetAsDest={handleSheetSetAsDest}
         onOpenSchedule={handleSheetOpenSchedule}
+        initialTab={sheetInitialTab}
       />
 
       {pinTarget !== null && (

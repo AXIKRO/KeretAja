@@ -1,7 +1,8 @@
 import React from 'react';
-import { Banknote, ExternalLink, Info, ParkingSquare, ShoppingBasket } from 'lucide-react';
+import { ArrowUpDown, Banknote, ExternalLink, Info, ParkingSquare, ShoppingBasket, TrainFront, Bath, Accessibility } from 'lucide-react';
 import platformsData from '../../data/station_platforms.json';
 import amenitiesData from '../../data/station_amenities.json';
+import facilitiesData from '../../data/station_facilities.json';
 
 interface TrackInfo {
   track: string;
@@ -34,6 +35,9 @@ type AmenityCategory = 'atm' | 'minimarket' | 'motorParking';
 const PLATFORMS = (platformsData as { stations: Record<string, StationPlatformEntry> }).stations;
 const AMENITIES = (amenitiesData as { stations: Record<string, Partial<Record<AmenityCategory, AmenityItem[]>>> })
   .stations;
+
+type FacilityKey = 'elevator' | 'escalator' | 'toilets';
+const FACILITIES = (facilitiesData as { stations: Record<string, Partial<Record<FacilityKey, number>>> }).stations;
 
 export function hasPlatformInfo(stationId: string): boolean {
   return Boolean(PLATFORMS[stationId]?.tracks?.length);
@@ -114,8 +118,29 @@ export const NearbyPanel: React.FC<{ stationId: string }> = ({ stationId }) => {
   const categories = (['minimarket', 'atm', 'motorParking'] as AmenityCategory[]).filter(
     (c) => entry?.[c]?.length,
   );
+  const fac = FACILITIES[stationId] || {};
   return (
     <div className="guide-stack" data-testid="nearby-panel">
+      <section>
+        <div className="section-title guide-cat-title">
+          <Accessibility size={15} aria-hidden="true" />
+          Di dalam stasiun
+        </div>
+        <ul className="amenity-list">
+          <li className="amenity-row">
+            <span>Lift</span>
+            <span className={`amenity-count${fac.elevator ? '' : ' is-unknown'}`}>{fac.elevator ? `${fac.elevator} tercatat` : 'Belum terdata'}</span>
+          </li>
+          <li className="amenity-row">
+            <span>Eskalator</span>
+            <span className={`amenity-count${fac.escalator ? '' : ' is-unknown'}`}>{fac.escalator ? `${fac.escalator} tercatat` : 'Belum terdata'}</span>
+          </li>
+          <li className="amenity-row">
+            <span>Toilet</span>
+            <span className={`amenity-count${fac.toilets ? '' : ' is-unknown'}`}>{fac.toilets ? `${fac.toilets} tercatat` : 'Belum terdata'}</span>
+          </li>
+        </ul>
+      </section>
       {categories.length === 0 ? (
         <div className="empty-state">Belum ada data fasilitas dalam 300 m dari stasiun ini.</div>
       ) : (
@@ -144,9 +169,61 @@ export const NearbyPanel: React.FC<{ stationId: string }> = ({ stationId }) => {
         ))
       )}
       <p className="guide-source">
-        Data dari OpenStreetMap, dalam radius 300 m. Bisa belum lengkap. KeretAja tidak berafiliasi dengan
+        Data dari OpenStreetMap: fasilitas sekitar dalam radius 300 m, lift dan eskalator dalam 200 m. Bisa belum
+        lengkap; "belum terdata" bukan berarti tidak ada. KeretAja tidak berafiliasi dengan
         atau disponsori oleh merek mana pun yang tampil di sini.
       </p>
+    </div>
+  );
+};
+
+export type RibbonTarget = 'platforms' | 'nearby';
+
+function nearest(stationId: string, cat: AmenityCategory): AmenityItem | null {
+  const list = AMENITIES[stationId]?.[cat];
+  return list && list.length ? list[0] : null;
+}
+
+/**
+ * One strip with everything a rider checks about a station: platforms, shops, cash, parking,
+ * lifts. Each chip opens the matching detail.
+ */
+export const StationInfoRibbon: React.FC<{
+  stationId: string;
+  onOpen?: (target: RibbonTarget) => void;
+  compact?: boolean;
+}> = ({ stationId, onOpen, compact = false }) => {
+  const tracks = PLATFORMS[stationId]?.tracks?.length || 0;
+  const mini = nearest(stationId, 'minimarket');
+  const atm = nearest(stationId, 'atm');
+  const park = nearest(stationId, 'motorParking');
+  const fac = FACILITIES[stationId] || {};
+
+  const chips: { key: string; icon: React.ReactNode; label: string; value: string; target: RibbonTarget }[] = [];
+  if (tracks) chips.push({ key: 'peron', icon: <TrainFront size={14} aria-hidden="true" />, label: 'Peron', value: `${tracks} jalur`, target: 'platforms' });
+  if (mini) chips.push({ key: 'mini', icon: <ShoppingBasket size={14} aria-hidden="true" />, label: amenityLabel(mini, 'minimarket'), value: `${mini.distM} m`, target: 'nearby' });
+  if (atm) chips.push({ key: 'atm', icon: <Banknote size={14} aria-hidden="true" />, label: 'ATM', value: `${atm.distM} m`, target: 'nearby' });
+  if (park) chips.push({ key: 'park', icon: <ParkingSquare size={14} aria-hidden="true" />, label: 'Parkir motor', value: `${park.distM} m`, target: 'nearby' });
+  if (fac.elevator) chips.push({ key: 'lift', icon: <ArrowUpDown size={14} aria-hidden="true" />, label: 'Lift', value: `${fac.elevator}`, target: 'nearby' });
+  if (fac.escalator) chips.push({ key: 'esc', icon: <ArrowUpDown size={14} aria-hidden="true" />, label: 'Eskalator', value: `${fac.escalator}`, target: 'nearby' });
+  if (fac.toilets) chips.push({ key: 'wc', icon: <Bath size={14} aria-hidden="true" />, label: 'Toilet', value: `${fac.toilets}`, target: 'nearby' });
+
+  if (chips.length === 0) return null;
+  return (
+    <div className={`station-ribbon${compact ? ' is-compact' : ''}`} aria-label="Info stasiun" data-testid="station-ribbon">
+      {chips.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          className="ribbon-chip"
+          onClick={() => onOpen?.(c.target)}
+          disabled={!onOpen}
+        >
+          {c.icon}
+          <span className="ribbon-label">{c.label}</span>
+          <span className="ribbon-value">{c.value}</span>
+        </button>
+      ))}
     </div>
   );
 };
