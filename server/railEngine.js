@@ -132,8 +132,8 @@ function getDelaySecForLine(lineId, activeDelaysByLine = {}) {
 
 function formatDataSource(delayMinutes) {
   return delayMinutes > 0
-    ? `Jadwal perkiraan, dikoreksi laporan (+${delayMinutes} mnt)`
-    : 'Jadwal perkiraan';
+    ? `Jadwal GAPEKA 2026, dikoreksi laporan (+${delayMinutes} mnt)`
+    : 'Jadwal GAPEKA 2026';
 }
 
 // --- Data Getters ---

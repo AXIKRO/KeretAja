@@ -393,7 +393,7 @@ export const App: React.FC = () => {
         <div className="offline-banner" role="status" data-testid="offline-banner">
           <WifiOff size={15} aria-hidden="true" />
           <span>
-            Kamu sedang offline. Jadwal yang tampil adalah salinan tersimpan.
+            Kamu sedang offline. Jadwal, peta skematik, info peron, dan rencana antar stasiun tetap jalan dari data di HP. Cari alamat butuh internet.
           </span>
         </div>
       )}

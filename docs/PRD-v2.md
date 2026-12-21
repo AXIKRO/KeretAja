@@ -25,8 +25,9 @@ Tujuan:
 | P1 | Perkiraan posisi kereta | Rincian kereta menunjukkan posisi perkiraan dan menit sampai stasiun kamu | Selesai, berlabel perkiraan |
 | P1 | Fasilitas sekitar 300 m | Minimarket, ATM, parkir motor dari OpenStreetMap, dengan jarak dan tautan arah | Selesai (62 stasiun) |
 | P1 | Disclaimer merek | Teks tidak berafiliasi dengan merek mana pun | Selesai |
-| P2 | Gerbong terdekat tangga transit | Hanya tampil jika ada sumber terpercaya | Belum ada sumber, tidak ditampilkan |
-| P2 | Nomor KA GAPEKA 2026 | Nomor dari data resmi | Belum ada sumber terbuka, nomor tetap perkiraan |
+| P2 | Gerbong terdekat tangga transit | Hanya tampil jika ada sumber terpercaya | Dicari ulang 21 Des: tidak ada sumber resmi; data komunitas (aplikasi tiba, berita detik) tanpa lisensi, jadi tidak dipakai |
+| P2 | Nomor KA GAPEKA 2026 | Nomor dari data resmi | Selesai: 1.172 perjalanan dari KP DJKA 116/2026 |
+| P2 | Mode offline | Jadwal, peta skematik, info stasiun, rencana antar stasiun tanpa sinyal | Selesai (cari alamat tetap butuh internet) |
 
 ## Sumber data dan batasan
 
@@ -35,13 +36,13 @@ Tujuan:
 - Geocoding: Photon dan Nominatim (gratis), dengan perluasan singkatan (Jl, Gg, Kel, Kec, jaksel, dll).
 - Google Places tidak dipakai karena butuh billing.
 - 168Railway tidak punya API publik; memakai datanya butuh izin pemiliknya.
-- GAPEKA 2026 belum tersedia sebagai data terbuka; jadwal tetap "Jadwal perkiraan".
+- Jadwal: GAPEKA 2026 resmi (KP DJKA 116 Tahun 2026, Kemenhub, berlaku 1 Des 2026), diekstrak ke `data/gapeka2026_krl_compact.txt` dan dibangun ulang dengan `node scripts/build-schedules.mjs`. Kereta fakultatif (nomor berakhiran F) tidak dimasukkan. Perjalanan tambahan dari KAI Commuter di luar keputusan ini belum tercatat. Stasiun baru: Jatake, Tigaraksa, Pondok Rajeg; "Telaga Murni" yang lama ternyata Cibitung.
 - Getar di iPhone tidak didukung browser; alarm memakai bunyi dan notifikasi.
 
 ## Di luar cakupan dan risiko
 
 - Kepadatan per gerbong (dibatalkan).
-- Mode offline penuh (jadwal sudah tersimpan offline; peta belum).
+- Peta dasar (ubin peta) saat offline; yang tampil peta skematik.
 - Risiko: jadwal perkiraan bisa beda dengan papan stasiun; pola jalur peron bisa berubah.
 
 ## Rencana uji

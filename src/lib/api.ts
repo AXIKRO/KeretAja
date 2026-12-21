@@ -94,6 +94,26 @@ export interface VoteReportPayload {
   voteType: VoteType;
 }
 
+function isNetworkFailure(err: unknown): boolean {
+  // fetch() rejects with a TypeError when there is no connection; a 5xx from a
+  // missing or broken backend counts too, so the local engine can answer.
+  if (err instanceof TypeError) return true;
+  return Boolean(err && typeof err === 'object' && (err as { serverDown?: boolean }).serverDown);
+}
+
+/** Try the server first; when offline or unreachable, answer from the local engine. */
+async function withOfflineFallback<T>(online: () => Promise<T>, offline: () => Promise<unknown>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return (await offline()) as T;
+  }
+  try {
+    return await online();
+  } catch (err) {
+    if (!isNetworkFailure(err)) throw err;
+    return (await offline()) as T;
+  }
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
@@ -119,14 +139,19 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
       parsed && typeof parsed === 'object' && 'error' in parsed && typeof (parsed as { error?: unknown }).error === 'string'
         ? (parsed as { error: string }).error
         : `Permintaan gagal (${response.status})`;
-    throw new Error(serverMessage);
+    const error = new Error(serverMessage) as Error & { serverDown?: boolean };
+    if (response.status >= 500 || (response.status === 404 && parsed === null)) error.serverDown = true;
+    throw error;
   }
 
   return parsed as T;
 }
 
 export function fetchStations(): Promise<StationsCatalogResponse> {
-  return requestJson<StationsCatalogResponse>('/api/v1/stations');
+  return withOfflineFallback(
+    () => requestJson<StationsCatalogResponse>('/api/v1/stations'),
+    () => import('./offlineEngine').then((m) => m.offlineStations()),
+  );
 }
 
 export function fetchNearbyStations(
@@ -139,12 +164,16 @@ export function fetchNearbyStations(
     lng: String(lng),
     limit: String(limit),
   });
-  return requestJson<{ stations: Station[] }>(`/api/v1/stations/nearby?${params.toString()}`);
+  return withOfflineFallback(
+    () => requestJson<{ stations: Station[] }>(`/api/v1/stations/nearby?${params.toString()}`),
+    () => import('./offlineEngine').then((m) => m.offlineNearbyStations(lat, lng, limit)),
+  );
 }
 
 export function fetchStationAccess(stationId: string): Promise<StationAccessDetail> {
-  return requestJson<StationAccessDetail>(
-    `/api/v1/stations/${encodeURIComponent(stationId)}/access`,
+  return withOfflineFallback(
+    () => requestJson<StationAccessDetail>(`/api/v1/stations/${encodeURIComponent(stationId)}/access`),
+    () => import('./offlineEngine').then((m) => m.offlineStationAccess(stationId)),
   );
 }
 
@@ -158,13 +187,20 @@ export function fetchStationDepartures(
   if (direction) params.set('direction', direction);
   const qs = params.toString();
   const suffix = qs ? `?${qs}` : '';
-  return requestJson<StationDeparturesResponse>(
-    `/api/v1/stations/${encodeURIComponent(stationId)}/departures${suffix}`,
+  return withOfflineFallback(
+    () =>
+      requestJson<StationDeparturesResponse>(
+        `/api/v1/stations/${encodeURIComponent(stationId)}/departures${suffix}`,
+      ),
+    () => import('./offlineEngine').then((m) => m.offlineStationDepartures(stationId, time, direction)),
   );
 }
 
 export function fetchTripDetail(trainNo: string): Promise<TripDetail> {
-  return requestJson<TripDetail>(`/api/v1/trips/${encodeURIComponent(trainNo)}`);
+  return withOfflineFallback(
+    () => requestJson<TripDetail>(`/api/v1/trips/${encodeURIComponent(trainNo)}`),
+    () => import('./offlineEngine').then((m) => m.offlineTripDetail(trainNo)),
+  );
 }
 
 export function fetchActiveTrains(lineIds?: string[]): Promise<ActiveTrainsResponse> {
@@ -174,18 +210,28 @@ export function fetchActiveTrains(lineIds?: string[]): Promise<ActiveTrainsRespo
   }
   const qs = params.toString();
   const suffix = qs ? `?${qs}` : '';
-  return requestJson<ActiveTrainsResponse>(`/api/v1/trains/live${suffix}`);
+  return withOfflineFallback(
+    () => requestJson<ActiveTrainsResponse>(`/api/v1/trains/live${suffix}`),
+    () => import('./offlineEngine').then((m) => m.offlineActiveTrains(lineIds)),
+  );
 }
 
 export function fetchRailGeometry(): Promise<RailGeometryCollection> {
-  return requestJson<RailGeometryCollection>('/api/v1/rail-geometry');
+  return withOfflineFallback(
+    () => requestJson<RailGeometryCollection>('/api/v1/rail-geometry'),
+    () => import('./offlineEngine').then((m) => m.offlineRailGeometry()),
+  );
 }
 
 export function postPlanJourney(req: JourneyPlanRequest): Promise<JourneyPlanResponse> {
-  return requestJson<JourneyPlanResponse>('/api/v1/plan/journey', {
-    method: 'POST',
-    body: JSON.stringify(req),
-  });
+  return withOfflineFallback(
+    () =>
+      requestJson<JourneyPlanResponse>('/api/v1/plan/journey', {
+        method: 'POST',
+        body: JSON.stringify(req),
+      }),
+    () => import('./offlineEngine').then((m) => m.offlinePlanJourney(req)),
+  );
 }
 
 export function searchGeoPlaces(
@@ -198,7 +244,10 @@ export function searchGeoPlaces(
     params.set('lat', String(lat));
     params.set('lng', String(lng));
   }
-  return requestJson<{ results: GeoSearchResult[] }>(`/api/v1/geo/search?${params.toString()}`);
+  return withOfflineFallback(
+    () => requestJson<{ results: GeoSearchResult[] }>(`/api/v1/geo/search?${params.toString()}`),
+    () => import('./offlineEngine').then((m) => m.offlineSearchPlaces(query)),
+  );
 }
 
 export function parseGoogleMapsUrl(url: string): Promise<ParsedGoogleMapsLocation> {

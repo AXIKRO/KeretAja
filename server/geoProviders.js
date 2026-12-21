@@ -393,14 +393,17 @@ export async function searchPlaces(query, biasLatLng = null) {
     const rawName = st.name || '';
     const displayName = /^stasiun\s+/i.test(rawName) ? rawName : `Stasiun ${rawName}`;
     const codeLabel = st.officialCode && st.officialCode !== st.id ? `${st.officialCode}/${st.id}` : st.id;
-    const score = scoreTextMatch(queryNorm, [
-      rawName,
-      displayName,
-      st.id,
-      st.officialCode || '',
-      ...(Array.isArray(st.aliases) ? st.aliases : []),
-      st.city,
-    ]);
+    // A station's own name beats a match on its city ("Bogor" -> Stasiun Bogor, not Citayam).
+    const score = Math.max(
+      scoreTextMatch(queryNorm, [
+        rawName,
+        displayName,
+        st.id,
+        st.officialCode || '',
+        ...(Array.isArray(st.aliases) ? st.aliases : []),
+      ]),
+      scoreTextMatch(queryNorm, [st.city]) * 0.5,
+    );
     if (score >= 25) {
       candidates.push({
         score: score + 10, // prioritize exact station matches

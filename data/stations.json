@@ -361,6 +361,23 @@
     "defaultTransferBufferMin": 6
   },
   {
+    "id": "PDRG",
+    "name": "Pondok Rajeg",
+    "city": "Kab. Bogor",
+    "lat": -6.4608,
+    "lng": 106.8243,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "BOGOR"
+    ],
+    "lineKm": {
+      "BOGOR": 41.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
     "id": "BJD",
     "name": "Bojong Gede",
     "city": "Kab. Bogor",
@@ -485,7 +502,7 @@
   },
   {
     "id": "TLM",
-    "name": "Telaga Murni",
+    "name": "Cibitung",
     "city": "Kab. Bekasi",
     "lat": -6.2544,
     "lng": 107.0847,
@@ -1051,6 +1068,23 @@
     "defaultTransferBufferMin": 6
   },
   {
+    "id": "JTK",
+    "name": "Jatake",
+    "city": "Kab. Tangerang",
+    "lat": -6.335,
+    "lng": 106.6066,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 31.1
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
     "id": "PRP",
     "name": "Parung Panjang",
     "city": "Kab. Bogor",
@@ -1114,6 +1148,23 @@
     ],
     "lineKm": {
       "RANGKAS": 48.2
+    },
+    "defaultEntryBufferMin": 10,
+    "defaultTransferBufferMin": 6
+  },
+  {
+    "id": "TGS",
+    "name": "Tigaraksa",
+    "city": "Kab. Tangerang",
+    "lat": -6.3288,
+    "lng": 106.4341,
+    "serviceType": "KRL",
+    "isTransferHub": false,
+    "lines": [
+      "RANGKAS"
+    ],
+    "lineKm": {
+      "RANGKAS": 50.6
     },
     "defaultEntryBufferMin": 10,
     "defaultTransferBufferMin": 6

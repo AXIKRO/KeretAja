@@ -96,7 +96,7 @@ const TripTrackingSummary: React.FC<{ trip: TripDetail; focusStationId: string |
       <div className="trip-tracking-label">Perkiraan posisi sekarang</div>
       <div className="trip-tracking-value">{position}</div>
       {focusLine && <div className="trip-tracking-focus">{focusLine}</div>}
-      <div className="trip-tracking-note">Dihitung dari jadwal perkiraan, bukan posisi GPS kereta.</div>
+      <div className="trip-tracking-note">Dihitung dari jadwal resmi GAPEKA 2026, bukan posisi GPS kereta.</div>
     </div>
   );
 };
@@ -174,27 +174,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         setHasCacheCopy(true);
       }
 
-      if (isOffline) {
-        if (cached) {
-          setDepartures(cached.departures);
-          setServedFromCache(true);
-          setCachedSavedAt(cached.savedAt);
-          setHasCacheCopy(true);
-        } else {
-          setDepartures([]);
-          setServedFromCache(false);
-          setErrorMsg(
-            'Mode offline aktif dan jadwal stasiun ini belum tersimpan di perangkat.',
-          );
-        }
-        setLoadingDeps(false);
-        return;
-      }
-
+      // Offline, fetchStationDepartures answers from the timetable built into the app,
+      // so every station works, not only the ones opened before.
       try {
         const res = await fetchStationDepartures(stationId, timeStr);
         setDepartures(res.departures);
-        setServedFromCache(false);
+        setServedFromCache(isOffline);
         setCachedSavedAt(null);
         await cacheStationDepartures(stationId, {
           station: res.station,
@@ -382,8 +367,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <>
                 <Database size={12} aria-hidden="true" />
                 {hasCacheCopy
-                  ? 'Jadwal perkiraan · tersimpan offline'
-                  : 'Jadwal perkiraan'}
+                  ? 'Jadwal GAPEKA 2026 · tersimpan offline'
+                  : 'Jadwal GAPEKA 2026'}
               </>
             )}
           </span>

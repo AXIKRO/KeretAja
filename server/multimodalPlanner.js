@@ -780,8 +780,8 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     },
     ...(directFallback ? { directFallback } : {}),
     dataSourceSummary: hasDelay || hasReportedSource
-      ? 'Jadwal perkiraan, dikoreksi laporan komunitas'
-      : 'Jadwal perkiraan, belum dari data resmi KAI Commuter',
+      ? 'Jadwal resmi GAPEKA 2026, dikoreksi laporan komunitas'
+      : 'Jadwal resmi GAPEKA 2026 (Kemenhub). Perjalanan tambahan atau perubahan mendadak bisa belum tercatat',
     generatedAtWib: getCurrentWibHHMM(),
   };
 }
