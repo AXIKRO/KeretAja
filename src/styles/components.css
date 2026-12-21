@@ -2477,3 +2477,133 @@
     height: calc(100dvh - var(--topbar-height));
   }
 }
+
+/* --- Station guide: platforms & nearby --- */
+
+.guide-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.track-list,
+.amenity-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.track-row,
+.amenity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.track-row + .track-row,
+.amenity-row + .amenity-row {
+  border-top: 1px solid var(--border);
+}
+
+.track-badge {
+  flex-shrink: 0;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.track-direction {
+  padding-top: 4px;
+  color: var(--ink-primary);
+}
+
+.amenity-row {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.amenity-dist {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-gps);
+}
+
+.guide-cat-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-source {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.guide-source a {
+  text-decoration: underline;
+}
+
+.sheet-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* --- Station pins on the map --- */
+
+.station-pin {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid #475569;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.station-pin.is-hub {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #fff;
+  background: #14171f;
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.station-pin.is-endpoint {
+  border-color: var(--brand);
+  border-width: 3px;
+}
+
+.station-pin.is-hub.is-endpoint {
+  background: var(--brand);
+  border-color: #fff;
+  border-width: 1.5px;
+}
+
+.station-map-label.is-minor {
+  display: none;
+}
+
+.show-minor-labels .station-map-label.is-minor {
+  display: block;
+}
+
+.station-marker-wrap:active .station-pin {
+  transform: scale(0.92);
+}

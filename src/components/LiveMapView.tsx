@@ -62,6 +62,10 @@ const LABELED_STATION_IDS = new Set([
 
 const KA_LOKAL_LINES = new Set(['MERAK', 'WALAHAR', 'JATILUHUR']);
 
+const MINOR_LABEL_ZOOM = 12.5;
+const STATION_GLYPH_SVG =
+  '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8 2 4 2.5 4 6v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2.2l2-2h3.6l2 2H18v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-3.6-4-8-4zM7.5 17a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>';
+
 const MAX_TAGGED_TRAINS = 6;
 
 function formatTrainCode(trainNo: string): string {
@@ -751,6 +755,20 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
   }, [mapReady, styleVersion, plannedOverlay, isRouteFocusActive, brandRed, theme]);
 
+  // Show every station name once the map is zoomed in far enough to fit them.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const sync = () => {
+      map.getContainer().classList.toggle('show-minor-labels', map.getZoom() >= MINOR_LABEL_ZOOM);
+    };
+    sync();
+    map.on('zoomend', sync);
+    return () => {
+      map.off('zoomend', sync);
+    };
+  }, [mapReady]);
+
   // Station markers with crisp pill labels
   useEffect(() => {
     const map = mapRef.current;
@@ -778,26 +796,30 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       btn.title = `Stasiun ${formatStationShortLabel(st)}`;
       btn.style.opacity = matchesFilter ? '1' : '0.2';
 
+      // Station pictogram: transfer hubs get a filled square with a train glyph,
+      // other stations a ringed dot. Every station carries a label; minor labels
+      // only show when zoomed in (see the zoom listener below).
       const dot = document.createElement('span');
-      const size = isPlanEndpoint ? 13 : st.isTransferHub ? 11 : 8;
-      dot.style.cssText = `display:block;width:${size}px;height:${size}px;border-radius:9999px;background:#fff;border:${
-        isPlanEndpoint ? `3px solid ${brandRed}` : st.isTransferHub ? `2.5px solid ${theme === 'dark' ? '#E2E8F0' : '#14171F'}` : '2px solid #64748B'
-      };box-shadow:0 1px 4px rgba(0,0,0,0.28);`;
+      dot.className = `station-pin${st.isTransferHub ? ' is-hub' : ''}${isPlanEndpoint ? ' is-endpoint' : ''}`;
+      if (st.isTransferHub) dot.innerHTML = STATION_GLYPH_SVG;
       btn.appendChild(dot);
 
-      if (showLabel) {
-        const lbl = document.createElement('span');
-        lbl.className = `station-map-label${isPlanEndpoint ? ' is-highlight' : ''}`;
-        lbl.textContent = formatStationShortLabel(st);
-        btn.appendChild(lbl);
-      }
+      const lbl = document.createElement('span');
+      lbl.className = `station-map-label${isPlanEndpoint ? ' is-highlight' : ''}${showLabel ? '' : ' is-minor'}`;
+      lbl.textContent = formatStationShortLabel(st);
+      btn.appendChild(lbl);
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         onSelectStationRef.current(st.id);
       });
 
-      const marker = new maplibregl.Marker({ element: btn, anchor: showLabel ? 'top' : 'center' })
+      // Anchor at the top, shifted up by half the pin, so the pin's centre sits on the station.
+      const marker = new maplibregl.Marker({
+        element: btn,
+        anchor: 'top',
+        offset: [0, st.isTransferHub ? -9 : -5],
+      })
         .setLngLat([st.lng, st.lat])
         .addTo(map);
       stationMarkersRef.current.set(st.id, marker);

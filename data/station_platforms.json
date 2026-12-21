@@ -1,0 +1,522 @@
+{
+  "generatedAt": "2026-12-21",
+  "note": "Track (jalur) directions transcribed and shortened from the station layout tables of Indonesian Wikipedia articles (fetched 2026-12-21). Only tracks with passenger service are listed; sidings, freight and intercity-only tracks are omitted. Wikipedia layouts can lag behind KAI Commuter operational changes, so treat as guidance and prefer on-site signage. transferCars is empty: only social-media posts and anecdotal commuter quotes were found, and they conflict with each other (car numbering depends on direction and train length).",
+  "stations": {
+    "MRI": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Bogor dan feeder dari/tujuan Jakarta Kota (arah Sudirman)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang tujuan Angke/Kampung Bandan via Angke (arah Sudirman)"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Cikarang tujuan Bekasi/Cikarang (arah Matraman)"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Cikarang tujuan Bekasi/Cikarang (arah Matraman)"
+        },
+        {
+          "track": "7",
+          "direction": "Commuter Line Basoetta dari/tujuan Bandara Soekarno-Hatta (arah BNI City)"
+        },
+        {
+          "track": "8",
+          "direction": "Commuter Line Basoetta dari/tujuan Manggarai atau Bogor (arah Depok Baru)"
+        },
+        {
+          "track": "9",
+          "direction": "Lantai 2: Commuter Line Bogor dan feeder dari/tujuan Jakarta Kota (arah Cikini)"
+        },
+        {
+          "track": "10",
+          "direction": "Lantai 2: Commuter Line Bogor tujuan Jakarta Kota (arah Cikini)"
+        },
+        {
+          "track": "11",
+          "direction": "Lantai 2: Commuter Line Bogor tujuan Bogor atau Nambo (arah Tebet)"
+        },
+        {
+          "track": "12",
+          "direction": "Lantai 2: Commuter Line Bogor dan feeder dari/tujuan Bogor atau Nambo (arah Tebet)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Manggarai"
+    },
+    "THB": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang tujuan Angke/Kampung Bandan (arah Duri)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang tujuan Bekasi/Cikarang via Manggarai (arah BNI City)"
+        },
+        {
+          "track": "3",
+          "direction": "Kedatangan Commuter Line Rangkasbitung dari Rangkasbitung (dari Palmerah)"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Rangkasbitung tujuan Rangkasbitung (arah Palmerah)"
+        },
+        {
+          "track": "6",
+          "direction": "Commuter Line Rangkasbitung tujuan Rangkasbitung (arah Palmerah)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Tanah_Abang"
+    },
+    "DU": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang tujuan Angke/Kampung Bandan (arah Angke)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang tujuan Bekasi/Cikarang (arah Tanah Abang)"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Basoetta tujuan Manggarai (arah BNI City)"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Basoetta tujuan Bandara Soekarno-Hatta (arah Rawa Buaya)"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Tangerang tujuan Tangerang (arah Grogol)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Duri"
+    },
+    "JNG": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang via Manggarai menuju Bekasi/Cikarang (arah Klender)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang via Manggarai menuju Angke/Kampung Bandan (arah Matraman)"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Cikarang via Pasar Senen menuju Angke/Kampung Bandan (arah Pondok Jati)"
+        },
+        {
+          "track": "6",
+          "direction": "Commuter Line Cikarang via Pasar Senen menuju Bekasi/Cikarang (arah Klender)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Jatinegara"
+    },
+    "KPB": {
+      "tracks": [
+        {
+          "track": "4",
+          "direction": "Sisi bawah: Commuter Line Cikarang menuju Cikarang via Manggarai (arah Angke)"
+        },
+        {
+          "track": "5",
+          "direction": "Sisi bawah: Commuter Line Cikarang menuju Cikarang via Pasar Senen (arah Rajawali)"
+        },
+        {
+          "track": "7",
+          "direction": "Sisi atas: Commuter Line Tanjung Priok menuju Jakarta Kota"
+        },
+        {
+          "track": "8",
+          "direction": "Sisi atas: Commuter Line Tanjung Priok menuju Tanjung Priuk (arah Ancol)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Kampung_Bandan"
+    },
+    "JAKK": {
+      "tracks": [
+        {
+          "track": "7",
+          "direction": "Commuter Line Tanjung Priok menuju Tanjung Priuk (arah Kampung Bandan)"
+        },
+        {
+          "track": "8",
+          "direction": "Commuter Line Bogor menuju Bogor (arah Jayakarta)"
+        },
+        {
+          "track": "9",
+          "direction": "Commuter Line Bogor menuju Bogor (arah Jayakarta)"
+        },
+        {
+          "track": "10",
+          "direction": "Commuter Line Bogor menuju Bogor (arah Jayakarta)"
+        },
+        {
+          "track": "11",
+          "direction": "Commuter Line Bogor menuju Bogor (arah Jayakarta)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Jakarta_Kota"
+    },
+    "SUD": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang menuju Angke dan Kampung Bandan via Manggarai (arah BNI City)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Cikarang via Manggarai (arah Manggarai)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Sudirman"
+    },
+    "BNI": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Basoetta menuju Bandara Soekarno-Hatta (arah Duri); Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Tanah Abang)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Basoetta menuju Manggarai; Commuter Line Cikarang menuju Cikarang via Manggarai (arah Sudirman)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_BNI_City"
+    },
+    "BKS": {
+      "tracks": [
+        {
+          "track": "4",
+          "direction": "Commuter Line Cikarang dari dan tujuan Kampung Bandan (arah Kranji)"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Cikarang menuju Kampung Bandan (arah Kranji)"
+        },
+        {
+          "track": "6",
+          "direction": "Commuter Line Cikarang menuju Cikarang (arah Bekasi Timur)"
+        },
+        {
+          "track": "7",
+          "direction": "Commuter Line Cikarang dari dan tujuan Cikarang (arah Bekasi Timur)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Bekasi"
+    },
+    "BOO": {
+      "tracks": [
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor dari dan tujuan Jakarta Kota"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Bogor dari dan tujuan Jakarta Kota"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Bogor dari dan tujuan Jakarta Kota"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Bogor dari dan tujuan Jakarta Kota"
+        },
+        {
+          "track": "6",
+          "direction": "Commuter Line Bogor dari dan tujuan Jakarta Kota"
+        },
+        {
+          "track": "7",
+          "direction": "Commuter Line Bogor dari dan tujuan Jakarta Kota"
+        },
+        {
+          "track": "8",
+          "direction": "Commuter Line Basoetta dari dan tujuan Bandara Soekarno-Hatta"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Bogor"
+    },
+    "DP": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Depok Baru)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor dari/menuju Jakarta Kota dan menuju Bogor/Nambo"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Bogor dari/menuju Jakarta Kota dan menuju Bogor/Nambo"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Bogor menuju Bogor/Nambo (arah Citayam)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Depok"
+    },
+    "CTA": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Depok)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Bogor/Nambo (arah Bojonggede/Pondok Rajeg)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Citayam"
+    },
+    "SRP": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Rangkasbitung menuju Rangkasbitung/Tigaraksa dan menuju Tanah Abang"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Rangkasbitung/Tigaraksa (arah Cisauk)"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Rawa Buntu)"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Rawa Buntu)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Serpong"
+    },
+    "PRP": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Rangkasbitung menuju Rangkasbitung/Tigaraksa (arah Cilejit)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Rangkasbitung/Tigaraksa (arah Cilejit)"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Jatake)"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Jatake)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Parung_Panjang"
+    },
+    "RK": {
+      "tracks": [
+        {
+          "track": "2",
+          "direction": "Commuter Line Merak dari dan ke Merak (arah Jambu Baru)"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Rangkasbitung dari dan ke Tanah Abang (arah Citeras)"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Rangkasbitung dari dan ke Tanah Abang (arah Citeras)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Rangkasbitung"
+    },
+    "TNG": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Tangerang dari dan menuju Duri"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Tangerang dari dan menuju Duri"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Tangerang dari dan menuju Duri"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Tangerang dari dan menuju Duri"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Tangerang"
+    },
+    "PSE": {
+      "tracks": [
+        {
+          "track": "6",
+          "direction": "Commuter Line Cikarang tujuan Kampung Bandan (arah Kemayoran)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Pasar_Senen"
+    },
+    "CKR": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang dari dan tujuan Angke/Kampung Bandan"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang dari dan tujuan Angke/Kampung Bandan"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Cikarang dari dan tujuan Angke/Kampung Bandan"
+        },
+        {
+          "track": "4",
+          "direction": "Commuter Line Cikarang dari dan tujuan Angke/Kampung Bandan"
+        },
+        {
+          "track": "5",
+          "direction": "Commuter Line Walahar dari/tujuan Purwakarta; Commuter Line Jatiluhur dari/tujuan Cikampek"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Cikarang"
+    },
+    "KBY": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Rangkasbitung menuju Rangkasbitung/Tigaraksa/Parung Panjang/Serpong (arah Pondok Ranji)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Palmerah)"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang; juga menuju Rangkasbitung/Tigaraksa/Parung Panjang/Serpong (bertanda *)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Kebayoran"
+    },
+    "PLM": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Rangkasbitung menuju Serpong/Parung Panjang/Tigaraksa/Rangkasbitung (arah Kebayoran)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Palmerah"
+    },
+    "AK": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang dari dan tujuan Cikarang/Bekasi/Tambun/Manggarai (arah Duri)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Kampung Bandan"
+        },
+        {
+          "track": "3",
+          "direction": "Commuter Line Cikarang menuju Cikarang via Manggarai (arah Duri)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Angke"
+    },
+    "RJW": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Cikarang menuju Bekasi/Cikarang via Pasar Senen (arah Kemayoran)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Kampung Bandan"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Rajawali"
+    },
+    "TPK": {
+      "tracks": [
+        {
+          "track": "2",
+          "direction": "Commuter Line Tanjung Priok menuju Jakarta Kota"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Tanjung_Priok"
+    },
+    "MER": {
+      "tracks": [
+        {
+          "track": "2",
+          "direction": "Commuter Line Merak dari dan ke Rangkasbitung (arah Krenceng)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Merak"
+    },
+    "CLG": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Merak tujuan Merak dan tujuan Rangkasbitung; juga sepur belok persilangan"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Merak tujuan Merak dan tujuan Rangkasbitung"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Cilegon"
+    },
+    "SRG": {
+      "tracks": [
+        {
+          "track": "2",
+          "direction": "Commuter Line Merak tujuan Merak dan tujuan Rangkasbitung"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Serang"
+    }
+  }
+}
