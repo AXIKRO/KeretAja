@@ -32,10 +32,18 @@ if (
       import('./components/LiveMapView').catch(() => {});
       import('./components/PinPickerModal').catch(() => {});
     };
-    if ('requestIdleCallback' in window) {
-      (window as Window & { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(warm);
-    } else {
-      setTimeout(warm, 4000);
-    }
+    // Wait until the first screen has settled (15 s, or the first tap or key), then use idle time,
+    // so caching the offline engine never competes with the first interaction.
+    let started = false;
+    const schedule = () => {
+      if (started) return;
+      started = true;
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+        .requestIdleCallback;
+      if (ric) ric(warm, { timeout: 10000 });
+      else setTimeout(warm, 2000);
+    };
+    window.setTimeout(schedule, 15000);
+    window.addEventListener('pointerdown', () => window.setTimeout(schedule, 3000), { once: true });
   });
 }

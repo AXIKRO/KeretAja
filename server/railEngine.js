@@ -423,11 +423,13 @@ export function getActiveTrains(
     if (!line) continue;
 
     const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
-    const effectiveSec = nowSec - delayMinutes * 60;
+    let effectiveSec = nowSec - delayMinutes * 60;
     const stops = trip.stops;
     const firstDep = stops[0][2];
     const lastArr = stops[stops.length - 1][1];
 
+    // After midnight, trips that started the evening before run on times above 24:00.
+    if (effectiveSec < firstDep && effectiveSec + 86400 <= lastArr) effectiveSec += 86400;
     if (effectiveSec < firstDep || effectiveSec > lastArr) continue;
 
     let pos = null;

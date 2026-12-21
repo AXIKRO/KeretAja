@@ -67,6 +67,60 @@ const STATION_GLYPH_SVG =
   '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8 2 4 2.5 4 6v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2.2l2-2h3.6l2 2H18v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-3.6-4-8-4zM7.5 17a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>';
 
 const MAX_TAGGED_TRAINS = 6;
+// The list and panels refresh every few seconds; the map layer moves trains smoothly on its own.
+const UI_TICK_MS = 5000;
+const MAP_FRAME_MS = 250;
+
+/** Seconds since midnight in Jakarta time, from the device clock (keeps moving between server polls). */
+function wibSecondsNow(): number {
+  return ((Date.now() / 1000 + 7 * 3600) % 86400 + 86400) % 86400;
+}
+
+/** Place each train between its last and next stop using the device clock. */
+function interpolateTrains(raw: ActiveTrainPosition[], nowSecOfDay: number): ActiveTrainPosition[] {
+  return raw.map((t) => {
+    if (
+      t.isCrowdsourced ||
+      typeof t.lastStationLat !== 'number' ||
+      typeof t.lastStationLng !== 'number' ||
+      typeof t.nextStationLat !== 'number' ||
+      typeof t.nextStationLng !== 'number' ||
+      typeof t.lastStopSec !== 'number' ||
+      typeof t.nextStopSec !== 'number'
+    ) {
+      return t;
+    }
+    // Trips that run past midnight keep counting above 24:00 in the timetable.
+    const simSec = t.lastStopSec >= 86400 && nowSecOfDay < 43200 ? nowSecOfDay + 86400 : nowSecOfDay;
+    const span = t.nextStopSec - t.lastStopSec;
+    if (span <= 0) return t;
+    const p = Math.max(0, Math.min(1, (simSec - t.lastStopSec) / span));
+    return {
+      ...t,
+      lat: t.lastStationLat + (t.nextStationLat - t.lastStationLat) * p,
+      lng: t.lastStationLng + (t.nextStationLng - t.lastStationLng) * p,
+      segmentProgress: Number(p.toFixed(3)),
+      nextStationEtaMin: Math.max(0, Math.ceil((t.nextStopSec - simSec) / 60)),
+    };
+  });
+}
+
+/** A white arrow drawn once into the map's sprite, tinted per line through icon-color (SDF). */
+function trainArrowImage(size = 48): ImageData {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.moveTo(size * 0.5, size * 0.12);
+  ctx.lineTo(size * 0.8, size * 0.84);
+  ctx.lineTo(size * 0.5, size * 0.66);
+  ctx.lineTo(size * 0.2, size * 0.84);
+  ctx.closePath();
+  ctx.fill();
+  return ctx.getImageData(0, 0, size, size);
+}
 
 function formatTrainCode(trainNo: string): string {
   return trainNo.startsWith('KA-') ? trainNo : `KA ${trainNo}`;
@@ -179,7 +233,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   const [railGeometry, setRailGeometry] = useState<RailGeometryCollection | null>(null);
   const [rawTrains, setRawTrains] = useState<ActiveTrainPosition[]>([]);
   const [interpTick, setInterpTick] = useState<number>(0);
-  const syncAnchorRef = useRef<{ baseNowSec: number; fetchedAtMs: number } | null>(null);
+  const rawTrainsRef = useRef<ActiveTrainPosition[]>([]);
   const [selectedTrip, setSelectedTrip] = useState<TripDetail | null>(null);
   const [followTrain, setFollowTrain] = useState<boolean>(false);
   const [useFallbackMap, setUseFallbackMap] = useState<boolean>(false);
@@ -206,7 +260,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const loadedThemeRef = useRef<'light' | 'dark'>(theme);
   const stationMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
-  const trainMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const planMarkersRef = useRef<maplibregl.Marker[]>([]);
   const focusMarkerRef = useRef<maplibregl.Marker | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
@@ -370,15 +423,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
             : [activeLineFilter];
       const res = await fetchActiveTrains(filterLines);
       const list = Array.isArray(res.trains) ? res.trains : [];
-      const firstServerNowSec = list.find((t) => typeof t.serverNowSec === 'number')?.serverNowSec;
-      let baseNowSec: number;
-      if (typeof firstServerNowSec === 'number') {
-        baseNowSec = firstServerNowSec;
-      } else {
-        const [hh = '0', mm = '0'] = String(res.wibTime || '00:00').split(':');
-        baseNowSec = (Number(hh) || 0) * 3600 + (Number(mm) || 0) * 60;
-      }
-      syncAnchorRef.current = { baseNowSec, fetchedAtMs: Date.now() };
+      rawTrainsRef.current = list;
       setRawTrains(list);
     } catch {}
   }, [activeLineFilter, isRouteFocusActive, plannedOverlay]);
@@ -398,7 +443,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       if (interpTimer === null) {
         interpTimer = window.setInterval(() => {
           setInterpTick((t) => (t + 1) % 100000);
-        }, 1000);
+        }, UI_TICK_MS);
       }
     };
 
@@ -432,37 +477,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const trains = useMemo(() => {
     void interpTick;
-    const anchor = syncAnchorRef.current;
-    if (!anchor) return rawTrains;
-    const elapsedSec = Math.max(0, (Date.now() - anchor.fetchedAtMs) / 1000);
-    const simSec = anchor.baseNowSec + elapsedSec;
-
-    return rawTrains.map((t) => {
-      if (
-        t.isCrowdsourced ||
-        typeof t.lastStationLat !== 'number' ||
-        typeof t.lastStationLng !== 'number' ||
-        typeof t.nextStationLat !== 'number' ||
-        typeof t.nextStationLng !== 'number' ||
-        typeof t.lastStopSec !== 'number' ||
-        typeof t.nextStopSec !== 'number'
-      ) {
-        return t;
-      }
-      const span = t.nextStopSec - t.lastStopSec;
-      if (span <= 0) return t;
-      const p = Math.max(0, Math.min(1, (simSec - t.lastStopSec) / span));
-      const lat = Number((t.lastStationLat + (t.nextStationLat - t.lastStationLat) * p).toFixed(5));
-      const lng = Number((t.lastStationLng + (t.nextStationLng - t.lastStationLng) * p).toFixed(5));
-      const nextStationEtaMin = Math.max(0, Math.ceil((t.nextStopSec - simSec) / 60));
-      return {
-        ...t,
-        lat,
-        lng,
-        segmentProgress: Number(p.toFixed(3)),
-        nextStationEtaMin,
-      };
-    });
+    return interpolateTrains(rawTrains, wibSecondsNow());
   }, [rawTrains, interpTick]);
 
   const visibleTrains = useMemo(() => {
@@ -549,8 +564,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     return () => {
       stationMarkersRef.current.forEach((m) => m.remove());
       stationMarkersRef.current.clear();
-      trainMarkersRef.current.forEach((m) => m.remove());
-      trainMarkersRef.current.clear();
       planMarkersRef.current.forEach((m) => m.remove());
       planMarkersRef.current = [];
       focusMarkerRef.current?.remove();
@@ -826,85 +839,121 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     }
   }, [mapReady, styleVersion, visibleStations, activeLineFilter, isRouteFocusActive, plannedOverlay, brandRed, theme]);
 
-  // Live train markers with animated directional arrows & X -> N route tags
+  // Live trains as one GeoJSON layer: the GPU draws them, so zooming and panning stay smooth,
+  // and positions come from the device clock, so they never jump back on a server refresh.
+  const trainLayerStateRef = useRef({
+    visible: [] as ActiveTrainPosition[],
+    selected: null as string | null,
+    routeFocus: false,
+    lineFilter: 'ALL',
+    brand: brandRed,
+  });
+  trainLayerStateRef.current = {
+    visible: visibleTrains,
+    selected: selectedTrainNo ?? null,
+    routeFocus: isRouteFocusActive,
+    lineFilter: activeLineFilter,
+    brand: brandRed,
+  };
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-
-    const activeIds = new Set(visibleTrains.map((t) => t.trainNo));
-    for (const [trainNo, marker] of trainMarkersRef.current.entries()) {
-      if (!activeIds.has(trainNo)) {
-        marker.remove();
-        trainMarkersRef.current.delete(trainNo);
-      }
+    const SRC = 'live-trains';
+    if (!map.hasImage('train-arrow')) {
+      map.addImage('train-arrow', trainArrowImage(), { sdf: true, pixelRatio: 2 });
+    }
+    if (!map.getSource(SRC)) {
+      map.addSource(SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'live-trains-dot',
+        type: 'circle',
+        source: SRC,
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['case', ['get', 'selected'], 9, 6.5], 14, ['case', ['get', 'selected'], 13, 10]],
+          'circle-color': ['get', 'color'],
+          'circle-stroke-width': ['case', ['get', 'crowd'], 2.5, 2],
+          'circle-stroke-color': ['case', ['get', 'crowd'], '#22C55E', '#ffffff'],
+        },
+      });
+      map.addLayer({
+        id: 'live-trains-arrow',
+        type: 'symbol',
+        source: SRC,
+        layout: {
+          'icon-image': 'train-arrow',
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.42, 14, 0.62],
+          'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+        paint: { 'icon-color': '#ffffff' },
+      });
+      map.addLayer({
+        id: 'live-trains-tag',
+        type: 'symbol',
+        source: SRC,
+        filter: ['get', 'tag'],
+        layout: {
+          'text-field': ['get', 'label'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 11,
+          'text-offset': [1.4, 0],
+          'text-anchor': 'left',
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(15,17,21,0.92)',
+          'text-halo-width': 6,
+        },
+      });
+      const select = (e: maplibregl.MapLayerMouseEvent) => {
+        const no = e.features?.[0]?.properties?.trainNo;
+        if (no) onSelectTrainRef.current(String(no));
+      };
+      map.on('click', 'live-trains-dot', select);
+      map.on('mouseenter', 'live-trains-dot', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'live-trains-dot', () => (map.getCanvas().style.cursor = ''));
     }
 
-    for (const train of visibleTrains) {
-      const isSelected = train.trainNo === selectedTrainNo;
-      const markerColor = isRouteFocusActive ? brandRed : train.colorHex;
-      // Tags only when few trains are on screen; with many they overlap into noise.
-      const showTag =
-        isSelected ||
-        (visibleTrains.length <= MAX_TAGGED_TRAINS &&
-          (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
-      const fromCode = train.currentOrLastStationId || train.currentOrLastStationName.slice(0, 4);
-      const toCode = train.nextStationId || train.headsign;
-      const routeTagText = `${formatTrainCode(train.trainNo)} · ${fromCode}${toCode ? ` → ${toCode}` : ''}`;
-
-      let existing = trainMarkersRef.current.get(train.trainNo);
-
-      if (!existing) {
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = 'train-marker-wrap';
-        el.setAttribute('data-testid', `train-marker-${train.trainNo}`);
-        el.setAttribute(
-          'aria-label',
-          `Kereta ${train.trainNo} dari ${train.currentOrLastStationName} ke ${train.nextStationName || train.headsign}`
-        );
-        el.title = routeTagText;
-
-        const dot = document.createElement('span');
-        dot.className = 'train-marker-dot';
-        dot.style.cssText = `border:${train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff'};background:${markerColor};box-shadow:0 0 0 5px ${markerColor}33,0 3px 10px rgba(0,0,0,0.32);transform:${isSelected ? 'scale(1.18)' : 'scale(1)'};`;
-        dot.innerHTML = `<svg class="train-arrow-svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(${train.bearing}deg)"><g class="train-arrow-chevron"><path d="M12 2L19.5 20L12 15.8L4.5 20L12 2Z"/></g></svg>`;
-        el.appendChild(dot);
-
-        const tag = document.createElement('span');
-        tag.className = 'train-marker-tag';
-        tag.textContent = routeTagText;
-        tag.style.display = showTag ? 'inline-block' : 'none';
-        el.appendChild(tag);
-
-        el.addEventListener('click', (e) => {
-          e.stopPropagation();
-          onSelectTrainRef.current(train.trainNo);
-        });
-        existing = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([train.lng, train.lat]).addTo(map);
-        trainMarkersRef.current.set(train.trainNo, existing);
-      } else {
-        existing.setLngLat([train.lng, train.lat]);
-        const el = existing.getElement();
-        el.title = routeTagText;
-        const dot = el.querySelector('.train-marker-dot') as HTMLElement | null;
-        if (dot) {
-          dot.style.backgroundColor = markerColor;
-          dot.style.border = train.isCrowdsourced ? '2.5px solid #22C55E' : '2.2px solid #fff';
-          dot.style.transform = isSelected ? 'scale(1.2)' : 'scale(1)';
-          dot.style.boxShadow = isSelected
-            ? `0 0 0 6px ${markerColor}44, 0 3px 12px rgba(0,0,0,0.42)`
-            : `0 0 0 4px ${markerColor}28, 0 2px 8px rgba(0,0,0,0.28)`;
-          const svg = dot.querySelector('svg');
-          if (svg) svg.style.transform = `rotate(${train.bearing}deg)`;
-        }
-        const tag = el.querySelector('.train-marker-tag') as HTMLElement | null;
-        if (tag) {
-          tag.textContent = routeTagText;
-          tag.style.display = showTag ? 'inline-block' : 'none';
-        }
-      }
-    }
-  }, [mapReady, styleVersion, visibleTrains, selectedTrainNo, isRouteFocusActive, activeLineFilter, brandRed]);
+    let raf = 0;
+    let last = 0;
+    const draw = (ts: number) => {
+      raf = requestAnimationFrame(draw);
+      if (ts - last < MAP_FRAME_MS || document.visibilityState === 'hidden') return;
+      last = ts;
+      const st = trainLayerStateRef.current;
+      const keep = new Set(st.visible.map((t) => t.trainNo));
+      const moving = interpolateTrains(
+        rawTrainsRef.current.filter((t) => keep.has(t.trainNo)),
+        wibSecondsNow(),
+      );
+      const tagAll = moving.length <= MAX_TAGGED_TRAINS && (st.routeFocus || st.lineFilter !== 'ALL');
+      const features = moving.map((t) => {
+        const fromCode = t.currentOrLastStationId || t.currentOrLastStationName.slice(0, 4);
+        const toCode = t.nextStationId || t.headsign;
+        const selected = t.trainNo === st.selected;
+        return {
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: [t.lng, t.lat] },
+          properties: {
+            trainNo: t.trainNo,
+            color: st.routeFocus ? st.brand : t.colorHex,
+            bearing: t.bearing || 0,
+            crowd: Boolean(t.isCrowdsourced),
+            selected,
+            tag: selected || tagAll || (moving.length <= MAX_TAGGED_TRAINS && KA_LOKAL_LINES.has(t.lineId)),
+            label: `${formatTrainCode(t.trainNo)} · ${fromCode}${toCode ? ` → ${toCode}` : ''}`,
+          },
+        };
+      });
+      (map.getSource(SRC) as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features });
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [mapReady, styleVersion]);
 
   // Blue GPS dot marker
   useEffect(() => {
