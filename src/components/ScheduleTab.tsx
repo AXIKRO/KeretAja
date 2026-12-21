@@ -174,27 +174,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         setHasCacheCopy(true);
       }
 
-      if (isOffline) {
-        if (cached) {
-          setDepartures(cached.departures);
-          setServedFromCache(true);
-          setCachedSavedAt(cached.savedAt);
-          setHasCacheCopy(true);
-        } else {
-          setDepartures([]);
-          setServedFromCache(false);
-          setErrorMsg(
-            'Mode offline aktif dan jadwal stasiun ini belum tersimpan di perangkat.',
-          );
-        }
-        setLoadingDeps(false);
-        return;
-      }
-
+      // Offline, fetchStationDepartures answers from the timetable built into the app,
+      // so every station works, not only the ones opened before.
       try {
         const res = await fetchStationDepartures(stationId, timeStr);
         setDepartures(res.departures);
-        setServedFromCache(false);
+        setServedFromCache(isOffline);
         setCachedSavedAt(null);
         await cacheStationDepartures(stationId, {
           station: res.station,

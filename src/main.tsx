@@ -26,7 +26,12 @@ if (
       // Service worker registration failed softly
     });
     // Fetch the offline engine once the page is idle so the service worker keeps it.
-    const warm = () => import('./lib/offlineEngine').then((m) => m.warmOfflineEngine());
+    const warm = () => {
+      import('./lib/offlineEngine').then((m) => m.warmOfflineEngine()).catch(() => {});
+      // Load the lazy screens too, so the map and pin picker open without signal.
+      import('./components/LiveMapView').catch(() => {});
+      import('./components/PinPickerModal').catch(() => {});
+    };
     if ('requestIdleCallback' in window) {
       (window as Window & { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(warm);
     } else {
