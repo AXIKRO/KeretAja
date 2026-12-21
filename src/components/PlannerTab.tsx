@@ -50,6 +50,7 @@ import {
 import { addRoutineTrip } from '../lib/storage';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
+import { AlightAlarm } from './AlightAlarm';
 
 export interface PlannerTabProps {
   stations: Station[];
@@ -230,6 +231,7 @@ function getCurrentWibHHMM(): string {
 }
 
 export const PlannerTab: React.FC<PlannerTabProps> = ({
+  stations,
   savedPlaces,
   preferences,
   activePlan,
@@ -1588,6 +1590,13 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
           {/* Action Buttons */}
           <div className="planner-actions-row" data-testid="planner-actions-row">
+            {activeVariant.legs.length > 0 && (
+              <AlightAlarm
+                lastLeg={activeVariant.legs[activeVariant.legs.length - 1]}
+                stations={stations}
+              />
+            )}
+
             <button
               type="button"
               id="toggle-reminder-btn"

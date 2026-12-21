@@ -2607,3 +2607,82 @@
 .station-marker-wrap:active .station-pin {
   transform: scale(0.92);
 }
+
+.alight-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.alight-filter select {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.alight-eta {
+  color: var(--ink-primary);
+}
+
+.trip-tracking {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.trip-tracking-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.trip-tracking-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.trip-tracking-focus {
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+
+.trip-tracking-note {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.alight-alarm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.alight-alarm .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.alight-alarm-msg {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.alight-alarm-msg.is-error {
+  color: var(--accent-danger);
+}

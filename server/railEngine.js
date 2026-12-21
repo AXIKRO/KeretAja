@@ -331,6 +331,10 @@ export function getStationDepartures(
       departureSec: effDepSec,
       countdownMin: Math.max(0, Math.round((effDepSec - nowSec) / 60)),
       stopsCount: trip.stops.length - entry.stopIdx - 1,
+      // Downstream stops, so the board can show only trains that reach a chosen station.
+      nextStops: trip.stops
+        .slice(entry.stopIdx + 1)
+        .map(([sid, arrSec]) => [sid, formatSecToHHMM(arrSec + delaySec + dayOffsetSec)]),
       estimatedArrivalTerminus: formatSecToHHMM(effTerminusArrSec),
       delayMinutes,
       dataSource: formatDataSource(delayMinutes),

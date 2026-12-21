@@ -54,6 +54,53 @@ function formatWibClockHHMM(): string {
   }).format(new Date());
 }
 
+function hhmmToMinutes(hhmm: string): number {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** Where this train probably is now and when it reaches the rider's station (schedule estimate). */
+const TripTrackingSummary: React.FC<{ trip: TripDetail; focusStationId: string | null }> = ({
+  trip,
+  focusStationId,
+}) => {
+  const nowMin = hhmmToMinutes(formatWibClockHHMM());
+  const stops = trip.stops;
+  const current = stops.find((s) => s.isCurrent);
+  const lastPassedIdx = stops.reduce((acc, s, i) => (s.passed ? i : acc), -1);
+  let position: string;
+  if (current) {
+    position = `Sedang berhenti di ${current.stationName}`;
+  } else if (lastPassedIdx === -1) {
+    position = `Belum berangkat dari ${stops[0].stationName} (jadwal ${stops[0].effectiveDepartureTime})`;
+  } else if (lastPassedIdx >= stops.length - 1) {
+    position = `Sudah tiba di ${stops[stops.length - 1].stationName}`;
+  } else {
+    position = `Antara ${stops[lastPassedIdx].stationName} dan ${stops[lastPassedIdx + 1].stationName}`;
+  }
+
+  const focus = focusStationId ? stops.find((s) => s.stationId === focusStationId) : undefined;
+  let focusLine: string | null = null;
+  if (focus) {
+    const depTime = focus.effectiveDepartureTime || focus.effectiveArrivalTime;
+    const minsLeft = hhmmToMinutes(depTime) - nowMin;
+    focusLine = focus.passed
+      ? `Kereta ini sudah lewat ${focus.stationName}.`
+      : minsLeft <= 0
+        ? `Kereta ini sedang di ${focus.stationName} (${depTime}).`
+        : `Tiba di ${focus.stationName} sekitar ${depTime}, ${minsLeft} mnt lagi. Pastikan kamu sudah di peron sebelum itu.`;
+  }
+
+  return (
+    <div className="trip-tracking" data-testid="trip-tracking-summary">
+      <div className="trip-tracking-label">Perkiraan posisi sekarang</div>
+      <div className="trip-tracking-value">{position}</div>
+      {focusLine && <div className="trip-tracking-focus">{focusLine}</div>}
+      <div className="trip-tracking-note">Dihitung dari jadwal perkiraan, bukan posisi GPS kereta.</div>
+    </div>
+  );
+};
+
 export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   stations,
   lines,
@@ -277,10 +324,35 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
     return Array.from(groups);
   }, [departures]);
 
+  // "Turun di": on shared lines (e.g. Tanah Abang toward Cikarang) only some trains
+  // reach a given station, so let the rider pick where they get off.
+  const [alightStationId, setAlightStationId] = useState<string>('');
+
+  const reachableStations = useMemo(() => {
+    const ids = new Set<string>();
+    for (const dep of departures) for (const [sid] of dep.nextStops ?? []) ids.add(sid);
+    return stations
+      .filter((st) => ids.has(st.id))
+      .sort((a, b) => a.name.localeCompare(b.name, 'id'));
+  }, [departures, stations]);
+
+  useEffect(() => {
+    setAlightStationId('');
+  }, [selectedStation?.id]);
+
+  const alightStationName = useMemo(
+    () => stations.find((st) => st.id === alightStationId)?.name ?? '',
+    [stations, alightStationId],
+  );
+
   const filteredDepartures = useMemo(() => {
-    if (selectedDirection === 'ALL') return departures;
-    return departures.filter((d) => d.directionGroup === selectedDirection);
-  }, [departures, selectedDirection]);
+    let list = departures;
+    if (selectedDirection !== 'ALL') list = list.filter((d) => d.directionGroup === selectedDirection);
+    if (alightStationId) {
+      list = list.filter((d) => (d.nextStops ?? []).some(([sid]) => sid === alightStationId));
+    }
+    return list;
+  }, [departures, selectedDirection, alightStationId]);
 
   const isFavorite = selectedStation ? favoriteIds.includes(selectedStation.id) : false;
 
@@ -570,6 +642,25 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             </button>
           </div>
 
+          {reachableStations.length > 0 && (
+            <label className="alight-filter">
+              <span>Turun di</span>
+              <select
+                id="schedule-alight-select"
+                data-testid="schedule-alight-select"
+                value={alightStationId}
+                onChange={(e) => setAlightStationId(e.target.value)}
+              >
+                <option value="">Semua tujuan</option>
+                {reachableStations.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {/* Single-Row Scrollable Direction Filter Chips */}
           {directionGroups.length > 0 && (
             <div className="scroll-chip-row" role="group" aria-label="Filter arah perjalanan">
@@ -718,6 +809,16 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   </div>
                   <div className="timeline-sub" style={{ fontSize: 11.5 }}>
                     Arah {dep.headsign} · {dep.stopsCount} stasiun
+                    {alightStationId &&
+                      (() => {
+                        const hit = (dep.nextStops ?? []).find(([sid]) => sid === alightStationId);
+                        return hit ? (
+                          <strong className="alight-eta">
+                            {' '}
+                            · Tiba di {alightStationName} {hit[1]}
+                          </strong>
+                        ) : null;
+                      })()}
                   </div>
                 </div>
               </div>
@@ -808,6 +909,10 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
               {tripError && (
                 <div className="warning-banner delay">{tripError}</div>
+              )}
+
+              {!loadingTrip && selectedTrip.stops.length > 0 && (
+                <TripTrackingSummary trip={selectedTrip} focusStationId={selectedStationId} />
               )}
 
               {!loadingTrip && selectedTrip.stops.length > 0 && (
