@@ -324,11 +324,13 @@ describe('KeretAja Backend Engine & Security Suite', () => {
     const active = getActiveTrains('08:00', null, {});
     assert.ok(active.length > 0);
     const target = active[0];
+    const nearLat = target.lat + 0.004;
+    const nearLng = target.lng + 0.004;
     const saved = submitTrainCheckin({
       trainNo: target.trainNo,
       clientId: 'passenger-1',
-      lat: -6.2123,
-      lng: 106.8222,
+      lat: nearLat,
+      lng: nearLng,
     });
     assert.equal(saved.count, 1);
 
@@ -338,8 +340,21 @@ describe('KeretAja Backend Engine & Security Suite', () => {
     assert.ok(found, 'Kereta hasil check-in harus muncul');
     assert.equal(found.isCrowdsourced, true);
     assert.equal(found.livePassengerCount, 1);
-    assert.ok(Math.abs(found.lat - (-6.2123)) < 1e-4);
-    assert.ok(Math.abs(found.lng - 106.8222) < 1e-4);
+    assert.ok(Math.abs(found.lat - nearLat) < 1e-4);
+    assert.ok(Math.abs(found.lng - nearLng) < 1e-4);
+
+    // A GPS point far from the scheduled position is ignored (wrong train or fake).
+    const farCheckins = { [target.trainNo.toUpperCase()]: { lat: target.lat - 0.3, lng: target.lng + 0.3, count: 1, ageMin: 0 } };
+    const farOverlay = getActiveTrains('08:00', [target.lineId], {}, farCheckins);
+    const farFound = farOverlay.find((t) => t.trainNo === target.trainNo);
+    assert.notEqual(farFound.isCrowdsourced, true);
+  });
+
+  it('Planner rejects empty or out-of-area coordinates instead of planning from 0,0', async () => {
+    const base = { mode: 'DEPART_NOW', targetTime: '08:00', destination: { stationId: 'MRI' } };
+    for (const origin of [{ label: 'x', lat: null, lng: null }, { label: 'x', lat: '', lng: '' }, { label: 'x', lat: 0, lng: 0 }]) {
+      await assert.rejects(() => planJourney({ ...base, origin }, {}), (err) => err?.statusCode === 400);
+    }
   });
 
   it('Stage 1 fixes: DEPART_NOW never yields past leaveOriginAt & station-to-station alt chips keep real distances', async () => {

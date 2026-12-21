@@ -1,6 +1,7 @@
 /* ==========================================================================
-   KeretAja Design System — Dual Light/Dark Transit Studio
-   Pure Vanilla CSS · Matches Light & Dark Reference Designs
+   KeretAja Design System — commuter wayfinding, utilitarian
+   Direction: station signage. Solid surfaces, hairlines, one red action,
+   line colours only where they mean a line. Times use tabular sans.
    ========================================================================== */
 
 /* --- App Shell & Top Navigation --- */
@@ -23,9 +24,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  background: var(--bg-glass);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
 }
 
@@ -94,11 +93,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 32px;
-  padding: 0 9px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--bg-surface-2);
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--ink-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -115,20 +116,24 @@
   transform: scale(0.95);
 }
 
+.theme-toggle-btn span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
 .clock-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 32px;
-  padding: 0 11px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border);
-  color: var(--ink-primary);
-  font-family: var(--font-mono);
+  padding: 0 2px;
+  color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -165,9 +170,9 @@
 }
 
 .view-title {
-  font-size: clamp(20px, 2.3vw, 24px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(22px, 2.3vw, 26px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   color: var(--ink-primary);
 }
@@ -191,9 +196,7 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: var(--bg-glass);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: var(--bg-surface);
   border-top: 1px solid var(--border);
 }
 
@@ -222,8 +225,23 @@
 }
 
 .nav-item.active {
-  color: var(--brand);
+  color: var(--ink-primary);
   font-weight: 700;
+}
+
+.bottom-nav .nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 30%;
+  right: 30%;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--brand);
+}
+
+.bottom-nav .nav-item.active svg {
+  color: var(--brand);
 }
 
 .nav-item.active svg {
@@ -337,11 +355,10 @@
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
 }
 
 .card-padded {
-  padding: 15px;
+  padding: 16px;
 }
 
 .card-tight {
@@ -357,12 +374,11 @@
 }
 
 .section-title {
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-muted);
-  margin-bottom: 8px;
+  letter-spacing: -0.005em;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
 }
 
 .divider {
@@ -381,8 +397,7 @@
   color: #FFFFFF;
   border: 1px solid var(--hero-border);
   border-radius: var(--radius-md);
-  padding: 16px 16px 14px;
-  box-shadow: var(--shadow-md);
+  padding: 18px 16px 14px;
   scroll-margin-top: calc(var(--topbar-height) + 12px);
 }
 
@@ -416,18 +431,16 @@
 }
 
 .hero-time {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(34px, 5vw, 42px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-size: clamp(40px, 6vw, 48px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
   line-height: 1;
   color: #FFFFFF;
 }
 
 .hero-time-unit {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--hero-muted);
 }
@@ -436,9 +449,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
@@ -508,7 +521,6 @@
 .btn-primary {
   background: var(--brand);
   color: #FFFFFF;
-  box-shadow: 0 6px 16px -4px var(--brand-glow);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -561,6 +573,9 @@
 
 .btn-full {
   width: 100%;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-size: 14.5px;
 }
 
 .input-group {
@@ -648,7 +663,7 @@
   border: none;
   background: transparent;
   padding: 8px 4px 8px 10px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
@@ -661,7 +676,7 @@
 }
 
 .time24-unit {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-weight: 700;
   color: var(--ink-muted);
@@ -727,17 +742,17 @@
 }
 
 .chip.active {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #FFFFFF;
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--bg-surface);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
+  padding: 3px 7px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
@@ -854,7 +869,7 @@
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 4px 6px 4px 10px;
+  padding: 8px 6px 8px 12px;
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -898,8 +913,8 @@
 .route-node-dest {
   width: 10px;
   height: 10px;
-  border-radius: 9999px;
-  background: var(--brand);
+  border-radius: 2px;
+  background: var(--ink-primary);
   flex-shrink: 0;
 }
 
@@ -912,18 +927,17 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  border: 2px solid var(--bg-surface);
-  background: var(--brand);
-  color: #FFFFFF;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 14px var(--brand-glow);
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  box-shadow: var(--shadow-xs);
+  transition: background-color var(--transition-fast), transform 160ms var(--ease-out);
 }
 
 .route-swap-float:hover {
-  background: var(--brand-hover);
-  transform: translateY(-50%) rotate(180deg);
+  background: var(--bg-subtle);
 }
 
 .route-swap-float:active {
@@ -952,8 +966,8 @@
   border: none;
   box-shadow: none;
   padding: 2px 114px 3px 0;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
 
@@ -1092,28 +1106,29 @@
 }
 
 .variant-tab.active {
-  border-color: var(--brand);
-  background: var(--brand-soft);
+  border-color: var(--ink-primary);
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--ink-primary);
 }
 
 .variant-tab-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .variant-tab.active .variant-tab-label {
-  color: var(--brand);
+  color: var(--ink-primary);
 }
 
 .variant-tab-time {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 15.5px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
 
@@ -1168,7 +1183,7 @@
 }
 
 .countdown-bar-clock {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 18px;
   font-weight: 700;
@@ -1190,7 +1205,7 @@
 }
 
 .timeline-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   font-weight: 700;
@@ -1354,17 +1369,11 @@
 
 .fare-cell-value {
   margin-top: 2px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 15.5px;
   font-weight: 700;
   color: var(--ink-primary);
-}
-
-.planner-actions-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
 }
 
 /* --- Schedule Departure Cards (matching reference card layout!) --- */
@@ -1430,7 +1439,7 @@
 }
 
 .departure-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 16.5px;
   font-weight: 700;
@@ -1439,7 +1448,7 @@
 }
 
 .departure-countdown {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   font-weight: 700;
@@ -1746,7 +1755,7 @@
   border-radius: var(--radius-pill);
   background: var(--hero-bg);
   color: #FFFFFF;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
 }
@@ -1848,7 +1857,7 @@
 }
 
 .stop-stepper-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-size: 10px;
   font-weight: 600;
@@ -2404,3 +2413,67 @@
 [data-testid="planner-results"] > :nth-child(2) { animation-delay: 40ms; }
 [data-testid="planner-results"] > :nth-child(3) { animation-delay: 80ms; }
 [data-testid="planner-results"] > :nth-child(n+4) { animation-delay: 110ms; }
+
+
+/* --- Planner result actions --- */
+
+.planner-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.planner-actions-row .btn {
+  justify-content: flex-start;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+}
+
+.planner-actions-row .btn-span {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+.data-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chip-meta {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.empty-hint {
+  padding: 4px 2px 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.chip-row-label {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding-right: 2px;
+}
+
+/* Full-screen map: stop above the fixed bottom nav so the stop stepper stays visible. */
+.map-frame-card.is-full-view {
+  height: calc(100dvh - var(--topbar-height) - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 960px) {
+  .map-frame-card.is-full-view {
+    height: calc(100dvh - var(--topbar-height));
+  }
+}

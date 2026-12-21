@@ -62,6 +62,8 @@ const LABELED_STATION_IDS = new Set([
 
 const KA_LOKAL_LINES = new Set(['MERAK', 'WALAHAR', 'JATILUHUR']);
 
+const MAX_TAGGED_TRAINS = 6;
+
 function formatTrainCode(trainNo: string): string {
   return trainNo.startsWith('KA-') ? trainNo : `KA ${trainNo}`;
 }
@@ -818,11 +820,11 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     for (const train of visibleTrains) {
       const isSelected = train.trainNo === selectedTrainNo;
       const markerColor = isRouteFocusActive ? brandRed : train.colorHex;
+      // Tags only when few trains are on screen; with many they overlap into noise.
       const showTag =
         isSelected ||
-        isRouteFocusActive ||
-        activeLineFilter !== 'ALL' ||
-        KA_LOKAL_LINES.has(train.lineId);
+        (visibleTrains.length <= MAX_TAGGED_TRAINS &&
+          (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
       const fromCode = train.currentOrLastStationId || train.currentOrLastStationName.slice(0, 4);
       const toCode = train.nextStationId || train.headsign;
       const routeTagText = `${formatTrainCode(train.trainNo)} · ${fromCode}${toCode ? ` → ${toCode}` : ''}`;
@@ -1079,7 +1081,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         })),
         pct,
         summary: `Kecepatan: ${selectedTrain.speedKmh} km/jam · Status: ${
-          selectedTrain.delayMinutes > 0 ? `Terlambat +${selectedTrain.delayMinutes} mnt` : 'Tepat Waktu'
+          selectedTrain.delayMinutes > 0 ? `Dilaporkan telat +${selectedTrain.delayMinutes} mnt` : 'Tanpa laporan telat'
         } · ${selectedTrain.dataSource}`,
       };
     }
@@ -1167,22 +1169,22 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   return (
     <div
-      className="map-frame-card"
-      style={{ height: isPanelMode ? '100%' : 'calc(100dvh - var(--topbar-height))' }}
+      className={`map-frame-card${isPanelMode ? '' : ' is-full-view'}`}
+      style={isPanelMode ? { height: '100%' } : undefined}
     >
       {/* Framed Map Header (matching image.png & image_2.png) */}
       <div className="map-frame-header">
         <div>
-          <div className="map-frame-title">Live Tracking Real-Time</div>
+          <div className="map-frame-title">Perkiraan posisi kereta</div>
           <div className="map-frame-sub">
             <span>{headerSubtitle}</span>
             {selectedTrain ? (
               <span className={`badge ${selectedTrain.isCrowdsourced ? 'badge-safe' : selectedTrain.delayMinutes > 0 ? 'badge-warn' : 'badge-safe'}`}>
                 {selectedTrain.isCrowdsourced
-                  ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
+                  ? `Laporan GPS (${selectedTrain.livePassengerCount ?? 1})`
                   : selectedTrain.delayMinutes > 0
-                    ? `Terlambat +${selectedTrain.delayMinutes} mnt`
-                    : 'Tepat Waktu'}
+                    ? `Dilaporkan telat +${selectedTrain.delayMinutes} mnt`
+                    : 'Dari jadwal'}
               </span>
             ) : (
               <span className="badge badge-neutral tabular-nums">{visibleTrains.length} kereta aktif</span>
@@ -1393,9 +1395,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 const fill = isRouteFocusActive ? brandRed : train.colorHex;
                 const showTag =
                   isSelected ||
-                  isRouteFocusActive ||
-                  activeLineFilter !== 'ALL' ||
-                  KA_LOKAL_LINES.has(train.lineId);
+                  (visibleTrains.length <= MAX_TAGGED_TRAINS &&
+                    (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
                 const fromCode = train.currentOrLastStationId || '';
                 const toCode = train.nextStationId || train.headsign;
                 return (
@@ -1496,7 +1497,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                           data-testid="telemetry-source-badge"
                         >
                           {selectedTrain.isCrowdsourced
-                            ? `GPS Live (${selectedTrain.livePassengerCount ?? 1})`
+                            ? `Laporan GPS (${selectedTrain.livePassengerCount ?? 1})`
                             : selectedTrain.delayMinutes > 0
                               ? `+${selectedTrain.delayMinutes} mnt · Jadwal`
                               : `Estimasi Jadwal (${selectedTrain.currentOrLastStationId} → ${selectedTrain.nextStationId || selectedTrain.headsign})`}

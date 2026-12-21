@@ -86,6 +86,8 @@ export function getCurrentWibHHMM() {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+const MAX_CHECKIN_OFFSET_M = 3000;
+
 export function haversineMeters(lat1, lng1, lat2, lng2) {
   const R = 6371000;
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -130,8 +132,8 @@ function getDelaySecForLine(lineId, activeDelaysByLine = {}) {
 
 function formatDataSource(delayMinutes) {
   return delayMinutes > 0
-    ? `Terkoreksi Laporan (+${delayMinutes} mnt)`
-    : 'Jadwal GAPEKA';
+    ? `Jadwal perkiraan, dikoreksi laporan (+${delayMinutes} mnt)`
+    : 'Jadwal perkiraan';
 }
 
 // --- Data Getters ---
@@ -182,7 +184,7 @@ export function getNearbyStations(lat, lng, limit = 5) {
 export function getStationAccess(stationId) {
   const station = getStationById(stationId);
   if (!station) return null;
-  const access = stationAccessData[stationId] || {
+  const access = stationAccessData[station.id] || stationAccessData[stationId] || {
     gates: [],
     parking: [],
     ojolDropoffs: [],
@@ -192,7 +194,7 @@ export function getStationAccess(stationId) {
     gates: access.gates || [],
     parking: access.parking || [],
     ojolDropoffs: access.ojolDropoffs || [],
-    transitConnectors: getTransitConnectors(stationId),
+    transitConnectors: getTransitConnectors(station.id),
   };
 }
 
@@ -525,13 +527,20 @@ export function getActiveTrains(
 
     if (pos) {
       const checkin = liveCheckinsByTrain?.[trip.trainNo.toUpperCase()];
-      if (checkin && Number.isFinite(checkin.lat) && Number.isFinite(checkin.lng)) {
+      // Only trust a passenger GPS point that sits near where the timetable puts
+      // the train; a far-off point is more likely a wrong train or a fake.
+      const nearSchedule =
+        checkin &&
+        Number.isFinite(checkin.lat) &&
+        Number.isFinite(checkin.lng) &&
+        haversineMeters(pos.lat, pos.lng, checkin.lat, checkin.lng) <= MAX_CHECKIN_OFFSET_M;
+      if (nearSchedule) {
         pos.lat = checkin.lat;
         pos.lng = checkin.lng;
         pos.isCrowdsourced = true;
         pos.livePassengerCount = checkin.count || 1;
         pos.lastCheckinAgoMin = checkin.ageMin ?? 0;
-        pos.dataSource = `GPS Penumpang Live (${pos.livePassengerCount})`;
+        pos.dataSource = `Laporan GPS penumpang (${pos.livePassengerCount})`;
       }
       active.push(pos);
     }
@@ -598,7 +607,7 @@ function buildRailLeg(segment, delayMinutes, transferWaitBeforeMin, transferStat
 
   if (transferWaitBeforeMin !== undefined) {
     leg.transferWaitBeforeMin = transferWaitBeforeMin;
-    leg.transferStationNote = `Transit di ${transferStationName} (buffer ${transferBufferMin} mnt)`;
+    leg.transferStationNote = `Waktu pindah peron ±${transferBufferMin} mnt`;
   }
 
   return leg;

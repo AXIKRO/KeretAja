@@ -38,6 +38,14 @@ function httpError(statusCode, message) {
   return err;
 }
 
+function serverClientKey(request) {
+  const ip =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+  return `ip:${ip}`;
+}
+
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -222,7 +230,7 @@ export async function onRequest(context) {
       return jsonResponse({
         wibTime: nowWib,
         trains,
-        trackingMode: 'HYBRID_GAPEKA_CROWDSOURCED',
+        trackingMode: 'SCHEDULE_ESTIMATE_CROWDSOURCED',
         crowdsourcedCount: Object.keys(liveCheckins).length,
       });
     }
@@ -232,11 +240,9 @@ export async function onRequest(context) {
       const limited = reportsWriteRateLimit(request);
       if (limited) return limited;
       const body = await readJsonBody(request);
-      const clientId =
-        body?.clientId ||
-        request.headers.get('x-client-id') ||
-        request.headers.get('cf-connecting-ip') ||
-        'anonymous';
+      // Identity comes from the network address, never from the request body,
+      // so one person cannot pose as several voters.
+      const clientId = serverClientKey(request);
       const saved = submitTrainCheckin({
         trainNo: body?.trainNo,
         clientId,
@@ -253,6 +259,8 @@ export async function onRequest(context) {
 
     // Multimodal journey planner
     if (method === 'POST' && pathname === '/api/v1/plan/journey') {
+      const limited = geoRateLimit(request);
+      if (limited) return limited;
       const body = await readJsonBody(request);
       const activeDelays = getActiveDelaysByLine();
       const result = await planJourney(body, activeDelays);
@@ -292,11 +300,9 @@ export async function onRequest(context) {
       const limited = reportsWriteRateLimit(request);
       if (limited) return limited;
       const body = await readJsonBody(request);
-      const clientId =
-        body?.clientId ||
-        request.headers.get('x-client-id') ||
-        request.headers.get('cf-connecting-ip') ||
-        'anonymous';
+      // Identity comes from the network address, never from the request body,
+      // so one person cannot pose as several voters.
+      const clientId = serverClientKey(request);
       const created = createReport({
         clientId,
         displayAuthor: body?.displayAuthor,
@@ -316,11 +322,9 @@ export async function onRequest(context) {
       if (limited) return limited;
       const body = await readJsonBody(request);
       const reportId = decodeURIComponent(voteMatch[1]);
-      const clientId =
-        body?.clientId ||
-        request.headers.get('x-client-id') ||
-        request.headers.get('cf-connecting-ip') ||
-        'anonymous';
+      // Identity comes from the network address, never from the request body,
+      // so one person cannot pose as several voters.
+      const clientId = serverClientKey(request);
       const updated = voteReport({
         clientId,
         reportId,

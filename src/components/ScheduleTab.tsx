@@ -310,8 +310,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <>
                 <Database size={12} aria-hidden="true" />
                 {hasCacheCopy
-                  ? 'Jadwal Resmi GAPEKA 2026 · Offline'
-                  : 'Jadwal Resmi GAPEKA 2026'}
+                  ? 'Jadwal perkiraan · tersimpan offline'
+                  : 'Jadwal perkiraan'}
               </>
             )}
           </span>
@@ -724,23 +724,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
               <div className="departure-card-foot">
                 <div className="chip-row" style={{ gap: 5 }}>
-                  {(() => {
-                    const [qh = 0, qm = 0] = queryTime.split(':').map(Number);
-                    const [nh = 0, nm = 0] = formatWibClockHHMM().split(':').map(Number);
-                    const nearRealNow = Math.abs((qh * 60 + qm) - (nh * 60 + nm)) <= 15;
-                    return !dep.isNextDay && nearRealNow && dep.countdownMin <= 15 && dep.countdownMin >= 0 ? (
-                      <span className="badge badge-live">Live</span>
-                    ) : null;
-                  })()}
                   {dep.isLastTrain && (
-                    <span className="badge badge-warn">Kereta Terakhir</span>
+                    <span className="badge badge-warn">Terakhir ke arah ini</span>
                   )}
-                  {dep.delayMinutes > 0 ? (
+                  {/* Only show delay when someone reported it; no report is not proof of "on time". */}
+                  {dep.delayMinutes > 0 && (
                     <span className="badge badge-danger tabular-nums">
-                      +{dep.delayMinutes} mnt
+                      Dilaporkan telat +{dep.delayMinutes} mnt
                     </span>
-                  ) : (
-                    <span className="badge badge-safe">Tepat Waktu</span>
                   )}
                 </div>
                 <span className="badge badge-neutral">

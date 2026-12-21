@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Footprints,
   Home,
+  Info,
   Map as MapIcon,
   Share2,
   ShieldCheck,
@@ -163,18 +164,18 @@ function getVariantTabShortLabel(mode: SafetyMode, planMode: PlanTimeMode = 'ARR
       case 'N':
         return 'Tercepat';
       case 'N-1':
-        return 'Berikutnya (+1)';
+        return 'Berikutnya';
       case 'N-2':
-        return 'Alternatif (+2)';
+        return 'Sesudahnya';
     }
   }
   switch (mode) {
     case 'N':
-      return 'N (Mepet)';
+      return 'Mepet';
     case 'N-1':
-      return 'N-1 (Aman ★)';
+      return 'Aman · disarankan';
     case 'N-2':
-      return 'N-2 (Santai)';
+      return 'Santai';
   }
 }
 
@@ -191,11 +192,11 @@ function getSafetyBadgeLabel(mode: SafetyMode, planMode: PlanTimeMode = 'ARRIVE_
   }
   switch (mode) {
     case 'N':
-      return 'Kereta Terakhir · N';
+      return 'Mepet';
     case 'N-1':
-      return 'Mode Aman · N-1';
+      return 'Aman';
     case 'N-2':
-      return 'Mode Santai · N-2';
+      return 'Santai';
   }
 }
 
@@ -208,6 +209,14 @@ function accessModeLabel(mode: AccessMode): string {
     case 'car':
       return 'Mobil';
   }
+}
+
+/** A sensible default for "arrive by": one hour from now, rounded up to 15 minutes. */
+function getDefaultArriveByHHMM(): string {
+  const [h, m] = getCurrentWibHHMM().split(':').map(Number);
+  const total = Math.ceil((h * 60 + m + 60) / 15) * 15;
+  const wrapped = total % (24 * 60);
+  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
 }
 
 function getCurrentWibHHMM(): string {
@@ -234,14 +243,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   onRoutineSaved,
   onShowOnMap,
 }) => {
-  const [origin, setOrigin] = useState<LocationInputValue | null>(
-    PRESET_SCENARIOS[0].origin,
-  );
-  const [destination, setDestination] = useState<LocationInputValue | null>(
-    PRESET_SCENARIOS[0].destination,
-  );
-  const [mode, setMode] = useState<PlanTimeMode>('ARRIVE_BY');
-  const [targetTime, setTargetTime] = useState<string>('10:00');
+  // Start empty: the user picks where they go. Nothing is planned until they ask.
+  const [origin, setOrigin] = useState<LocationInputValue | null>(null);
+  const [destination, setDestination] = useState<LocationInputValue | null>(null);
+  const [mode, setMode] = useState<PlanTimeMode>('DEPART_NOW');
+  const [targetTime, setTargetTime] = useState<string>(() => getDefaultArriveByHHMM());
   const [arrivalBufferMin, setArrivalBufferMin] = useState<number>(
     preferences.arrivalBufferMin,
   );
@@ -306,7 +312,9 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       const o = opts?.orig !== undefined ? opts.orig : origin;
       const d = opts?.dest !== undefined ? opts.dest : destination;
       if (!o || !d) {
-        setErrorMsg('Pilih lokasi asal dan tujuan terlebih dahulu.');
+        setErrorMsg(
+          !o ? 'Isi dulu lokasi asal kamu.' : 'Isi dulu tujuan kamu.',
+        );
         return;
       }
 
@@ -556,6 +564,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     if (!activePlan || !activeVariant) return null;
     const originName = activePlan.query.origin.label;
     const destName = activePlan.query.destination.label;
+    const originStationName = activePlan.selectedOriginStation.name;
     const legsSummary = activeVariant.legs
       .map(
         (l) =>
@@ -565,7 +574,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
     return {
       title: `Kereta ke ${destName} (Berangkat ${activeVariant.leaveOriginAt})`,
-      description: `Keluar dari ${originName} pukul ${activeVariant.leaveOriginAt} WIB menuju Stasiun ${activePlan.selectedOriginStation.name}.\n\nRute Rel (${activeVariant.safetyMode}):\n${legsSummary}\n\nEstimasi tiba: ${activeVariant.arriveDestinationAt} WIB`,
+      description: `${
+        activePlan.firstMile
+          ? `Keluar dari ${originName} pukul ${activeVariant.leaveOriginAt} WIB menuju Stasiun ${originStationName}.`
+          : `Naik kereta dari Stasiun ${originStationName} pukul ${activeVariant.railDepartureAt} WIB menuju ${destName}.`
+      }\n\nRute kereta:\n${legsSummary}\n\nPerkiraan tiba: ${activeVariant.arriveDestinationAt} WIB\nJadwal adalah perkiraan, cek ulang di stasiun.`,
       location: `Stasiun ${activePlan.selectedOriginStation.name}`,
       startHHMM: activeVariant.leaveOriginAt,
       endHHMM: activeVariant.arriveDestinationAt,
@@ -640,6 +653,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     if (urlInitializedRef.current || typeof window === 'undefined') return;
     urlInitializedRef.current = true;
     const sp = new URLSearchParams(window.location.search);
+    // Number(null) is 0, so a bare URL used to plan a trip from 0,0 on first load.
+    const hasRoute = ['from_lat', 'from_lng', 'to_lat', 'to_lng'].every(
+      (k) => (sp.get(k) ?? '').trim() !== '',
+    );
+    if (!hasRoute) return;
     const fLat = Number(sp.get('from_lat'));
     const fLng = Number(sp.get('from_lng'));
     const tLat = Number(sp.get('to_lat'));
@@ -726,15 +744,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     <section aria-labelledby="planner-heading" className="planner-form-stack">
       <header className="view-header">
         <h1 id="planner-heading" className="view-title">
-          Mau ke mana hari ini?
+          Mau ke mana?
         </h1>
         <p className="view-subtitle">
-          Hitung mundur jam berangkat KRL &amp; KA Lokal tanpa terburu-buru
+          Kami hitung kapan kamu harus keluar rumah supaya tidak ketinggalan kereta.
         </p>
       </header>
 
       {/* 1-Tap Commuter Shortcuts & Quick Presets */}
       <div className="scroll-chip-row" aria-label="Pintasan perjalanan & contoh rute populer">
+        {commuteShortcuts.length === 0 && (
+          <span className="chip-row-label" aria-hidden="true">Coba</span>
+        )}
         {commuteShortcuts.map((sc) => (
           <button
             key={sc.id}
@@ -788,22 +809,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           void runPlan({ scrollToResult: true });
         }}
       >
-        <div className="card-heading" style={{ marginBottom: 0 }}>
-          Rencanakan Perjalanan
-        </div>
-
         <div className="route-connector-card">
           <div className="route-connector-row">
             <div className="route-rail-col" aria-hidden="true">
               <span className="route-node-origin" />
             </div>
             <div className="route-field-stack">
-              <span className="route-field-kicker" aria-hidden="true">Dari:</span>
+              <span className="route-field-kicker" aria-hidden="true">Dari</span>
               <LocationInput
                 id="origin-location"
                 testId="origin-location"
                 label="Dari Mana"
-                placeholder="Stasiun, area, atau tautan Maps"
+                placeholder="Stasiun, alamat, atau link Google Maps"
                 value={origin}
                 onChange={(val) => {
                   setOrigin(val);
@@ -833,12 +850,12 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               <span className="route-node-dest" />
             </div>
             <div className="route-field-stack">
-              <span className="route-field-kicker" aria-hidden="true">Ke:</span>
+              <span className="route-field-kicker" aria-hidden="true">Ke</span>
               <LocationInput
                 id="dest-location"
                 testId="dest-location"
                 label="Mau Ke Mana"
-                placeholder="Stasiun tujuan, kantor, atau tautan Maps"
+                placeholder="Stasiun, kantor, atau link Google Maps"
                 value={destination}
                 onChange={(val) => {
                   setDestination(val);
@@ -862,7 +879,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               className={`segmented-btn${mode === 'ARRIVE_BY' ? ' active' : ''}`}
               onClick={() => setMode('ARRIVE_BY')}
             >
-              Tiba Pukul
+              Tiba sebelum
             </button>
             <button
               type="button"
@@ -871,7 +888,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               className={`segmented-btn${mode === 'DEPART_NOW' ? ' active' : ''}`}
               onClick={() => setMode('DEPART_NOW')}
             >
-              Berangkat
+              Berangkat sekarang
             </button>
           </div>
 
@@ -899,7 +916,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             aria-expanded={showBufferPanel}
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
-            Atur Buffer &amp; Moda ({accessModeLabel(accessMode)} · {arrivalBufferMin} mnt)
+            Ke stasiun naik {accessModeLabel(accessMode).toLowerCase()} · cadangan {arrivalBufferMin} mnt
             {showBufferPanel ? (
               <ChevronUp size={14} aria-hidden="true" />
             ) : (
@@ -911,7 +928,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             <div className="buffer-panel" data-testid="buffer-panel">
               <div className="input-group">
                 <div className="input-label">
-                  <label htmlFor="arrival-buffer-slider">Buffer Tiba di Tujuan</label>
+                  <label htmlFor="arrival-buffer-slider">Tiba lebih awal di tujuan</label>
                   <span className="tabular-nums">{arrivalBufferMin} mnt</span>
                 </div>
                 <input
@@ -929,7 +946,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
               <div className="input-group">
                 <div className="input-label">
-                  <label htmlFor="entry-buffer-slider">Buffer Masuk &amp; Tap-In Stasiun</label>
+                  <label htmlFor="entry-buffer-slider">Waktu masuk stasiun &amp; tap-in</label>
                   <span className="tabular-nums">{entryBufferMin} mnt</span>
                 </div>
                 <input
@@ -946,7 +963,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               </div>
 
               <div className="input-group">
-                <span className="input-label">Moda ke Stasiun Awal</span>
+                <span className="input-label">Ke stasiun naik apa?</span>
                 <div className="chip-row" role="group" aria-label="Pilih moda ke stasiun">
                   {(['motorcycle', 'walk', 'car'] as AccessMode[]).map((m) => (
                     <button
@@ -978,13 +995,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {loading ? (
             <>
               <span className="spinner" aria-hidden="true" />
-              Menghitung Rute...
+              Mencari kereta…
             </>
           ) : (
-            <>
-              <Clock size={16} aria-hidden="true" />
-              Hitung Jam Berangkat
-            </>
+            <>Cari kereta</>
           )}
         </button>
 
@@ -1002,7 +1016,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           <div className="warning-banner delay">
             <AlertTriangle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <strong>Belum ada kereta yang sesuai target waktu hari ini</strong>
+              <strong>Tidak ada kereta yang sampai tepat waktu hari ini</strong>
               <p style={{ marginTop: 4 }}>
                 {activePlan.message ||
                   'Jadwal kereta hari ini tidak mencukupi target waktu Anda. Coba majukan jam tiba atau gunakan perjalanan langsung.'}
@@ -1013,7 +1027,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {activePlan.nextDayFirstTrain && (
             <div className="card-tight" style={{ background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)' }}>
               <div className="section-title" style={{ marginBottom: 4 }}>
-                Kereta Pertama Esok Hari
+                Kereta pertama besok
               </div>
               <div style={{ fontSize: 13.5, fontWeight: 700 }} className="tabular-nums">
                 {activePlan.nextDayFirstTrain.lineName} ({activePlan.nextDayFirstTrain.trainNo})
@@ -1029,7 +1043,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {activePlan.directFallback && (
             <div className="card-tight" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
               <div className="section-title" style={{ marginBottom: 4 }}>
-                Alternatif Perjalanan Langsung (Ojol / Mobil)
+                Langsung naik ojol atau mobil
               </div>
               <div style={{ fontSize: 13.5 }} className="tabular-nums">
                 Estimasi <strong>{activePlan.directFallback.durationMin} mnt</strong> (
@@ -1046,7 +1060,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                   rel="noopener noreferrer"
                   className="btn btn-secondary btn-sm"
                 >
-                  Buka Rute di Google Maps
+                  Buka di Google Maps
                   <ExternalLink size={13} aria-hidden="true" />
                 </a>
               </div>
@@ -1060,7 +1074,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         <div className="planner-form-stack" data-testid="planner-results">
           {activePlan.plannedForTomorrow && (
             <div className="warning-banner" data-testid="tomorrow-banner">
-              <strong>Kereta hari ini sudah habis — rencana ini untuk besok pagi.</strong>
+              <strong>Kereta hari ini sudah habis. Rencana ini untuk besok pagi.</strong>
             </div>
           )}
           {/* Active Countdown Reminder Bar */}
@@ -1099,7 +1113,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             <div className="hero-departure-top">
               <div>
                 <div className="hero-kicker">
-                  Berangkat dari {activePlan.query.origin.label}
+                  Keluar dari {activePlan.query.origin.label} pukul
                 </div>
                 <div className="hero-time-row">
                   <div className="hero-time" data-testid="hero-leave-time">
@@ -1119,7 +1133,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 }`}
                 data-testid="hero-safety-badge"
               >
-                <ShieldCheck size={13} aria-hidden="true" />
+                <ShieldCheck size={13} aria-hidden="true" />{' '}
                 {getSafetyBadgeLabel(activeVariant.safetyMode, activePlan.query.mode)}
               </span>
             </div>
@@ -1236,7 +1250,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               {activePlan.alternativeOriginStations.length > 0 && (
                 <div>
                   <div className="section-title" style={{ marginBottom: 6 }}>
-                    Stasiun Keberangkatan
+                    Naik dari stasiun
                   </div>
                   <div className="chip-row">
                     {activePlan.alternativeOriginStations.map((st) => (
@@ -1249,8 +1263,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                         onClick={() => handleSelectOriginStationChip(st.stationId)}
                       >
                         {st.stationName}
-                        <span className="tabular-nums" style={{ opacity: 0.85 }}>
-                          ({st.accessMinutes}m{st.isBest ? ' · Terbaik' : ''})
+                        <span className="chip-meta">
+                          {st.accessMinutes} mnt{st.isBest ? ' · terbaik' : ''}
                         </span>
                       </button>
                     ))}
@@ -1261,7 +1275,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               {activePlan.alternativeDestStations.length > 0 && (
                 <div>
                   <div className="section-title" style={{ marginBottom: 6 }}>
-                    Stasiun Tujuan
+                    Turun di stasiun
                   </div>
                   <div className="chip-row">
                     {activePlan.alternativeDestStations.map((st) => (
@@ -1274,8 +1288,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                         onClick={() => handleSelectDestStationChip(st.stationId)}
                       >
                         {st.stationName}
-                        <span className="tabular-nums" style={{ opacity: 0.85 }}>
-                          ({st.accessMinutes}m{st.isDirect ? ' · Langsung' : ''})
+                        <span className="chip-meta">
+                          {st.accessMinutes} mnt{st.isDirect ? ' · tanpa transit' : ''}
                         </span>
                       </button>
                     ))}
@@ -1287,7 +1301,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
           {/* Vertical Multimodal Timeline */}
           <div className="card card-padded" data-testid="multimodal-timeline-card">
-            <div className="section-title">Rincian Perjalanan Multimodal</div>
+            <div className="section-title">Rincian perjalanan</div>
             <div className="timeline">
               {/* Step 1: First-mile */}
               <div className="timeline-step">
@@ -1298,7 +1312,9 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 </div>
                 <div className="timeline-content">
                   <div className="timeline-title">
-                    Menuju Stasiun {activePlan.selectedOriginStation.name}
+                    {activePlan.firstMile
+                      ? `Menuju Stasiun ${activePlan.selectedOriginStation.name}`
+                      : `Di Stasiun ${activePlan.selectedOriginStation.name}`}
                   </div>
                   {activePlan.firstMile ? (
                     <div className="timeline-sub">
@@ -1308,7 +1324,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                       {activePlan.firstMile.trafficLabel})
                     </div>
                   ) : (
-                    <div className="timeline-sub">Langsung di area stasiun asal</div>
+                    <div className="timeline-sub">Kamu sudah di stasiun</div>
                   )}
                 </div>
               </div>
@@ -1322,10 +1338,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 </div>
                 <div className="timeline-content">
                   <div className="timeline-title">
-                    Masuk &amp; Tap-In Stasiun {activePlan.selectedOriginStation.name}
+                    Masuk &amp; tap-in
                   </div>
                   <div className="timeline-sub">
-                    Buffer masuk {activePlan.query.entryBufferMin} mnt menuju peron keberangkatan
+                    {activePlan.query.entryBufferMin} mnt untuk ke peron
                   </div>
                 </div>
               </div>
@@ -1349,11 +1365,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                       <div className="timeline-content">
                         <div className="transfer-box">
                           <span>
-                            <strong>Transit di {leg.fromStationName}</strong>
+                            <strong>Pindah kereta di {leg.fromStationName}</strong>
                             {leg.transferStationNote ? ` · ${leg.transferStationNote}` : ''}
                           </span>
                           <span className="badge badge-neutral tabular-nums">
-                            Jeda {leg.transferWaitBeforeMin ?? 8} mnt
+                            Tunggu {leg.transferWaitBeforeMin ?? 8} mnt
                           </span>
                         </div>
                       </div>
@@ -1393,7 +1409,9 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                         {leg.arrivalTime}) · <strong>{leg.durationMin} mnt</strong> ·{' '}
                         {leg.stopsCount} stasiun ·{' '}
                         {leg.fareIncludedInKrlTap
-                          ? 'Terintegrasi 1× tap-in KRL'
+                          ? leg.fareIdr > 0
+                            ? `+${formatIdr(leg.fareIdr)} (tetap 1× tap KRL)`
+                            : 'sudah termasuk tap KRL'
                           : formatIdr(leg.fareIdr)}
                       </div>
                       <div className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
@@ -1414,10 +1432,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 </div>
                 <div className="timeline-content">
                   <div className="timeline-title">
-                    Keluar Peron Stasiun {activePlan.selectedDestStation.name}
+                    Keluar di Stasiun {activePlan.selectedDestStation.name}
                   </div>
                   <div className="timeline-sub">
-                    Tap-out &amp; jalan keluar stasiun ({activePlan.query.exitBufferMin} mnt)
+                    Tap-out &amp; keluar stasiun ({activePlan.query.exitBufferMin} mnt)
                   </div>
                 </div>
               </div>
@@ -1437,7 +1455,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                 <div className="timeline-content">
                   <div className="timeline-title">Tiba di {activePlan.query.destination.label}</div>
                   <div className="timeline-sub">
-                    Total durasi perjalanan <strong>{activeVariant.totalDurationMin} mnt</strong>
+                    Total <strong>{activeVariant.totalDurationMin} mnt</strong> dari pintu ke pintu
                   </div>
                 </div>
               </div>
@@ -1448,7 +1466,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {activePlan.lastMileOptions.length > 0 && (
             <div className="card card-padded planner-form-stack" data-testid="last-mile-section">
               <div className="section-title" style={{ marginBottom: 0 }}>
-                Perbandingan Lanjutan dari Stasiun {activePlan.selectedDestStation.name}
+                Dari Stasiun {activePlan.selectedDestStation.name} ke tujuan
               </div>
 
               <div className="last-mile-grid">
@@ -1533,18 +1551,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {/* Fare Summary */}
           <div className="card card-padded planner-form-stack" data-testid="fare-summary-card">
             <div className="section-title" style={{ marginBottom: 0 }}>
-              Ringkasan Tarif Perjalanan
+              Perkiraan biaya
             </div>
 
             <div className="fare-summary">
               <div>
-                <div className="fare-cell-label">Estimasi Hemat (Jalan / Transum)</div>
+                <div className="fare-cell-label">Paling hemat</div>
                 <div className="fare-cell-value" data-testid="fare-total-hemat">
                   {formatIdr(activeVariant.fareBreakdown.totalHematIdr)}
                 </div>
               </div>
               <div>
-                <div className="fare-cell-label">Estimasi Cepat (Ojol)</div>
+                <div className="fare-cell-label">Paling cepat (pakai ojol)</div>
                 <div className="fare-cell-value" data-testid="fare-total-cepat">
                   {formatIdr(activeVariant.fareBreakdown.totalCepatIdr)}
                 </div>
@@ -1553,16 +1571,16 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
             <div className="timeline-sub" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
               <span>
-                Tarif KRL: <strong>{formatIdr(activeVariant.fareBreakdown.krlFareIdr)}</strong>
+                Tiket KRL: <strong>{formatIdr(activeVariant.fareBreakdown.krlFareIdr)}</strong>
               </span>
               {activeVariant.fareBreakdown.kaLokalFareIdr > 0 && (
                 <span>
-                  Tarif KA Lokal (Access by KAI):{' '}
+                  Tiket KA Lokal (Access by KAI):{' '}
                   <strong>{formatIdr(activeVariant.fareBreakdown.kaLokalFareIdr)}</strong>
                 </span>
               )}
               <span>
-                Total Rel: <strong>{formatIdr(activeVariant.fareBreakdown.railTotalIdr)}</strong>
+                Total kereta: <strong>{formatIdr(activeVariant.fareBreakdown.railTotalIdr)}</strong>
               </span>
             </div>
           </div>
@@ -1573,7 +1591,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               type="button"
               id="toggle-reminder-btn"
               data-testid="toggle-reminder-btn"
-              className={`btn btn-sm ${reminderActive ? 'btn-primary' : 'btn-secondary'}`}
+              className={`btn btn-sm btn-span ${reminderActive ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => void handleToggleReminder()}
             >
               {reminderActive ? (
@@ -1581,7 +1599,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               ) : (
                 <Bell size={15} aria-hidden="true" />
               )}
-              {reminderActive ? 'Pengingat Aktif' : 'Aktifkan Pengingat'}
+              {reminderActive ? 'Pengingat aktif' : 'Ingatkan saya saat harus berangkat'}
             </button>
 
             <a
@@ -1593,7 +1611,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               className="btn btn-secondary btn-sm"
             >
               <Calendar size={15} aria-hidden="true" />
-              Simpan ke Google Calendar
+              Google Calendar
             </a>
 
             <button
@@ -1615,7 +1633,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               onClick={handleSaveRoutine}
             >
               <BookmarkPlus size={15} aria-hidden="true" />
-              Simpan Rute Rutin
+              Simpan rute
             </button>
 
             <button
@@ -1626,18 +1644,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
               onClick={() => void handleShareRoute()}
             >
               <Share2 size={15} aria-hidden="true" />
-              Bagikan Link
+              Bagikan
             </button>
 
             <button
               type="button"
               id="show-on-map-btn"
               data-testid="show-on-map-btn"
-              className="btn btn-primary btn-sm"
+              className="btn btn-secondary btn-sm"
               onClick={onShowOnMap}
             >
               <MapIcon size={15} aria-hidden="true" />
-              Lihat di Peta
+              Lihat di peta
             </button>
           </div>
 
@@ -1647,8 +1665,12 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             </div>
           )}
 
-          <p className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-            {activePlan.dataSourceSummary} · Diperbarui {activePlan.generatedAtWib} WIB
+          <p className="data-note" data-testid="data-source-note">
+            <Info size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              {activePlan.dataSourceSummary}. Jam kereta bisa berbeda dari jadwal resmi KAI
+              Commuter, jadi cek ulang papan di stasiun. Dihitung {activePlan.generatedAtWib} WIB.
+            </span>
           </p>
         </div>
       )}
