@@ -1,0 +1,51 @@
+# PRD KeretAja v2: fitur peluncuran
+
+Salinan repo dari Claude Doc "PRD KeretAja v2: fitur peluncuran" (21 Des 2026).
+
+## Ringkasan dan tujuan
+
+KeretAja membantu penumpang KRL Jabodetabek dan KA Lokal tahu kapan harus keluar rumah, naik dari stasiun mana, dan turun di mana. Versi 2 menambah panduan stasiun, rute pintu ke pintu dari alamat, alarm turun, dan filter tujuan, tanpa API berbayar dan tanpa mengarang data jadwal.
+
+Tujuan:
+- Orang bisa mengetik alamat (mis. Jl. Radio Dalam) dan tujuan (mis. Cilegon Center Mall) lalu dapat rencana lengkap.
+- Di stasiun transit, orang tahu jalur peron mana untuk arah mana.
+- Orang tidak kelewatan stasiun tujuan.
+- Semua angka yang bukan data resmi diberi label "perkiraan".
+
+## Fitur dan kriteria terima
+
+| Prioritas | Fitur | Kriteria terima | Status |
+|---|---|---|---|
+| P0 | Pencarian alamat | "Jl. Radio Dalam" dan "Cilegon Center Mall" muncul di saran dan bisa dipilih | Selesai |
+| P0 | Rute pintu ke pintu | Rencana berisi ke stasiun, kereta, transit, keluar stasiun, ke tujuan; 2 sampai 4 pilihan stasiun naik dan turun | Selesai |
+| P0 | Ikon stasiun di peta | Semua stasiun punya pin; stasiun transit lebih menonjol; label kecil muncul saat zoom | Selesai |
+| P0 | Popup stasiun: arah peron | Tab Peron berisi jalur dan arah, dengan sumber | Selesai (26 stasiun) |
+| P0 | Filter tujuan ("Turun di") | Di Tanah Abang, pilih Cikarang hanya menampilkan kereta yang berhenti di Cikarang | Selesai |
+| P1 | Alarm turun | Getar dan bunyi satu stasiun sebelum tujuan, pakai GPS | Selesai (perlu layar menyala; iPhone tidak bisa getar dari web) |
+| P1 | Perkiraan posisi kereta | Rincian kereta menunjukkan posisi perkiraan dan menit sampai stasiun kamu | Selesai, berlabel perkiraan |
+| P1 | Fasilitas sekitar 300 m | Minimarket, ATM, parkir motor dari OpenStreetMap, dengan jarak dan tautan arah | Selesai (62 stasiun) |
+| P1 | Disclaimer merek | Teks tidak berafiliasi dengan merek mana pun | Selesai |
+| P2 | Gerbong terdekat tangga transit | Hanya tampil jika ada sumber terpercaya | Belum ada sumber, tidak ditampilkan |
+| P2 | Nomor KA GAPEKA 2026 | Nomor dari data resmi | Belum ada sumber terbuka, nomor tetap perkiraan |
+
+## Sumber data dan batasan
+
+- Peta, fasilitas sekitar: OpenStreetMap (ODbL), disimpan sebagai berkas statis.
+- Tata letak peron: tabel tata letak di id.wikipedia, ditautkan di setiap stasiun.
+- Geocoding: Photon dan Nominatim (gratis), dengan perluasan singkatan (Jl, Gg, Kel, Kec, jaksel, dll).
+- Google Places tidak dipakai karena butuh billing.
+- 168Railway tidak punya API publik; memakai datanya butuh izin pemiliknya.
+- GAPEKA 2026 belum tersedia sebagai data terbuka; jadwal tetap "Jadwal perkiraan".
+- Getar di iPhone tidak didukung browser; alarm memakai bunyi dan notifikasi.
+
+## Di luar cakupan dan risiko
+
+- Kepadatan per gerbong (dibatalkan).
+- Mode offline penuh (jadwal sudah tersimpan offline; peta belum).
+- Risiko: jadwal perkiraan bisa beda dengan papan stasiun; pola jalur peron bisa berubah.
+
+## Rencana uji
+
+- Unit test: `npm run test:unit` (mesin, filter tujuan, data stasiun, singkatan alamat).
+- `tsc --noEmit` dan `npm run build` bersih.
+- Uji manual di preview Cloudflare dengan lebar layar ponsel: alamat ke Cilegon, popup Manggarai (Peron, Sekitar), filter Tanah Abang ke Cikarang, rincian kereta.
