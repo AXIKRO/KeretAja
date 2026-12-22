@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Clock,
   Crosshair,
@@ -129,6 +129,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const [loadingNearby, setLoadingNearby] = useState<boolean>(false);
 
   const [queryTime, setQueryTime] = useState<string>(() => formatWibClockHHMM());
+  // Live mode follows the WIB clock until the rider types a time of their own.
+  const [isLive, setIsLive] = useState<boolean>(true);
+  // True when the next load comes from the clock, so it must not blank the board.
+  const clockTickRef = useRef<boolean>(false);
+  const requestRef = useRef<number>(0);
+  const boardStationRef = useRef<string>('');
   const [selectedDirection, setSelectedDirection] = useState<string>('ALL');
 
   const [departures, setDepartures] = useState<TrainDeparture[]>([]);
@@ -167,10 +173,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const selectedStation = stationMap.get(selectedStationId) || stations[0] || null;
 
   const loadDepartures = useCallback(
-    async (stationId: string, timeStr: string) => {
+    async (stationId: string, timeStr: string, background = false) => {
       if (!stationId) return;
-      setLoadingDeps(true);
-      setErrorMsg(null);
+      const requestId = ++requestRef.current;
+      const quiet = background && boardStationRef.current === stationId;
+      if (!quiet) {
+        setLoadingDeps(true);
+        setErrorMsg(null);
+      }
 
       // Check existing cache first so we know whether offline copy exists
       const cached = await getCachedStationDepartures(stationId);
@@ -182,6 +192,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       // so every station works, not only the ones opened before.
       try {
         const res = await fetchStationDepartures(stationId, timeStr);
+        if (requestId !== requestRef.current) return;
+        boardStationRef.current = stationId;
         setDepartures(res.departures);
         setServedFromCache(isOffline);
         setCachedSavedAt(null);
@@ -192,6 +204,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         });
         setHasCacheCopy(true);
       } catch (err) {
+        // A failed clock refresh keeps the rows already on screen.
+        if (requestId !== requestRef.current || quiet) return;
+        boardStationRef.current = cached ? stationId : '';
         if (cached) {
           setDepartures(cached.departures);
           setServedFromCache(true);
@@ -206,7 +221,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           );
         }
       } finally {
-        setLoadingDeps(false);
+        if (requestId === requestRef.current) setLoadingDeps(false);
       }
     },
     [isOffline],
@@ -214,8 +229,39 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
   useEffect(() => {
     if (!selectedStationId) return;
-    void loadDepartures(selectedStationId, queryTime);
+    const background = clockTickRef.current;
+    clockTickRef.current = false;
+    void loadDepartures(selectedStationId, queryTime, background);
   }, [selectedStationId, queryTime, loadDepartures]);
+
+  useEffect(() => {
+    if (!isLive) return;
+    const followClock = () => {
+      const now = formatWibClockHHMM();
+      // Do not overwrite the time field while the rider is typing in it.
+      if (document.hidden || now === queryTime || document.activeElement?.id === 'schedule-time-input') return;
+      clockTickRef.current = true;
+      setQueryTime(now);
+    };
+    const id = window.setInterval(followClock, 30000);
+    document.addEventListener('visibilitychange', followClock);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', followClock);
+    };
+  }, [isLive, queryTime]);
+
+  const handlePickTime = (time: string) => {
+    setIsLive(false);
+    setQueryTime(time);
+  };
+
+  const handleRefresh = (stationId: string) => {
+    const now = formatWibClockHHMM();
+    // A new time reloads through the effect above.
+    if (isLive && now !== queryTime) setQueryTime(now);
+    else void loadDepartures(stationId, queryTime);
+  };
 
   const handleSelectStation = (stationId: string) => {
     setSelectedStationId(stationId);
@@ -608,7 +654,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 id="schedule-time-input"
                 testId="schedule-time-input"
                 value={queryTime}
-                onChange={setQueryTime}
+                onChange={handlePickTime}
                 ariaLabel="Jam mulai papan keberangkatan 24 jam WIB"
                 compact
               />
@@ -617,7 +663,10 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 id="schedule-now-btn"
                 data-testid="schedule-now-btn"
                 className="btn btn-secondary btn-sm"
-                onClick={() => setQueryTime(formatWibClockHHMM())}
+                onClick={() => {
+                  setIsLive(true);
+                  setQueryTime(formatWibClockHHMM());
+                }}
               >
                 Sekarang
               </button>
@@ -628,7 +677,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               id="schedule-refresh-btn"
               data-testid="schedule-refresh-btn"
               className="btn btn-ghost btn-sm"
-              onClick={() => void loadDepartures(selectedStation.id, queryTime)}
+              onClick={() => handleRefresh(selectedStation.id)}
               disabled={loadingDeps}
             >
               <RefreshCw size={14} aria-hidden="true" />
@@ -746,9 +795,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         </div>
       ) : (
         <div className="departure-group" data-testid="schedule-departure-board">
-          {filteredDepartures.map((dep, idx) => (
+          {filteredDepartures.map((dep) => (
             <button
-              key={`${dep.trainNo}-${dep.scheduledDeparture}-${idx}`}
+              key={`${dep.trainNo}-${dep.departureSec}`}
               type="button"
               id={`departure-row-${dep.trainNo}`}
               data-testid={`departure-row-${dep.trainNo}`}
