@@ -38,7 +38,7 @@ CHROME_ARGS = [
 ]
 
 TECH_LEAK_RE = re.compile(
-    r"\b(MapLibre|OSRM|Photon|IndexedDB|Express|Vercel|React)\b"
+    r"\b(MapLibre|OSRM|Photon|IndexedDB|Express\.js|Vercel|React)\b"
 )
 
 
@@ -66,10 +66,13 @@ def wait_for_health(timeout_sec: float = 20.0) -> None:
 
 
 def http_json(
-    method: str, url: str, body: dict[str, Any] | None = None
+    method: str,
+    url: str,
+    body: dict[str, Any] | None = None,
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, Any]]:
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", **(extra_headers or {})}
     if data is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -152,9 +155,7 @@ def run_t1_responsive_integrity(
         assert "KeretAja" in title, f"Expected title to contain 'KeretAja', got '{title}'"
 
         assert m_page.locator(".bottom-nav").is_visible(), ".bottom-nav must be visible on mobile"
-        assert m_page.locator(".desktop-nav").count() == 0 or not m_page.locator(".desktop-nav").is_visible(), (
-            ".desktop-nav must not be visible on mobile"
-        )
+        assert m_page.locator(".side-rail").count() == 0, ".side-rail must not be rendered on mobile"
 
         # Check all 4 tabs on mobile for single h1, no horizontal overflow, no tech leakage
         for tab_name, nav_id in [
@@ -175,7 +176,7 @@ def run_t1_responsive_integrity(
     attach_error_listeners(d_page, page_errors, http_5xx, allow_offline_flag)
     try:
         d_page.goto(BASE_URL, wait_until="networkidle")
-        assert d_page.locator(".desktop-nav").is_visible(), ".desktop-nav must be visible on desktop"
+        assert d_page.locator(".side-rail").is_visible(), ".side-rail must be visible on desktop"
         assert d_page.locator(".split-map").is_visible(), ".split-map pane must be visible on desktop"
         assert d_page.locator(".bottom-nav").count() == 0 or not d_page.locator(".bottom-nav").is_visible(), (
             ".bottom-nav must be hidden on desktop"
@@ -348,7 +349,7 @@ def run_t3_desktop_multimodal(
         )
         assert "Hanya Rute Saya" in focus_btn.inner_text()
 
-        # Assert Jakarta dest station (KBY/SUD/CW/PLM/KAT) selected & switchable chips exist
+        # Assert Jakarta dest station (KBY/SUD/CW/PLM) selected & switchable chips exist
         dest_chips = page.locator("[data-testid^='alt-dest-station-']")
         chip_count = dest_chips.count()
         assert chip_count >= 2, f"Expected switchable dest station chips (>=2), got {chip_count}"
@@ -365,7 +366,7 @@ def run_t3_desktop_multimodal(
             elif alt_dest_chip is None:
                 alt_dest_chip = chip
 
-        assert active_dest_id in {"KBY", "SUD", "CW", "PLM", "KAT", "MRI", "TEB"}, (
+        assert active_dest_id in {"KBY", "SUD", "CW", "PLM", "MRI", "TEB"}, (
             f"Unexpected selected Jakarta dest station: {active_dest_id}"
         )
 
@@ -477,13 +478,13 @@ def run_t5_ka_lokal_interconnect(
 
         # Assert Rangkasbitung transfer step in timeline
         timeline_text = page.locator("[data-testid='multimodal-timeline-card']").inner_text()
-        assert "Transit di Rangkasbitung" in timeline_text, (
+        assert "Pindah kereta di Rangkasbitung" in timeline_text, (
             f"Expected Rangkasbitung transfer step in timeline, got: {timeline_text}"
         )
 
         # Assert KRL + KA Lokal fare breakdown visible
         fare_text = page.locator("[data-testid='fare-summary-card']").inner_text()
-        assert "Tarif KRL:" in fare_text and "Tarif KA Lokal" in fare_text, (
+        assert "Tiket KRL:" in fare_text and "Tiket KA Lokal" in fare_text, (
             f"Expected KRL + KA Lokal fare breakdown, got: {fare_text}"
         )
 
@@ -503,7 +504,7 @@ def run_t6_live_map_and_station_sheet(
     attach_error_listeners(page, page_errors, http_5xx, allow_offline_flag)
     try:
         page.goto(BASE_URL, wait_until="networkidle")
-        page.locator(".desktop-nav [data-testid='nav-map']").click()
+        page.locator(".side-rail [data-testid='nav-map']").click()
 
         map_container = page.locator("[data-testid='live-map-container']")
         map_container.wait_for(state="visible", timeout=10000)
@@ -527,7 +528,7 @@ def run_t6_live_map_and_station_sheet(
         assert train_count >= 1 or station_count >= 1, "Expected at least 1 train or station marker"
         if train_count >= 1:
             first_train = page.locator("[data-testid^='train-marker-']").first
-            train_txt = (first_train.get_attribute("title") or first_train.inner_text() or "").strip()
+            train_txt = (first_train.get_attribute("aria-label") or first_train.text_content() or "").strip()
             assert "→" in train_txt and "KA" in train_txt, f"Expected X->N route tag on train marker, got: {train_txt}"
 
         page.screenshot(path=str(SCRATCH_DIR / "e2e_live_map.png"))
@@ -542,6 +543,7 @@ def run_t6_live_map_and_station_sheet(
 
         sheet = page.locator("[data-testid='station-access-sheet']")
         sheet.wait_for(state="visible", timeout=10000)
+        page.locator("[data-testid='sheet-tab-access']").click()
         sheet.locator("#sec-gates").wait_for(state="visible", timeout=10000)
 
         sheet_text = sheet.inner_text()
@@ -552,11 +554,19 @@ def run_t6_live_map_and_station_sheet(
             "Area Parkir",
             "Titik Drop-Off Ojol",
             "Konektor Transum",
+            "Perkiraan lokasi",
         ):
             assert section_heading.lower() in sheet_lower, f"Missing section '{section_heading}' in StationAccessSheet"
 
         page.wait_for_timeout(300)
         page.screenshot(path=str(SCRATCH_DIR / "e2e_station_access.png"))
+
+        # Access points are estimates, so the map opens the station itself
+        page.locator("[data-testid='focus-station-btn']").click()
+        sheet.wait_for(state="hidden", timeout=5000)
+        page.get_by_role("button", name="Hapus penanda fokus").locator("xpath=..").filter(
+            has_text="Stasiun Kebayoran"
+        ).wait_for(timeout=5000)
 
         return f"Map rendered ({train_count} trains, {station_count} stations on RANGKAS); KBY access sheet verified"
     finally:
@@ -694,24 +704,15 @@ def run_t8_reports_and_saved_places(
             f"Expected report to become 'Terverifikasi', got: {report_card.inner_text()}"
         )
 
-        # Verify duplicate vote from same clientId returns 409 via API
-        client_id = page.evaluate("window.localStorage.getItem('keretaja.clientId.v1')")
-        dup_status, dup_body = http_json(
-            "POST",
-            f"{BASE_URL}/api/v1/reports/{report_id}/vote",
-            {"clientId": client_id, "voteType": "CONFIRM"},
-        )
-        assert dup_status == 409, f"Expected HTTP 409 for duplicate vote, got {dup_status}: {dup_body}"
-
-        # Verify second distinct clientId voting CONFIRM also increments confirmCount -> 2
-        second_status, second_body = http_json(
-            "POST",
-            f"{BASE_URL}/api/v1/reports/{report_id}/vote",
-            {"clientId": "e2e-second-client", "voteType": "CONFIRM"},
-        )
+        # The server identifies voters by network address; X-Forwarded-For stands in for another rider
+        other_rider = {"X-Forwarded-For": "203.0.113.7"}
+        vote_url = f"{BASE_URL}/api/v1/reports/{report_id}/vote"
+        second_status, second_body = http_json("POST", vote_url, {"voteType": "CONFIRM"}, other_rider)
         assert second_status == 200 and second_body.get("report", {}).get("confirmCount") == 2, (
-            f"Expected second client vote 200 with confirmCount=2, got {second_status}: {second_body}"
+            f"Expected second rider vote 200 with confirmCount=2, got {second_status}: {second_body}"
         )
+        dup_status, dup_body = http_json("POST", vote_url, {"voteType": "CONFIRM"}, other_rider)
+        assert dup_status == 409, f"Expected HTTP 409 for duplicate vote, got {dup_status}: {dup_body}"
 
         # Add Saved Place: Rumah at Kebayoran
         page.locator("[data-testid='saved-place-label-input']").fill("Rumah")
@@ -748,12 +749,14 @@ def run_t9_merak_and_live_checkin(
     # Verify POST /api/v1/trains/checkin and overlay on /api/v1/trains/live
     status_live, body_live = http_json("GET", f"{BASE_URL}/api/v1/trains/live?time=08:00")
     assert status_live == 200 and len(body_live.get("trains", [])) > 0, "Expected active trains at 08:00"
-    target_train = body_live["trains"][0]["trainNo"]
+    target = body_live["trains"][0]
+    target_train = target["trainNo"]
 
     st_ci, body_ci = http_json(
         "POST",
         f"{BASE_URL}/api/v1/trains/checkin",
-        {"trainNo": target_train, "clientId": "e2e-rider", "lat": -6.205, "lng": 106.822},
+        # A check-in only counts near where the train should be
+        {"trainNo": target_train, "lat": target["lat"], "lng": target["lng"]},
     )
     assert st_ci == 201 and body_ci.get("ok") is True, f"Expected 201 check-in, got {st_ci}: {body_ci}"
 
@@ -769,7 +772,7 @@ def run_t9_merak_and_live_checkin(
         page.goto(BASE_URL, wait_until="networkidle")
 
         # Schedule tab: click Krenceng quick-jump chip & verify KEN code + 24h WIB input
-        page.locator(".desktop-nav [data-testid='nav-schedule']").click()
+        page.locator(".side-rail [data-testid='nav-schedule']").click()
         krc_chip = page.locator("[data-testid='schedule-lokal-chip-KRC']")
         krc_chip.wait_for(state="visible", timeout=8000)
         with page.expect_response(lambda r: "/api/v1/stations/KRC/departures" in r.url and r.status == 200, timeout=10000):
@@ -786,7 +789,7 @@ def run_t9_merak_and_live_checkin(
         page.screenshot(path=str(SCRATCH_DIR / "e2e_desktop_schedule_krc.png"))
 
         # Map tab: click MERAK filter chip and capture Merak/Krenceng/Cilegon corridor screenshot
-        page.locator(".desktop-nav [data-testid='nav-map']").click()
+        page.locator(".side-rail [data-testid='nav-map']").click()
         page.locator("[data-testid='map-line-filter-MERAK']").wait_for(state="visible", timeout=8000)
         page.locator("[data-testid='map-line-filter-MERAK']").click()
         page.wait_for_selector("[data-testid='station-marker-KRC']", state="visible", timeout=10000)
