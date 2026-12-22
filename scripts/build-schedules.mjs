@@ -82,6 +82,8 @@ for (const row of raw) {
     if (p.times.length) prev = Math.max(...p.times);
   }
   // Cumulative distance for interpolation and fares.
+  // shortcut: straight-line km from station pins. data/schedules.json predates the 2026-12 pin fixes, so
+  // rerunning this changes 16 KRL station-pair fares; decide on track km for fares before committing that.
   let km = 0;
   parts.forEach((p, i) => {
     if (i > 0) km += hav(byId.get(parts[i - 1].id), byId.get(p.id));

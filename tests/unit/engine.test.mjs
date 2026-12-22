@@ -6,6 +6,9 @@ import os from 'node:os';
 import {
   getLines,
   getStationById,
+  getStations,
+  getRailGeometry,
+  haversineMeters,
   getStationDepartures,
   calculateRailFare,
   getActiveTrains,
@@ -408,5 +411,39 @@ describe('KeretAja Backend Engine & Security Suite', () => {
     assert.equal(typeof moving.nextStopSec, 'number');
     assert.equal(typeof moving.serverNowSec, 'number');
     assert.ok(moving.nextStopSec > moving.lastStopSec);
+  });
+});
+
+describe('Station coordinates', () => {
+  // lineKm is wrong around these stations, so use the "letak" km from their Indonesian Wikipedia articles.
+  const TRACK_KM = {
+    DAR: 51.174, TEJ: 55.076, TGS: 58.05, CKY: 60.701, MJ: 62.548, // Rangkas
+    RK: 79.694, JMB: 86.354, CTR: 90.647, CKS: 97.328, WLT: 104.908, SRG: 113.444, // Merak
+    KRM: 121.621, TON: 126.534, CLG: 134.266, KRC: 137.905, MER: 148.115,
+    KGD: 56.623, KWG: 62.869, KLI: 69.864, KOS: 73.774, // Walahar / Jatiluhur
+  };
+  // lineKm has one decimal and a station pin can sit a couple hundred metres from its km post.
+  const TOLERANCE_KM = 0.35;
+
+  it('neighbours are never further apart than the track between them, and the route line uses station points', () => {
+    const byPoint = new Map(getStations().map((s) => [`${s.lng},${s.lat}`, s]));
+    const drawn = new Set();
+    for (const { properties, geometry } of getRailGeometry().features) {
+      const line = properties.lineId;
+      const stops = geometry.coordinates.map((p) => {
+        const station = byPoint.get(p.join(','));
+        assert.ok(station, `${line}: route point ${p} is not a station coordinate`);
+        drawn.add(`${line}:${station.id}`);
+        return station;
+      });
+      for (let i = 1; i < stops.length; i++) {
+        const [a, b] = [stops[i - 1], stops[i]];
+        const km = TRACK_KM[a.id] && TRACK_KM[b.id] ? TRACK_KM : { [a.id]: a.lineKm[line], [b.id]: b.lineKm[line] };
+        const track = Math.abs(km[a.id] - km[b.id]);
+        const straight = haversineMeters(a.lat, a.lng, b.lat, b.lng) / 1000;
+        assert.ok(straight <= track + TOLERANCE_KM, `${line} ${a.id}-${b.id}: ${straight.toFixed(2)} km straight, ${track.toFixed(2)} km of track`);
+      }
+    }
+    for (const s of getStations()) for (const line of s.lines) assert.ok(drawn.has(`${line}:${s.id}`), `${line}: route line skips ${s.id}`);
   });
 });
