@@ -1,3 +1,11 @@
 name = "keretaja"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "dist"
+
+# Durable community reports. Uncomment after creating the database, then fill in its id.
+# Without this binding reports stay in memory, as before.
+# [[d1_databases]]
+# binding = "REPORTS_DB"
+# database_name = "keretaja-reports"
+# database_id = ""
+# migrations_dir = "migrations"
