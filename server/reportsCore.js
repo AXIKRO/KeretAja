@@ -4,9 +4,12 @@ const VALID_CATEGORIES = new Set(['DELAY', 'DISRUPTION', 'TAPIN_QUEUE', 'CROWDIN
 const VALID_VOTE_TYPES = new Set(['CONFIRM', 'RESOLVED']);
 const REPORT_TTL_MS = 35 * 60 * 1000;
 const CONFIRM_EXTEND_MS = 15 * 60 * 1000;
-const RATE_LIMIT_MS = 10 * 60 * 1000;
+export const RATE_LIMIT_MS = 10 * 60 * 1000;
+export const RATE_LIMIT_MESSAGE =
+  'Anda baru saja mengirim laporan untuk lintas ini. Tunggu 10 menit sebelum mengirim lagi.';
+export const DUPLICATE_VOTE_MESSAGE = 'Anda sudah memberikan suara pada laporan ini.';
 
-function createHttpError(statusCode, message) {
+export function createHttpError(statusCode, message) {
   const err = new Error(message);
   err.statusCode = statusCode;
   return err;
@@ -67,6 +70,21 @@ function enrichReport(report, linesById, lineVerifiedMap, nowMs) {
     expiresAt: report.expiresAt,
     remainingMinutes,
   };
+}
+
+/** What one accepted vote does to a report. The D1 store replays stored votes through this. */
+export function applyVote(report, clientId, voteType, nowMs) {
+  report.voters[clientId] = voteType;
+  if (voteType === 'CONFIRM') {
+    report.confirmCount = (report.confirmCount || 0) + 1;
+    const baseExp = Math.max(new Date(report.expiresAt).getTime(), nowMs);
+    report.expiresAt = new Date(baseExp + CONFIRM_EXTEND_MS).toISOString();
+  } else if (voteType === 'RESOLVED') {
+    report.resolvedCount = (report.resolvedCount || 0) + 1;
+    if (report.resolvedCount >= 3) {
+      report.status = 'RESOLVED';
+    }
+  }
 }
 
 export function createReportsStore(storageAdapter = null) {
@@ -151,10 +169,7 @@ export function createReportsStore(storageAdapter = null) {
     const rateKey = `${cleanClientId}:${cleanLineId}`;
     const lastSubmittedAt = lastRateLimitMap.get(rateKey);
     if (lastSubmittedAt && nowMs - lastSubmittedAt < RATE_LIMIT_MS) {
-      throw createHttpError(
-        429,
-        'Anda baru saja mengirim laporan untuk lintas ini. Tunggu 10 menit sebelum mengirim lagi.',
-      );
+      throw createHttpError(429, RATE_LIMIT_MESSAGE);
     }
 
     const all = loadAll();
@@ -166,10 +181,7 @@ export function createReportsStore(storageAdapter = null) {
     );
     if (recentSameClient) {
       lastRateLimitMap.set(rateKey, new Date(recentSameClient.createdAt).getTime());
-      throw createHttpError(
-        429,
-        'Anda baru saja mengirim laporan untuk lintas ini. Tunggu 10 menit sebelum mengirim lagi.',
-      );
+      throw createHttpError(429, RATE_LIMIT_MESSAGE);
     }
 
     const newReport = {
@@ -228,21 +240,10 @@ export function createReportsStore(storageAdapter = null) {
     }
 
     if (target.voters[cleanClientId]) {
-      throw createHttpError(409, 'Anda sudah memberikan suara pada laporan ini.');
+      throw createHttpError(409, DUPLICATE_VOTE_MESSAGE);
     }
 
-    target.voters[cleanClientId] = cleanVote;
-
-    if (cleanVote === 'CONFIRM') {
-      target.confirmCount = (target.confirmCount || 0) + 1;
-      const baseExp = Math.max(new Date(target.expiresAt).getTime(), nowMs);
-      target.expiresAt = new Date(baseExp + CONFIRM_EXTEND_MS).toISOString();
-    } else if (cleanVote === 'RESOLVED') {
-      target.resolvedCount = (target.resolvedCount || 0) + 1;
-      if (target.resolvedCount >= 3) {
-        target.status = 'RESOLVED';
-      }
-    }
+    applyVote(target, cleanClientId, cleanVote, nowMs);
 
     saveAll(all);
 

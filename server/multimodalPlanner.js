@@ -367,14 +367,18 @@ export async function planJourney(req, activeDelaysByLine = {}) {
 
   const exitBufferMin = destIsStation ? 0 : 5;
 
+  // Only stations with trains are picked automatically; the rider can still name any station.
+  const nearestServed = (lat, lng, n) =>
+    getNearbyStations(lat, lng, n + 5).filter((s) => !s.noTrips).slice(0, n);
+
   // Build candidate stations (K=3 nearest, preserving explicit stationId/overrides)
   let originCandidates = [];
   if (originIsStation) {
     const primary = getStationById(origin.stationId);
-    const nearby = getNearbyStations(origin.lat, origin.lng, 3);
+    const nearby = nearestServed(origin.lat, origin.lng, 3);
     originCandidates = [primary, ...nearby.filter((s) => s.id !== primary.id)].slice(0, 3);
   } else {
-    originCandidates = getNearbyStations(origin.lat, origin.lng, 3);
+    originCandidates = nearestServed(origin.lat, origin.lng, 3);
   }
 
   if (req?.overrideOriginStationId) {
@@ -391,10 +395,10 @@ export async function planJourney(req, activeDelaysByLine = {}) {
   let destCandidates = [];
   if (destIsStation) {
     const primary = getStationById(destination.stationId);
-    const nearby = getNearbyStations(destination.lat, destination.lng, 3);
+    const nearby = nearestServed(destination.lat, destination.lng, 3);
     destCandidates = [primary, ...nearby.filter((s) => s.id !== primary.id)].slice(0, 3);
   } else {
-    destCandidates = getNearbyStations(destination.lat, destination.lng, 4);
+    destCandidates = nearestServed(destination.lat, destination.lng, 4);
   }
 
   if (req?.overrideDestStationId) {
@@ -703,6 +707,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
   const hasLastTrain = Boolean(finalRailPlan.isLastTrain);
   const hasReportedSource = allLegs.some((l) => String(l.dataSource || '').toLowerCase().includes('laporan'));
 
+  const unserved = [selectedOriginStation, selectedDestStation].find((s) => s.noTrips);
   let directFallback;
   if (finalRailPlan.status === 'NO_SERVICE_TODAY') {
     const directRoad = await computeRoute(origin, destination, 'motorcycle', targetTime, isWeekend);
@@ -724,8 +729,9 @@ export async function planJourney(req, activeDelaysByLine = {}) {
     ...(plannedForTomorrow ? { plannedForTomorrow: true } : {}),
     ...(finalRailPlan.status === 'NO_SERVICE_TODAY'
       ? {
-          message:
-            'Tidak ada kereta yang memenuhi batas waktu tiba hari ini. Gunakan rute cadangan Ojol atau lihat kereta pertama esok hari.',
+          message: unserved
+            ? `Tidak ada jadwal kereta di Stasiun ${unserved.name}.`
+            : 'Tidak ada kereta yang memenuhi batas waktu tiba hari ini. Gunakan rute cadangan Ojol atau lihat kereta pertama esok hari.',
         }
       : {}),
     ...(finalRailPlan.nextDayFirstTrain ? { nextDayFirstTrain: finalRailPlan.nextDayFirstTrain } : {}),

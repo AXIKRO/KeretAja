@@ -57,6 +57,10 @@ for (const bMap of stationBucketIndex.values()) {
   }
 }
 
+// Stations no trip calls at. That is all the timetable says, so the app does not call them closed.
+const servedStationIds = new Set(trips.flatMap((t) => t.stops.map((s) => s[0])));
+for (const st of stationsData) if (!servedStationIds.has(st.id)) st.noTrips = true;
+
 // --- Utilities ---
 
 export function parseTimeToSec(hhmm) {

@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Accessibility,
   ArrowRight,
   Bus,
   Car,
   Clock,
-  Crosshair,
   DoorOpen,
   MapPin,
   Navigation,
@@ -42,6 +40,12 @@ const SHEET_TABS: { id: SheetTab; label: string; icon: React.ReactNode }[] = [
   { id: 'nearby', label: 'Fasilitas', icon: <MapPin size={14} aria-hidden="true" /> },
   { id: 'schedule', label: 'Jadwal', icon: <Clock size={14} aria-hidden="true" /> },
 ];
+
+const ACCESS_SECTIONS = [
+  { key: 'gates', id: 'sec-gates', title: 'Pintu Masuk & Keluar', icon: <DoorOpen size={14} aria-hidden="true" />, empty: 'Data pintu masuk belum tersedia.' },
+  { key: 'parking', id: 'sec-parking', title: 'Area Parkir', icon: <Car size={14} aria-hidden="true" />, empty: 'Belum ada data parkir.' },
+  { key: 'ojolDropoffs', id: 'sec-ojol', title: 'Titik Drop-Off Ojol', icon: <Navigation size={14} aria-hidden="true" />, empty: 'Data titik drop-off ojol belum tersedia.' },
+] as const;
 
 function formatRupiah(amount: number): string {
   if (amount <= 0) return 'Gratis';
@@ -209,7 +213,11 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
           </button>
         </header>
 
-        {stationId && <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />}
+        {stationId && (
+          <div style={{ padding: '10px 18px 0', flexShrink: 0 }}>
+            <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />
+          </div>
+        )}
 
         <ScrollStrip className="sheet-tabs" role="tablist" aria-label="Detail stasiun" onKeyDown={tabListKeys}>
           {SHEET_TABS.map((tab) => (
@@ -264,208 +272,54 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
 
           {!loading && !errorMsg && accessDetail && activeTab === 'access' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              {/* Pintu Masuk & Keluar */}
-              <section aria-labelledby="sec-gates">
-                <h3
-                  id="sec-gates"
-                  className="section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+              {/* Gates, parking and ojol points are unsurveyed: names only, no capacity, notes or accessibility claims,
+                  and the map opens the station rather than an invented point. */}
+              <div>
+                <p className="warning-banner">
+                  Perkiraan lokasi. Pintu, parkir, dan titik ojol di bawah ini belum disurvei, jadi bisa
+                  berbeda di lapangan. Ikuti papan petunjuk di stasiun.
+                </p>
+                <button
+                  type="button"
+                  id="btn-focus-station"
+                  data-testid="focus-station-btn"
+                  className="btn btn-secondary btn-sm"
+                  style={{ marginTop: 8 }}
+                  onClick={() =>
+                    onFocusCoords(accessDetail.station.lat, accessDetail.station.lng, `Stasiun ${accessDetail.station.name}`)
+                  }
                 >
-                  <DoorOpen size={14} aria-hidden="true" />
-                  <span>Pintu Masuk &amp; Keluar</span>
-                </h3>
-                {accessDetail.gates.length === 0 ? (
-                  <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                    Data pintu masuk belum tersedia.
-                  </p>
-                ) : (
-                  <ul className="access-list">
-                    {accessDetail.gates.map((gate) => (
-                      <li
-                        key={gate.id}
-                        className="access-item"
-                        style={{ flexDirection: 'column', alignItems: 'stretch' }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <strong style={{ fontSize: 13.5, fontWeight: 700 }}>
-                            {gate.label}
-                          </strong>
-                          <span
-                            className={`badge ${
-                              gate.accessible ? 'badge-safe' : 'badge-neutral'
-                            }`}
-                          >
-                            <Accessibility size={12} aria-hidden="true" />
-                            <span>
-                              {gate.accessible ? 'Ramah Kursi Roda' : 'Tangga Biasa'}
-                            </span>
-                          </span>
-                        </div>
-                        {gate.notes && (
-                          <p
-                            style={{
-                              fontSize: 12.5,
-                              color: 'var(--ink-secondary)',
-                              lineHeight: 1.45,
-                            }}
-                          >
-                            {gate.notes}
-                          </p>
-                        )}
-                        <div>
-                          <button
-                            type="button"
-                            id={`btn-focus-gate-${gate.id}`}
-                            className="btn btn-ghost btn-sm"
-                            onClick={() =>
-                              onFocusCoords(gate.lat, gate.lng, gate.label)
-                            }
-                          >
-                            <Crosshair size={13} aria-hidden="true" />
-                            <span>Fokus di Peta</span>
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+                  <MapPin size={13} aria-hidden="true" />
+                  <span>Lihat Stasiun di Peta</span>
+                </button>
+              </div>
 
-              {/* Area Parkir */}
-              <section aria-labelledby="sec-parking">
-                <h3
-                  id="sec-parking"
-                  className="section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Car size={14} aria-hidden="true" />
-                  <span>Area Parkir</span>
-                </h3>
-                {accessDetail.parking.length === 0 ? (
-                  <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                    Tidak ada data parkir resmi tercatat.
-                  </p>
-                ) : (
-                  <ul className="access-list">
-                    {accessDetail.parking.map((park) => (
-                      <li
-                        key={park.id}
-                        className="access-item"
-                        style={{ flexDirection: 'column', alignItems: 'stretch' }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            flexWrap: 'wrap',
-                          }}
-                        >
+              {ACCESS_SECTIONS.map(({ key, id, title, icon, empty }) => (
+                <section key={key} aria-labelledby={id}>
+                  <h3
+                    id={id}
+                    className="section-title"
+                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                  >
+                    {icon}
+                    <span>{title}</span>
+                  </h3>
+                  {accessDetail[key].length === 0 ? (
+                    <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>{empty}</p>
+                  ) : (
+                    <ul className="access-list">
+                      {accessDetail[key].map((point) => (
+                        <li key={point.id} className="access-item" style={{ flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: 13.5, fontWeight: 700 }}>
-                            {park.label}
+                            {point.label.replace(/\s+Resmi\b/, '')}
                           </strong>
-                          {park.parkingCapacity && (
-                            <span className="badge badge-neutral">
-                              {park.parkingCapacity}
-                            </span>
-                          )}
-                        </div>
-                        {park.notes && (
-                          <p
-                            style={{
-                              fontSize: 12.5,
-                              color: 'var(--ink-secondary)',
-                              lineHeight: 1.45,
-                            }}
-                          >
-                            {park.notes}
-                          </p>
-                        )}
-                        <div>
-                          <button
-                            type="button"
-                            id={`btn-focus-park-${park.id}`}
-                            className="btn btn-ghost btn-sm"
-                            onClick={() =>
-                              onFocusCoords(park.lat, park.lng, park.label)
-                            }
-                          >
-                            <Crosshair size={13} aria-hidden="true" />
-                            <span>Fokus di Peta</span>
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              {/* Titik Drop-Off Ojol */}
-              <section aria-labelledby="sec-ojol">
-                <h3
-                  id="sec-ojol"
-                  className="section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Navigation size={14} aria-hidden="true" />
-                  <span>Titik Drop-Off Ojol</span>
-                </h3>
-                {accessDetail.ojolDropoffs.length === 0 ? (
-                  <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                    Data titik drop-off ojol belum tersedia.
-                  </p>
-                ) : (
-                  <ul className="access-list">
-                    {accessDetail.ojolDropoffs.map((drop, index) => (
-                      <li
-                        key={drop.id}
-                        className="access-item"
-                        style={{ flexDirection: 'column', alignItems: 'stretch' }}
-                      >
-                        <strong style={{ fontSize: 13.5, fontWeight: 700 }}>
-                          {drop.label}
-                        </strong>
-                        {drop.notes && (
-                          <p
-                            style={{
-                              fontSize: 12.5,
-                              color: 'var(--ink-secondary)',
-                              lineHeight: 1.45,
-                            }}
-                          >
-                            {drop.notes}
-                          </p>
-                        )}
-                        <div>
-                          <button
-                            type="button"
-                            id={`btn-focus-ojol-${drop.id}`}
-                            data-testid={
-                              index === 0 ? 'focus-ojol-btn' : `focus-ojol-btn-${drop.id}`
-                            }
-                            className="btn btn-secondary btn-sm"
-                            onClick={() =>
-                              onFocusCoords(drop.lat, drop.lng, drop.label)
-                            }
-                          >
-                            <MapPin size={13} aria-hidden="true" />
-                            <span>Fokus di Peta</span>
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+                          <span className="badge badge-neutral">Perkiraan lokasi</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
 
               {/* Konektor Transum */}
               <section aria-labelledby="sec-connectors">
@@ -575,7 +429,9 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
 
               {departures.length === 0 ? (
                 <div className="empty-state">
-                  Tidak ada jadwal keberangkatan tersisa hari ini dari stasiun ini.
+                  {station?.noTrips
+                    ? 'Tidak ada jadwal kereta di stasiun ini'
+                    : 'Tidak ada jadwal keberangkatan tersisa hari ini dari stasiun ini.'}
                 </div>
               ) : (
                 <div className="departure-group">

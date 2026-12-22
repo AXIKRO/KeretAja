@@ -50,8 +50,6 @@ export interface LiveMapViewProps {
   onSelectStation: (stationId: string) => void;
   onSelectTrain: (trainNo: string | null) => void;
   isPanelMode?: boolean;
-  /** Desktop only: the schematic map fills its box and keeps labels apart. */
-  isDesktop?: boolean;
 }
 
 const DEFAULT_CENTER: [number, number] = [106.827, -6.208];
@@ -195,7 +193,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   onSelectStation,
   onSelectTrain,
   isPanelMode = false,
-  isDesktop = false,
 }) => {
   const brandRed = theme === 'dark' ? BRAND_RED_DARK : BRAND_RED;
 
@@ -1216,11 +1213,11 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     return { minLng: 106.48, maxLng: 107.2, maxLat: -6.08, minLat: -6.63 };
   }, [svgScope, activeLineFilter, isRouteFocusActive, plannedOverlay]);
 
-  // Desktop draws the schematic at its real pixel size, so type stays readable.
+  // The schematic is drawn at its real pixel size, so type stays readable on any screen.
   const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
   const measureSchematic = useCallback(
     (el: SVGSVGElement | null) => {
-      if (!el || !isDesktop) return;
+      if (!el) return;
       const ro = new ResizeObserver(([entry]) => {
         const { width, height } = entry.contentRect;
         if (width && height) setBoxSize({ w: Math.round(width), h: Math.round(height) });
@@ -1228,9 +1225,9 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       ro.observe(el);
       return () => ro.disconnect();
     },
-    [isDesktop]
+    []
   );
-  const { w: svgW, h: svgH } = (isDesktop && boxSize) || { w: 800, h: 520 };
+  const { w: svgW, h: svgH } = boxSize || { w: 800, h: 520 };
 
   const projectToSvg = useCallback(
     (lng: number, lat: number): [number, number] => {
@@ -1239,18 +1236,16 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       const latSpan = svgBounds.maxLat - svgBounds.minLat;
       let innerW = svgW - pad * 2;
       let innerH = svgH - pad * 2;
-      if (isDesktop) {
-        // Fill the box, but never stretch one axis far past the other.
-        const kx = innerW / lngSpan;
-        const ky = innerH / latSpan;
-        innerW = Math.min(kx, ky * 1.4) * lngSpan;
-        innerH = Math.min(ky, kx * 1.4) * latSpan;
-      }
+      // Fill the box, but never stretch one axis far past the other.
+      const kx = innerW / lngSpan;
+      const ky = innerH / latSpan;
+      innerW = Math.min(kx, ky * 1.4) * lngSpan;
+      innerH = Math.min(ky, kx * 1.4) * latSpan;
       const x = (svgW - innerW) / 2 + ((lng - svgBounds.minLng) / lngSpan) * innerW;
       const y = (svgH - innerH) / 2 + ((svgBounds.maxLat - lat) / latSpan) * innerH;
       return [x, y];
     },
-    [svgBounds, svgW, svgH, isDesktop]
+    [svgBounds, svgW, svgH]
   );
 
   const progressPct =
@@ -1265,14 +1260,14 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     (visibleTrains.length <= MAX_TAGGED_TRAINS &&
       (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
 
-  // Desktop schematic labels, drawn above the trains: route ends, then route stops, hubs, train tags.
+  // Schematic labels, drawn above the trains: route ends, then route stops, hubs, train tags.
   const fallbackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const svg = fallbackRef.current?.querySelector('.map-fallback-svg');
     if (svg) ensureTabStop(svg);
   });
 
-  const desktopLabels = () => {
+  const schematicLabels = () => {
     const highlight = (isRouteFocusActive && plannedOverlay?.highlightStationIds) || null;
     const ends = [activePlan?.selectedOriginStation.id, activePlan?.selectedDestStation.id];
     const order = [...LABELED_STATION_IDS];
@@ -1527,11 +1522,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   <g key={st.id} className="map-marker" data-testid={`station-marker-${st.id}`} data-marker="" role="button" tabIndex={-1} aria-label={`Stasiun ${st.name}`} onClick={() => onSelectStation(st.id)}>
                     <title>{`Stasiun ${st.name}`}</title>
                     <circle cx={sx} cy={sy} r={isPlanHighlight ? 7 : 4} fill="#fff" stroke={isPlanHighlight ? brandRed : '#64748B'} strokeWidth={isPlanHighlight ? 3 : 1.6} />
-                    {!isDesktop && (isPlanHighlight || LABELED_STATION_IDS.has(st.id)) && (
-                      <text x={sx + 9} y={sy + 3} fontSize="10" fontWeight="700" fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}>
-                        {formatStationShortLabel(st)}
-                      </text>
-                    )}
                   </g>
                 );
               })}
@@ -1569,21 +1559,10 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                     <title>{trainName}</title>
                     <circle r={isSelected ? 11 : 9} fill={fill} stroke={train.isCrowdsourced ? '#22C55E' : '#fff'} strokeWidth="2" />
                     <polygon points="0,-6.5 4.8,4.8 0,2.2 -4.8,4.8" fill="#fff" transform={`rotate(${train.bearing})`} />
-                    {!isDesktop && showTag && (
-                      <text
-                        x="13"
-                        y="3.5"
-                        fontSize="9.5"
-                        fontWeight="800"
-                        fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}
-                      >
-                        {formatTrainCode(train.trainNo)} · {fromCode}→{toCode}
-                      </text>
-                    )}
                   </g>
                 );
               })}
-              {isDesktop && desktopLabels().map((label) => (
+              {schematicLabels().map((label) => (
                 <text
                   key={label.key}
                   aria-hidden="true"

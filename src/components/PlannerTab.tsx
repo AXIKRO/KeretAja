@@ -47,6 +47,7 @@ import {
   requestBrowserNotificationPermission,
   sendDepartureNotification,
 } from '../lib/calendarExport';
+import { leavesNearLastTrain } from '../lib/lastTrain';
 import { addRoutineTrip } from '../lib/storage';
 import { useKept } from '../lib/navigation';
 import { announce, scrollBehavior, tabListKeys, useAnnounce } from '../lib/interaction';
@@ -542,11 +543,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const showLastTrain = useMemo(() => {
     const last = activePlan?.lastTrain;
     if (!last || !activeVariant || activePlan?.plannedForTomorrow) return false;
-    const [h, m] = activeVariant.railDepartureAt.split(':').map(Number);
-    let depSec = (h || 0) * 3600 + (m || 0) * 60;
-    if (depSec < 3 * 3600) depSec += 86400;
-    const now = wibServiceSecondsNow();
-    return depSec >= now - 60 && last.departureSec - depSec <= 3 * 3600;
+    return leavesNearLastTrain(activeVariant.railDepartureAt, last.departureSec, wibServiceSecondsNow());
   }, [activePlan, activeVariant]);
 
 
@@ -649,6 +646,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       location: `Stasiun ${activePlan.selectedOriginStation.name}`,
       startHHMM: activeVariant.leaveOriginAt,
       endHHMM: activeVariant.arriveDestinationAt,
+      plan: {
+        arriveBy: activePlan.query.mode === 'ARRIVE_BY',
+        targetHHMM: activePlan.query.targetTime,
+        plannedAtHHMM: activePlan.generatedAtWib,
+      },
     };
   };
 
@@ -1118,7 +1120,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           <div className="warning-banner delay">
             <AlertTriangle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <strong>Tidak ada kereta yang sampai tepat waktu hari ini</strong>
+              <strong>
+                {activePlan.selectedOriginStation.noTrips || activePlan.selectedDestStation.noTrips
+                  ? 'Tidak ada jadwal kereta di stasiun ini'
+                  : 'Tidak ada kereta yang sampai tepat waktu hari ini'}
+              </strong>
               <p style={{ marginTop: 4 }}>
                 {activePlan.message ||
                   'Jadwal kereta hari ini tidak mencukupi target waktu Anda. Coba majukan jam tiba atau gunakan perjalanan langsung.'}

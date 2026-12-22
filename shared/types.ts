@@ -36,6 +36,8 @@ export interface Station {
   aliases?: string[];
   lineKm?: Record<string, number>;
   distanceMeters?: number;
+  /** No trip in the timetable calls here. */
+  noTrips?: boolean;
   walkMinutes?: number;
   driveMinutes?: number;
 }

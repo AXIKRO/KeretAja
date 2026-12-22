@@ -4,6 +4,8 @@ export interface CalendarEventParams {
   location: string;
   startHHMM: string;
   endHHMM: string;
+  /** What the plan was for, so the dates follow the trip rather than the moment of export. */
+  plan: { arriveBy: boolean; targetHHMM: string; plannedAtHHMM: string };
 }
 
 function getWibNowParts(): {
@@ -51,57 +53,36 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-function formatWibToUtcCalendarStamp(
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number,
-): string {
-  // WIB is UTC+7
-  const utcMs = Date.UTC(year, month - 1, day, hour - 7, minute, 0);
-  const d = new Date(utcMs);
-  return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(
-    d.getUTCHours(),
-  )}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
+const DAY_MIN = 1440;
+const WIB_OFFSET_MIN = 7 * 60;
+
+const minuteOfDay = (hhmm: string): number => {
+  const { h, m } = parseHHMM(hhmm);
+  return h * 60 + m;
+};
+const mod = (n: number): number => ((n % DAY_MIN) + DAY_MIN) % DAY_MIN;
+/** WIB minutes since the epoch at which the clock next reads `hhmm`, counting `from` itself. */
+const atOrAfter = (hhmm: string, from: number): number => from + mod(minuteOfDay(hhmm) - from);
+const atOrBefore = (hhmm: string, to: number): number => to - mod(to - minuteOfDay(hhmm));
+
+function utcStamp(wibMinutes: number): string {
+  return new Date((wibMinutes - WIB_OFFSET_MIN) * 60000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 
-function resolveStartAndEndDates(startHHMM: string, endHHMM: string): {
+/**
+ * "Arrive by" is the next time that clock reading came round after planning, and the departure is
+ * the one just before it, even if it has passed since. "Leave now" counts forward from planning.
+ */
+function resolveStartAndEndDates({ startHHMM, endHHMM, plan }: CalendarEventParams): {
   startStamp: string;
   endStamp: string;
 } {
-  const now = getWibNowParts();
-  const start = parseHHMM(startHHMM);
-  const end = parseHHMM(endHHMM);
-
-  let dayOffset = 0;
-  const nowSec = now.hours * 3600 + now.minutes * 60 + now.seconds;
-  const startSec = start.h * 3600 + start.m * 60;
-  if (startSec + 60 < nowSec) {
-    dayOffset = 1;
-  }
-
-  let endDayOffset = dayOffset;
-  const endSec = end.h * 3600 + end.m * 60;
-  if (endSec <= startSec) {
-    endDayOffset = dayOffset + 1;
-  }
-
-  const startStamp = formatWibToUtcCalendarStamp(
-    now.year,
-    now.month,
-    now.day + dayOffset,
-    start.h,
-    start.m,
-  );
-  const endStamp = formatWibToUtcCalendarStamp(
-    now.year,
-    now.month,
-    now.day + endDayOffset,
-    end.h,
-    end.m,
-  );
-  return { startStamp, endStamp };
+  const now = Math.floor(Date.now() / 60000) + WIB_OFFSET_MIN;
+  const planned = atOrBefore(plan.plannedAtHHMM, now);
+  const start = plan.arriveBy
+    ? atOrBefore(startHHMM, atOrAfter(plan.targetHHMM, planned))
+    : atOrAfter(startHHMM, planned - 60); // an hour of slack for rounding
+  return { startStamp: utcStamp(start), endStamp: utcStamp(atOrAfter(endHHMM, start + 1)) };
 }
 
 function escapeIcsText(value: string): string {
@@ -150,7 +131,7 @@ export function formatIdr(amount: number): string {
 }
 
 export function buildIcsContent(params: CalendarEventParams): string {
-  const { startStamp, endStamp } = resolveStartAndEndDates(params.startHHMM, params.endHHMM);
+  const { startStamp, endStamp } = resolveStartAndEndDates(params);
   const dtStamp = new Date()
     .toISOString()
     .replace(/[-:]/g, '')
@@ -198,7 +179,7 @@ export function downloadIcsFile(filename: string, content: string): void {
 }
 
 export function buildGoogleCalendarUrl(params: CalendarEventParams): string {
-  const { startStamp, endStamp } = resolveStartAndEndDates(params.startHHMM, params.endHHMM);
+  const { startStamp, endStamp } = resolveStartAndEndDates(params);
   const query = new URLSearchParams({
     action: 'TEMPLATE',
     text: params.title,

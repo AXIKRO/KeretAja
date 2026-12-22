@@ -14,12 +14,8 @@ import {
 } from '../../server/railEngine.js';
 import { searchPlaces, resolveGoogleMapsLocation } from '../../server/geoProviders.js';
 import { planJourney } from '../../server/multimodalPlanner.js';
-import {
-  listActiveReports,
-  createReport,
-  voteReport,
-  getActiveDelaysByLine,
-} from '../../server/reportsCore.js';
+import * as memoryReports from '../../server/reportsCore.js';
+import { createD1Reports } from '../../server/reportsD1.js';
 import {
   submitTrainCheckin,
   getActiveTrainCheckins,
@@ -140,7 +136,11 @@ async function readJsonBody(request) {
 }
 
 export async function onRequest(context) {
-  const { request } = context;
+  const { request, env } = context;
+  // Reports survive restarts only with the D1 binding; without it they live in this isolate.
+  const reports = env?.REPORTS_DB
+    ? createD1Reports(env.REPORTS_DB, env.REPORTS_SALT)
+    : memoryReports;
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
@@ -202,7 +202,7 @@ export async function onRequest(context) {
         : getCurrentWibHHMM();
       const rawDir = url.searchParams.get('direction') || '';
       const direction = rawDir.trim() || null;
-      const activeDelays = getActiveDelaysByLine();
+      const activeDelays = await reports.getActiveDelaysByLine();
       const departures = getStationDepartures(station.id, timeWib, direction, activeDelays);
       return jsonResponse({ station, timeWib, departures });
     }
@@ -210,7 +210,7 @@ export async function onRequest(context) {
     if (method === 'GET' && pathname === '/api/v1/routes/next') {
       const from = (url.searchParams.get('from') || '').trim();
       const to = (url.searchParams.get('to') || '').trim();
-      const result = getNextTrainsBetween(from, to, null, getActiveDelaysByLine());
+      const result = getNextTrainsBetween(from, to, null, await reports.getActiveDelaysByLine());
       if (!result) throw httpError(404, 'Rute tidak ditemukan.');
       return jsonResponse(result);
     }
@@ -223,7 +223,7 @@ export async function onRequest(context) {
       const nowWib = /^\d{1,2}:\d{2}$/.test(rawTime.trim())
         ? rawTime.trim().padStart(5, '0')
         : getCurrentWibHHMM();
-      const activeDelays = getActiveDelaysByLine();
+      const activeDelays = await reports.getActiveDelaysByLine();
       const detail = getTripDetail(trainNo, nowWib, activeDelays);
       if (!detail) {
         throw httpError(404, `Perjalanan kereta "${trainNo}" tidak ditemukan.`);
@@ -241,7 +241,7 @@ export async function onRequest(context) {
       const nowWib = /^\d{1,2}:\d{2}$/.test(rawTime.trim())
         ? rawTime.trim().padStart(5, '0')
         : getCurrentWibHHMM();
-      const activeDelays = getActiveDelaysByLine();
+      const activeDelays = await reports.getActiveDelaysByLine();
       const liveCheckins = getActiveTrainCheckins();
       const trains = getActiveTrains(nowWib, lineFilter, activeDelays, liveCheckins);
       return jsonResponse({
@@ -279,7 +279,7 @@ export async function onRequest(context) {
       const limited = geoRateLimit(request);
       if (limited) return limited;
       const body = await readJsonBody(request);
-      const activeDelays = getActiveDelaysByLine();
+      const activeDelays = await reports.getActiveDelaysByLine();
       const result = await planJourney(body, activeDelays);
       return jsonResponse(result);
     }
@@ -309,7 +309,7 @@ export async function onRequest(context) {
     if (method === 'GET' && pathname === '/api/v1/reports') {
       const lineId = (url.searchParams.get('lineId') || '').trim() || undefined;
       const stationId = (url.searchParams.get('stationId') || '').trim() || undefined;
-      return jsonResponse({ reports: listActiveReports({ lineId, stationId }) });
+      return jsonResponse({ reports: await reports.listActiveReports({ lineId, stationId }) });
     }
 
     // Create community report
@@ -320,7 +320,7 @@ export async function onRequest(context) {
       // Identity comes from the network address, never from the request body,
       // so one person cannot pose as several voters.
       const clientId = serverClientKey(request);
-      const created = createReport({
+      const created = await reports.createReport({
         clientId,
         displayAuthor: body?.displayAuthor,
         lineId: body?.lineId,
@@ -342,7 +342,7 @@ export async function onRequest(context) {
       // Identity comes from the network address, never from the request body,
       // so one person cannot pose as several voters.
       const clientId = serverClientKey(request);
-      const updated = voteReport({
+      const updated = await reports.voteReport({
         clientId,
         reportId,
         voteType: body?.voteType,
