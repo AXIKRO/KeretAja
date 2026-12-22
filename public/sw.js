@@ -37,8 +37,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Departures are time-dependent: never serve them from cache. Offline, the app computes its own.
   if (
-    url.pathname.startsWith('/api/v1/stations') ||
+    (url.pathname.startsWith('/api/v1/stations') && !url.pathname.endsWith('/departures')) ||
     url.pathname.startsWith('/api/v1/rail-geometry')
   ) {
     event.respondWith(
