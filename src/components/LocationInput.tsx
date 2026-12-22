@@ -3,6 +3,7 @@ import { Crosshair, Link2, MapPin, Navigation, Search, X } from 'lucide-react';
 import type { GeoSearchResult, LocationInputValue, SavedPlace } from '@shared/types';
 import { parseGoogleMapsUrl, searchGeoPlaces } from '../lib/api';
 import { useKept } from '../lib/navigation';
+import { announce, useCombobox } from '../lib/interaction';
 
 export interface LocationInputProps {
   id: string;
@@ -65,6 +66,19 @@ export const LocationInput: React.FC<LocationInputProps> = ({
   const [locatingGps, setLocatingGps] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const expanded = open && !resolvingLink;
+  const combo = useCombobox(`${id}-listbox`, expanded, setOpen);
+  const optionProps = (optionId: string) => ({
+    id: optionId,
+    role: 'option',
+    tabIndex: -1,
+    'aria-selected': combo.activeId === optionId,
+  });
+
+  useEffect(() => {
+    if (errorMsg) announce(errorMsg);
+  }, [errorMsg]);
+
   // Mirror a chosen value into the box. When the value is cleared because the user
   // started typing, keep their text: resetting it here wiped the first keystroke.
   const clearedByTypingRef = useRef(false);
@@ -114,6 +128,8 @@ export const LocationInput: React.FC<LocationInputProps> = ({
         if (!cancelled) {
           setResults(res.results || []);
           setErrorMsg(null);
+          const found = res.results?.length || 0;
+          announce(found ? `${found} lokasi ditemukan.` : 'Lokasi tidak ditemukan.');
         }
       } catch (err) {
         if (!cancelled) {
@@ -166,6 +182,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
     setQuery(nextText);
     setErrorMsg(null);
     setOpen(true);
+    combo.reset();
 
     if (value && nextText !== value.label) {
       clearedByTypingRef.current = true;
@@ -295,6 +312,8 @@ export const LocationInput: React.FC<LocationInputProps> = ({
           placeholder={placeholder}
           autoComplete="off"
           onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          {...combo.inputProps}
           onChange={handleInputChange}
           onPaste={handlePaste}
         />
@@ -382,7 +401,6 @@ export const LocationInput: React.FC<LocationInputProps> = ({
 
       {errorMsg && (
         <div
-          role="alert"
           className="warning-banner delay"
           style={{ padding: '7px 10px', fontSize: 12, marginBottom: 4 }}
           data-testid={`${baseTestId}-error`}
@@ -391,23 +409,19 @@ export const LocationInput: React.FC<LocationInputProps> = ({
         </div>
       )}
 
-      {open && !resolvingLink && (
-        <div
-          className="location-dropdown"
-          role="listbox"
-          aria-label={`Pilihan lokasi untuk ${label}`}
-          data-testid={`${baseTestId}-dropdown`}
-        >
+      {expanded && (
+        <div className="location-dropdown" data-testid={`${baseTestId}-dropdown`}>
+          <div role="listbox" id={`${id}-listbox`} aria-label={`Pilihan lokasi untuk ${label}`}>
           {savedPlaces.length > 0 && query.trim().length < 2 && (
             <>
-              <div className="section-title" style={{ margin: '4px 10px 4px', fontSize: 10 }}>
+              <div role="presentation" className="section-title" style={{ margin: '4px 10px 4px', fontSize: 12 }}>
                 Tempat Tersimpan
               </div>
               {savedPlaces.slice(0, 4).map((place) => (
                 <button
                   key={`dd-${place.id}`}
                   type="button"
-                  id={`${id}-${compact ? 'saved' : 'dd-saved'}-${place.id}`}
+                  {...optionProps(`${id}-${compact ? 'saved' : 'dd-saved'}-${place.id}`)}
                   data-testid={`${baseTestId}-${compact ? 'saved' : 'dd-saved'}-${place.id}`}
                   className="location-option"
                   onClick={() => handleSelectSavedPlace(place)}
@@ -419,13 +433,13 @@ export const LocationInput: React.FC<LocationInputProps> = ({
                   <span className="badge badge-neutral">Tersimpan</span>
                 </button>
               ))}
-              <div className="divider" style={{ margin: '6px 0' }} />
+              <div role="presentation" className="divider" style={{ margin: '6px 0' }} />
             </>
           )}
 
           <button
             type="button"
-            id={`${id}-dropdown-pin-btn`}
+            {...optionProps(`${id}-dropdown-pin-btn`)}
             data-testid={`${baseTestId}-dropdown-pin-btn`}
             className="location-option"
             onClick={() => {
@@ -449,7 +463,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
 
           <button
             type="button"
-            id={`${id}-dropdown-gps-btn`}
+            {...optionProps(`${id}-dropdown-gps-btn`)}
             data-testid={`${baseTestId}-dropdown-gps-btn`}
             className="location-option"
             onClick={handleUseGps}
@@ -466,6 +480,29 @@ export const LocationInput: React.FC<LocationInputProps> = ({
             <span className="badge badge-neutral">GPS</span>
           </button>
 
+          {!searching &&
+            results.map((item, idx) => (
+              <button
+                key={`${item.label}-${item.lat}-${item.lng}-${idx}`}
+                type="button"
+                {...optionProps(`${id}-option-${idx}`)}
+                data-testid={`${baseTestId}-option-${idx}`}
+                className="location-option"
+                onClick={() => handleSelectGeoResult(item)}
+              >
+                <div>
+                  <div className="location-option-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Search size={13} aria-hidden="true" />
+                    {item.label}
+                  </div>
+                  <div className="location-option-sub">{item.subtitle}</div>
+                </div>
+                <span className="badge badge-neutral">{sourceTagLabel(item.source)}</span>
+              </button>
+            ))}
+
+          </div>
+
           {searching && (
             <div
               style={{
@@ -481,29 +518,6 @@ export const LocationInput: React.FC<LocationInputProps> = ({
               Mencari stasiun &amp; alamat...
             </div>
           )}
-
-          {!searching &&
-            results.map((item, idx) => (
-              <button
-                key={`${item.label}-${item.lat}-${item.lng}-${idx}`}
-                type="button"
-                id={`${id}-option-${idx}`}
-                data-testid={`${baseTestId}-option-${idx}`}
-                className="location-option"
-                role="option"
-                aria-selected={false}
-                onClick={() => handleSelectGeoResult(item)}
-              >
-                <div>
-                  <div className="location-option-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Search size={13} aria-hidden="true" />
-                    {item.label}
-                  </div>
-                  <div className="location-option-sub">{item.subtitle}</div>
-                </div>
-                <span className="badge badge-neutral">{sourceTagLabel(item.source)}</span>
-              </button>
-            ))}
 
           {!searching &&
             query.trim().length >= 2 &&

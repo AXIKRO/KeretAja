@@ -1,6 +1,7 @@
 import {
   useEffect,
   useRef,
+  useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
@@ -163,4 +164,77 @@ export function tabListKeys(e: ReactKeyboardEvent<HTMLElement>) {
   e.preventDefault();
   tabs[to].focus();
   tabs[to].click();
+}
+
+/**
+ * ARIA combobox keys for a text box with a popup list. Give the list `listId`, and each entry
+ * role="option", an id, tabIndex={-1} and aria-selected={activeId === its id}.
+ */
+export function useCombobox(listId: string, open: boolean, setOpen: (open: boolean) => void) {
+  const [active, setActive] = useState('');
+  useEffect(() => {
+    if (!open) setActive('');
+  }, [open]);
+  const activeId = open ? active : '';
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Tab') return setOpen(false);
+    if (e.key === 'Escape') {
+      if (open) e.preventDefault();
+      return setOpen(false);
+    }
+    const options = Array.from(document.getElementById(listId)?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    const at = options.findIndex((o) => o.id === activeId);
+    const n = options.length;
+    if (e.key === 'Enter') {
+      if (at >= 0) {
+        e.preventDefault();
+        options[at].click();
+      }
+      return;
+    }
+    // Home and End move the text caret until the reader has stepped into the list.
+    const to = {
+      ArrowDown: (at + 1) % n,
+      ArrowUp: at <= 0 ? n - 1 : at - 1,
+      Home: at >= 0 ? 0 : undefined,
+      End: at >= 0 ? n - 1 : undefined,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (!open) return setOpen(true);
+    if (!options[to]) return;
+    setActive(options[to].id);
+    options[to].scrollIntoView({ block: 'nearest' });
+  };
+
+  return {
+    activeId,
+    reset: () => setActive(''),
+    inputProps: {
+      role: 'combobox',
+      'aria-expanded': open,
+      'aria-controls': listId,
+      'aria-activedescendant': activeId || undefined,
+      'aria-autocomplete': 'list' as const,
+      onKeyDown,
+    },
+  };
+}
+
+// One polite live region for the whole app. It has to exist before its text changes.
+const liveRegion = typeof document === 'undefined' ? null : document.createElement('div');
+if (liveRegion) {
+  liveRegion.className = 'sr-only';
+  liveRegion.setAttribute('role', 'status');
+  document.body.appendChild(liveRegion);
+}
+
+/** Say something to screen readers without moving focus or interrupting. */
+export function announce(message: string) {
+  if (!liveRegion) return;
+  liveRegion.textContent = '';
+  window.setTimeout(() => {
+    liveRegion.textContent = message;
+  }, 100);
 }

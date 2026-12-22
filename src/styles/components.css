@@ -1062,6 +1062,12 @@
   background: var(--bg-subtle);
 }
 
+/* The option the arrow keys are on; DOM focus stays in the text box. */
+.location-option[aria-selected='true'] {
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+
 .location-option-title {
   font-size: 13px;
   font-weight: 700;

@@ -33,7 +33,7 @@ import {
   toggleFavoriteStationId,
 } from '../lib/storage';
 import { useKept } from '../lib/navigation';
-import { useDialog, useDragToClose } from '../lib/interaction';
+import { announce, useCombobox, useDialog, useDragToClose } from '../lib/interaction';
 import { Time24Input } from './Time24Input';
 import { StationInfoRibbon } from './StationGuidePanels';
 
@@ -361,6 +361,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       .slice(0, 14);
   }, [stations, stationSearch]);
 
+  const searchOpen = searchFocused && matchingStations.length > 0;
+  const combo = useCombobox('schedule-station-listbox', searchOpen, setSearchFocused);
+
+  useEffect(() => {
+    if (!searchFocused || !stationSearch.trim()) return;
+    announce(matchingStations.length ? `${matchingStations.length} stasiun cocok.` : 'Stasiun tidak ditemukan.');
+  }, [matchingStations, searchFocused, stationSearch]);
+
   const directionGroups = useMemo(() => {
     const groups = new Set<string>();
     for (const dep of departures) {
@@ -470,13 +478,17 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               className="input-field"
               placeholder="Cari stasiun (mis. Krenceng, Cilegon, Merak, Kebayoran)..."
               value={stationSearch}
+              autoComplete="off"
+              {...combo.inputProps}
               onFocus={() => setSearchFocused(true)}
+              onClick={() => setSearchFocused(true)}
               onBlur={() => {
                 window.setTimeout(() => setSearchFocused(false), 180);
               }}
               onChange={(e) => {
                 setStationSearch(e.target.value);
                 setSearchFocused(true);
+                combo.reset();
               }}
             />
             <div className="location-inline-actions" style={{ right: 12 }}>
@@ -484,8 +496,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             </div>
           </div>
 
-          {searchFocused && matchingStations.length > 0 && (
+          {searchOpen && (
             <div
+              id="schedule-station-listbox"
               className="location-dropdown"
               role="listbox"
               aria-label="Daftar stasiun"
@@ -501,12 +514,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                     key={st.id}
                     type="button"
                     id={`schedule-station-opt-${st.id}`}
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={combo.activeId === `schedule-station-opt-${st.id}`}
                     data-testid={`schedule-station-opt-${st.id}`}
                     className="location-option"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      handleSelectStation(st.id);
-                    }}
+                    // Keeps the text box focused, so the blur timer does not eat the click.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectStation(st.id)}
                   >
                     <div>
                       <div className="location-option-title">
