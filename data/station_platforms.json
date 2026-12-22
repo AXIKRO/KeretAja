@@ -5,10 +5,6 @@
     "MRI": {
       "tracks": [
         {
-          "track": "1",
-          "direction": "Commuter Line Bogor dan feeder dari/tujuan Jakarta Kota (arah Sudirman)"
-        },
-        {
           "track": "2",
           "direction": "Commuter Line Cikarang tujuan Angke/Kampung Bandan via Angke (arah Sudirman)"
         },
@@ -422,7 +418,7 @@
         },
         {
           "track": "3",
-          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang; juga menuju Rangkasbitung/Tigaraksa/Parung Panjang/Serpong (bertanda *)"
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang; juga menuju Rangkasbitung/Tigaraksa/Parung Panjang/Serpong jika kereta memakai jalur berlawanan"
         }
       ],
       "transferCars": [],
@@ -595,12 +591,12 @@
     "TEB": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Manggarai)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Bogor menuju Depok/Bogor/Nambo (arah Cawang)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Manggarai)"
         }
       ],
       "transferCars": [],
@@ -673,12 +669,12 @@
     "TJM": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Pasar Minggu)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Bogor menuju Depok/Bogor/Nambo (arah Lenteng Agung)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Pasar Minggu)"
         }
       ],
       "transferCars": [],
@@ -701,12 +697,12 @@
     "UP": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Lenteng Agung)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Bogor menuju Depok/Bogor/Nambo (arah Universitas Indonesia)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Lenteng Agung)"
         }
       ],
       "transferCars": [],
@@ -715,12 +711,12 @@
     "UI": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Universitas Pancasila)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Bogor menuju Depok/Bogor/Nambo (arah Pondok Cina)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Universitas Pancasila)"
         }
       ],
       "transferCars": [],
@@ -771,12 +767,12 @@
     "BJD": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Citayam)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Bogor menuju Bogor (arah Cilebut)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Citayam)"
         }
       ],
       "transferCars": [],
@@ -785,12 +781,12 @@
     "CLT": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Bojong Gede)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Bogor menuju Bogor (arah Bogor)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Bogor menuju Jakarta Kota (arah Bojong Gede)"
         }
       ],
       "transferCars": [],
@@ -833,12 +829,12 @@
     "TLM": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Tambun)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Cikarang menuju Cikarang (arah Metland Telagamurni)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Tambun)"
         }
       ],
       "transferCars": [],
@@ -869,12 +865,12 @@
     "BKST": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Bekasi)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Cikarang menuju Cikarang (arah Tambun)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Bekasi)"
         }
       ],
       "transferCars": [],
@@ -883,12 +879,12 @@
     "KRI": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Cakung)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Cikarang menuju Cikarang (arah Bekasi)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Cakung)"
         }
       ],
       "transferCars": [],
@@ -933,12 +929,12 @@
     "BUI": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Klender)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Cikarang menuju Cikarang (arah Klender Baru)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Klender)"
         }
       ],
       "transferCars": [],
@@ -947,12 +943,12 @@
     "KLD": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Jatinegara)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Cikarang menuju Cikarang (arah Buaran)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Cikarang menuju Angke/Kampung Bandan (arah Jatinegara)"
         }
       ],
       "transferCars": [],
@@ -1101,12 +1097,12 @@
     "DAR": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Rangkasbitung menuju Tigaraksa/Rangkasbitung (arah Tenjo)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Cilejit)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Tigaraksa/Rangkasbitung (arah Tenjo)"
         }
       ],
       "transferCars": [],
@@ -1115,12 +1111,12 @@
     "TEJ": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Rangkasbitung menuju Tigaraksa/Rangkasbitung (arah Tigaraksa)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Daru)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Tigaraksa/Rangkasbitung (arah Tigaraksa)"
         }
       ],
       "transferCars": [],
@@ -1207,12 +1203,12 @@
     "PSG": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Tangerang menuju Tangerang (arah Taman Kota)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Tangerang menuju Duri (arah Grogol)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Tangerang menuju Tangerang (arah Taman Kota)"
         }
       ],
       "transferCars": [],
@@ -1235,12 +1231,12 @@
     "BOI": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Tangerang menuju Tangerang (arah Rawa Buaya)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Tangerang menuju Duri (arah Taman Kota)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Tangerang menuju Tangerang (arah Rawa Buaya)"
         }
       ],
       "transferCars": [],
@@ -1267,12 +1263,12 @@
     "KDS": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Tangerang menuju Tangerang (arah Poris)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Tangerang menuju Duri (arah Rawa Buaya)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Tangerang menuju Tangerang (arah Poris)"
         }
       ],
       "transferCars": [],
@@ -1281,12 +1277,12 @@
     "PI": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Tangerang menuju Tangerang (arah Batuceper)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Tangerang menuju Duri (arah Kalideres)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Tangerang menuju Tangerang (arah Batuceper)"
         }
       ],
       "transferCars": [],
@@ -1317,12 +1313,12 @@
     "TTI": {
       "tracks": [
         {
-          "track": "2",
-          "direction": "Commuter Line Tangerang menuju Tangerang (arah Tangerang)"
-        },
-        {
           "track": "1",
           "direction": "Commuter Line Tangerang menuju Duri (arah Batuceper)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Tangerang menuju Tangerang (arah Tangerang)"
         }
       ],
       "transferCars": [],
@@ -1431,6 +1427,20 @@
       ],
       "transferCars": [],
       "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Serang"
+    },
+    "JMG": {
+      "tracks": [
+        {
+          "track": "1",
+          "direction": "Commuter Line Rangkasbitung menuju Tanah Abang (arah Pondok Ranji)"
+        },
+        {
+          "track": "2",
+          "direction": "Commuter Line Rangkasbitung menuju Serpong/Tigaraksa/Rangkasbitung (arah Sudimara)"
+        }
+      ],
+      "transferCars": [],
+      "sourceUrl": "https://id.wikipedia.org/wiki/Stasiun_Jurangmangu"
     }
   }
 }
