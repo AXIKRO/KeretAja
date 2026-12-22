@@ -506,7 +506,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     if (!last || !activeVariant || activePlan?.plannedForTomorrow) return false;
     const [h, m] = activeVariant.railDepartureAt.split(':').map(Number);
     let depSec = (h || 0) * 3600 + (m || 0) * 60;
-    if (depSec < 4 * 3600) depSec += 86400;
+    if (depSec < 3 * 3600) depSec += 86400;
     const now = wibServiceSecondsNow();
     return depSec >= now - 60 && last.departureSec - depSec <= 3 * 3600;
   }, [activePlan, activeVariant]);

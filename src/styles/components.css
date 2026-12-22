@@ -2879,6 +2879,8 @@
   }
 
   .split-map {
+    /* Folding hides the handle; without this the map auto-places into its 0px column. */
+    grid-column: 3;
     height: 100%;
     min-width: 0;
     border-radius: 0;
