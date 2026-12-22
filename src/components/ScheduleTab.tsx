@@ -392,7 +392,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const isFavorite = selectedStation ? favoriteIds.includes(selectedStation.id) : false;
 
   return (
-    <section aria-labelledby="schedule-heading" className="view-container planner-form-stack">
+    <section aria-labelledby="schedule-heading" className="view-container planner-form-stack schedule-view">
       <header className="view-header" style={{ marginBottom: 4 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div>
@@ -425,6 +425,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         </div>
       </header>
 
+      <div className="schedule-controls">
       {/* Station Selector & Search Card */}
       <div className="card card-padded planner-form-stack">
         <div className="location-field">
@@ -755,6 +756,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         </div>
       )}
 
+      </div>
+
+      <div className="schedule-results">
       {servedFromCache && cachedSavedAt && (
         <div className="warning-banner" data-testid="schedule-offline-cache-notice">
           <WifiOff size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
@@ -805,16 +809,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               onClick={() => void handleOpenTripModal(dep)}
             >
               <div className="departure-card-top">
-                <span
-                  style={{
-                    fontWeight: 600,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+                <span className="departure-line">
                   {dep.lineName} ·{' '}
-                  <span className="tabular-nums">
+                  <span className="tabular-nums departure-train">
                     {dep.trainNo.startsWith('KA-') ? dep.trainNo : `KA ${dep.trainNo}`}
                   </span>
                 </span>
@@ -830,7 +827,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               </div>
 
               <div className="departure-card-main">
-                <div style={{ minWidth: 0 }}>
+                <div className="departure-main-text">
                   <div className="departure-time">
                     {dep.effectiveDeparture}{' '}
                     <span style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>→</span>{' '}
@@ -850,7 +847,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="timeline-sub" style={{ fontSize: 11.5 }}>
+                  <div className="timeline-sub departure-dest">
                     Arah {dep.headsign} · {dep.stopsCount} stasiun
                     {alightStationId &&
                       (() => {
@@ -886,6 +883,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           ))}
         </div>
       )}
+
+      </div>
 
       {/* Trip Stop-by-Stop Modal */}
       {selectedTrip && (
