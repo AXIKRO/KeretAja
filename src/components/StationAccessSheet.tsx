@@ -19,7 +19,10 @@ import type {
   TransitConnector,
 } from '@shared/types';
 import { fetchStationAccess, fetchStationDepartures } from '../lib/api';
+import { tabListKeys, useDialog, useDragToClose, useSwipe, useAnnounce } from '../lib/interaction';
 import { NearbyPanel, PlatformPanel, StationInfoRibbon, hasPlatformInfo } from './StationGuidePanels';
+import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
 
 export interface StationAccessSheetProps {
   stationId: string | null;
@@ -32,6 +35,13 @@ export interface StationAccessSheetProps {
 }
 
 type SheetTab = 'platforms' | 'access' | 'nearby' | 'schedule';
+
+const SHEET_TABS: { id: SheetTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'platforms', label: 'Peron', icon: <TrainFront size={14} aria-hidden="true" /> },
+  { id: 'access', label: 'Akses', icon: <DoorOpen size={14} aria-hidden="true" /> },
+  { id: 'nearby', label: 'Fasilitas', icon: <MapPin size={14} aria-hidden="true" /> },
+  { id: 'schedule', label: 'Jadwal', icon: <Clock size={14} aria-hidden="true" /> },
+];
 
 function formatRupiah(amount: number): string {
   if (amount <= 0) return 'Gratis';
@@ -68,6 +78,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
   const [timeWib, setTimeWib] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
 
   useEffect(() => {
     if (!stationId) {
@@ -119,16 +130,12 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
     };
   }, [stationId]);
 
-  useEffect(() => {
-    if (!stationId) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stationId, onClose]);
+  const sheetRef = useDialog<HTMLElement>(Boolean(stationId), onClose);
+  const dragDown = useDragToClose(sheetRef, onClose);
+  const swipeTabs = useSwipe((step) => {
+    const next = SHEET_TABS[SHEET_TABS.findIndex((t) => t.id === activeTab) + step];
+    if (next) setActiveTab(next.id);
+  });
 
   if (!stationId) return null;
 
@@ -145,10 +152,12 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="sheet">
-        <div className="sheet-handle" aria-hidden="true" />
+      <aside className="sheet" ref={sheetRef} tabIndex={-1}>
+        <div className="sheet-grip" {...dragDown}>
+          <div className="sheet-handle" aria-hidden="true" />
+        </div>
 
-        <header className="sheet-header">
+        <header className="sheet-header drag-grip" {...dragDown}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="chip-row" style={{ marginBottom: 6 }}>
               <span className="badge badge-neutral tabular-nums">
@@ -202,58 +211,36 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
 
         {stationId && <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />}
 
-        <div className="sheet-tabs" role="tablist" aria-label="Detail stasiun">
-          <button
-            type="button"
-            role="tab"
-            id="sheet-tab-platforms"
-            data-testid="sheet-tab-platforms"
-            aria-selected={activeTab === 'platforms'}
-            className={`chip ${activeTab === 'platforms' ? 'active' : ''}`}
-            onClick={() => setActiveTab('platforms')}
-          >
-            <TrainFront size={14} aria-hidden="true" />
-            <span>Peron</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="sheet-tab-access"
-            data-testid="sheet-tab-access"
-            aria-selected={activeTab === 'access'}
-            className={`chip ${activeTab === 'access' ? 'active' : ''}`}
-            onClick={() => setActiveTab('access')}
-          >
-            <DoorOpen size={14} aria-hidden="true" />
-            <span>Akses</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="sheet-tab-nearby"
-            data-testid="sheet-tab-nearby"
-            aria-selected={activeTab === 'nearby'}
-            className={`chip ${activeTab === 'nearby' ? 'active' : ''}`}
-            onClick={() => setActiveTab('nearby')}
-          >
-            <MapPin size={14} aria-hidden="true" />
-            <span>Fasilitas</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="sheet-tab-schedule"
-            data-testid="sheet-tab-schedule"
-            aria-selected={activeTab === 'schedule'}
-            className={`chip ${activeTab === 'schedule' ? 'active' : ''}`}
-            onClick={() => setActiveTab('schedule')}
-          >
-            <Clock size={14} aria-hidden="true" />
-            <span>Jadwal</span>
-          </button>
-        </div>
+        <ScrollStrip className="sheet-tabs" role="tablist" aria-label="Detail stasiun" onKeyDown={tabListKeys}>
+          {SHEET_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`sheet-tab-${tab.id}`}
+              data-testid={`sheet-tab-${tab.id}`}
+              aria-selected={activeTab === tab.id}
+              aria-controls="sheet-panel"
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              className={`chip ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </ScrollStrip>
 
-        <div className="sheet-body">
+        {/* key: each tab starts scrolled to its top */}
+        <div
+          key={activeTab}
+          className="sheet-body"
+          role="tabpanel"
+          id="sheet-panel"
+          aria-labelledby={`sheet-tab-${activeTab}`}
+          tabIndex={0}
+          {...swipeTabs}
+        >
           {loading && (activeTab === 'access' || activeTab === 'schedule') && (
             <div
               className="empty-state"
@@ -266,7 +253,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
           )}
 
           {!loading && errorMsg && (activeTab === 'access' || activeTab === 'schedule') && (
-            <div className="warning-banner delay" role="alert">
+            <div className="warning-banner delay">
               {errorMsg}
             </div>
           )}
@@ -600,7 +587,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
                     >
                       <span
                         className="line-pill"
-                        style={{ backgroundColor: dep.colorHex }}
+                        style={{ backgroundColor: underWhiteText(dep.colorHex) }}
                       >
                         {dep.lineName.replace('Commuter Line ', '')}
                       </span>

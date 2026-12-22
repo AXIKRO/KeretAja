@@ -17,10 +17,10 @@ import {
 import type {
   ActiveTrainPosition,
   JourneyPlanResponse,
-  RailLeg,
   RailLine,
   Station,
   TripDetail,
+  TripStop,
 } from '@shared/types';
 import {
   fetchActiveTrains,
@@ -32,6 +32,11 @@ import {
 } from '../lib/api';
 import { getClientId } from '../lib/storage';
 import { placeLabels } from '../lib/placeLabels';
+import { ensureTabStop, markerKeys } from '../lib/markerNav';
+import { legStopIds } from '../lib/routeCorridor';
+import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
+import { useAnnounce } from '../lib/interaction';
 
 export interface LiveMapViewProps {
   theme?: 'light' | 'dark';
@@ -56,7 +61,7 @@ const MAP_STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
 const MAP_STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
 
 const BRAND_RED = '#D91B33';
-const BRAND_RED_DARK = '#EF233C';
+const BRAND_RED_DARK = '#E31F39';
 
 // Ordered by importance: when schematic labels collide, the earlier one wins.
 const LABELED_STATION_IDS = new Set([
@@ -153,45 +158,6 @@ function haversineMetersClient(lat1: number, lng1: number, lat2: number, lng2: n
   return Math.round(2 * R * Math.asin(Math.sqrt(a)));
 }
 
-function getLegCorridorStations(leg: RailLeg, stations: Station[]): Station[] {
-  const stationMap = new Map(stations.map((s) => [s.id, s]));
-  const fromSt = stationMap.get(leg.fromStationId);
-  const toSt = stationMap.get(leg.toStationId);
-  if (!fromSt || !toSt) return [];
-
-  const fromKm = fromSt.lineKm?.[leg.lineId];
-  const toKm = toSt.lineKm?.[leg.lineId];
-  if (typeof fromKm === 'number' && typeof toKm === 'number') {
-    const minKm = Math.min(fromKm, toKm);
-    const maxKm = Math.max(fromKm, toKm);
-    const ascending = fromKm <= toKm;
-    const namboBranch = new Set(['CBN', 'NMO']);
-    const involvesNambo = namboBranch.has(leg.fromStationId) || namboBranch.has(leg.toStationId);
-    const senenBranch = new Set(['PSE', 'GST', 'KMT', 'POK', 'MAT', 'KMO', 'RJW']);
-    const involvesSenen = senenBranch.has(leg.fromStationId) || senenBranch.has(leg.toStationId);
-    const manggaraiBranch = new Set(['MRI', 'SUD', 'BNI', 'KAT', 'THB', 'DU', 'AK']);
-    const involvesManggarai =
-      manggaraiBranch.has(leg.fromStationId) || manggaraiBranch.has(leg.toStationId);
-
-    const corridor = stations
-      .filter((s) => {
-        if (leg.lineId === 'BOGOR' && !involvesNambo && namboBranch.has(s.id)) return false;
-        if (leg.lineId === 'CIKARANG' && involvesManggarai && !involvesSenen && senenBranch.has(s.id)) return false;
-        if (leg.lineId === 'CIKARANG' && involvesSenen && !involvesManggarai && manggaraiBranch.has(s.id)) return false;
-        const km = s.lineKm?.[leg.lineId];
-        return typeof km === 'number' && km >= minKm && km <= maxKm;
-      })
-      .sort((a, b) => {
-        const ka = a.lineKm?.[leg.lineId] ?? 0;
-        const kb = b.lineKm?.[leg.lineId] ?? 0;
-        return ascending ? ka - kb : kb - ka;
-      });
-    if (corridor.length >= 2) return corridor;
-  }
-
-  return [fromSt, toSt];
-}
-
 function formatStationShortLabel(st: Station): string {
   if (st.officialCode && st.officialCode !== st.id) {
     return `${st.name} (${st.officialCode})`;
@@ -248,6 +214,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const [locatingUser, setLocatingUser] = useState<boolean>(false);
   const [gpsStatusMsg, setGpsStatusMsg] = useState<string | null>(null);
+  useAnnounce(gpsStatusMsg);
 
   const [nearestInfo, setNearestInfo] = useState<{
     station: Station;
@@ -260,6 +227,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
   const [checkinMsg, setCheckinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  useAnnounce(checkinMsg?.text);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -348,6 +316,22 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const isRouteFocusActive = Boolean(focusOnlyPlanned && activePlan && activeVariant);
 
+  // The drawn route follows each train's real stops.
+  const [tripStops, setTripStops] = useState<Record<string, TripStop[]>>({});
+  useEffect(() => {
+    let cancelled = false;
+    for (const { trainNo } of activeVariant?.legs ?? []) {
+      fetchTripDetail(trainNo)
+        .then((trip) => {
+          if (!cancelled) setTripStops((known) => ({ ...known, [trainNo]: trip.stops }));
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVariant]);
+
   const plannedOverlay = useMemo(() => {
     if (!activePlan || !activeVariant) return null;
 
@@ -389,7 +373,9 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       lineIds.add(leg.lineId);
       highlightStationIds.add(leg.fromStationId);
       highlightStationIds.add(leg.toStationId);
-      const corridor = getLegCorridorStations(leg, stations);
+      const corridor = legStopIds(tripStops[leg.trainNo] ?? [], leg)
+        .map((id) => stations.find((st) => st.id === id))
+        .filter((st): st is Station => Boolean(st));
       for (const st of corridor) {
         if (!stationIds.has(st.id)) {
           stationIds.add(st.id);
@@ -416,7 +402,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       corridorStations,
       lineIds,
     };
-  }, [activePlan, activeVariant, stations]);
+  }, [activePlan, activeVariant, stations, tripStops]);
 
   const loadTrains = useCallback(async () => {
     try {
@@ -744,6 +730,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     const makeEndpointEl = (letter: string, bg: string, title: string) => {
       const el = document.createElement('div');
       el.title = title;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', title);
       el.style.cssText = `width:26px;height:26px;border-radius:9999px;background:${bg};color:#fff;border:2.5px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,0.34);`;
       el.textContent = letter;
       return el;
@@ -811,6 +799,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       btn.className = 'station-marker-wrap';
       btn.setAttribute('data-testid', `station-marker-${st.id}`);
       btn.setAttribute('aria-label', `Stasiun ${st.name}`);
+      btn.setAttribute('data-marker', '');
+      btn.tabIndex = -1;
       btn.title = `Stasiun ${formatStationShortLabel(st)}`;
       btn.style.opacity = matchesFilter ? '1' : '0.2';
 
@@ -842,6 +832,13 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         .addTo(map);
       stationMarkersRef.current.set(st.id, marker);
     }
+    const container = map.getContainer();
+    const retarget = () => ensureTabStop(container);
+    retarget();
+    map.on('moveend', retarget);
+    return () => {
+      map.off('moveend', retarget);
+    };
   }, [mapReady, styleVersion, visibleStations, activeLineFilter, isRouteFocusActive, plannedOverlay, brandRed, theme]);
 
   // Live trains as one GeoJSON layer: the GPU draws them, so zooming and panning stay smooth,
@@ -969,6 +966,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       const wrap = document.createElement('div');
       wrap.className = 'user-gps-marker';
       wrap.setAttribute('data-testid', 'user-location-marker');
+      wrap.setAttribute('role', 'img');
       wrap.setAttribute('aria-label', 'Lokasi Anda saat ini');
       wrap.title = 'Lokasi Anda';
       wrap.innerHTML = `<div class="user-gps-halo"></div><div class="user-gps-dot"></div>`;
@@ -996,6 +994,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       focusMarkerRef.current?.remove();
       const el = document.createElement('div');
       el.title = focusCoords.label;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', focusCoords.label);
       el.style.cssText = `width:18px;height:18px;border-radius:9999px;background:${brandRed};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.35);`;
       focusMarkerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([focusCoords.lng, focusCoords.lat])
@@ -1266,6 +1266,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
 
   // Desktop schematic labels, drawn above the trains: route ends, then route stops, hubs, train tags.
+  const fallbackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const svg = fallbackRef.current?.querySelector('.map-fallback-svg');
+    if (svg) ensureTabStop(svg);
+  });
+
   const desktopLabels = () => {
     const highlight = (isRouteFocusActive && plannedOverlay?.highlightStationIds) || null;
     const ends = [activePlan?.selectedOriginStation.id, activePlan?.selectedDestStation.id];
@@ -1277,12 +1283,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       .sort((a, b) => rank(a.id) - rank(b.id))
       .map((st) => {
         const [x, y] = projectToSvg(st.lng, st.lat);
-        return { key: st.id, x, y, text: formatStationShortLabel(st), fontSize: 11.5, trainNo: '' };
+        return { key: st.id, x, y, text: formatStationShortLabel(st), fontSize: 12, trainNo: '' };
       });
     const tags = visibleTrains.filter(hasTrainTag).map((t) => {
       const [x, y] = projectToSvg(t.lng, t.lat);
       const route = `${t.currentOrLastStationId || ''}→${t.nextStationId || t.headsign}`;
-      return { key: `train-${t.trainNo}`, x, y, text: `${formatTrainCode(t.trainNo)} · ${route}`, fontSize: 10, trainNo: t.trainNo };
+      return { key: `train-${t.trainNo}`, x, y, text: `${formatTrainCode(t.trainNo)} · ${route}`, fontSize: 12, trainNo: t.trainNo };
     });
     const markers =
       isRouteFocusActive && plannedOverlay
@@ -1358,7 +1364,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
         <div className="map-controls-top">
           <div className="map-top-bar">
-            <div className="map-filter-strip" role="group" aria-label="Filter lintas kereta">
+            <ScrollStrip className="map-filter-strip" role="group" aria-label="Filter lintas kereta">
               <button
                 type="button"
                 id="map-line-filter-ALL"
@@ -1377,7 +1383,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                     id={`map-line-filter-${line.id}`}
                     data-testid={`map-line-filter-${line.id}`}
                     className={`chip ${active ? 'active' : ''}`}
-                    style={active ? { backgroundColor: line.colorHex, borderColor: line.colorHex } : undefined}
+                    style={active ? { backgroundColor: underWhiteText(line.colorHex), borderColor: underWhiteText(line.colorHex) } : undefined}
                     onClick={() => handleSelectLineFilter(line.id)}
                   >
                     <span
@@ -1394,7 +1400,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   </button>
                 );
               })}
-            </div>
+            </ScrollStrip>
 
             <div className="map-top-actions">
               <button
@@ -1429,7 +1435,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
           {gpsStatusMsg && (
             <div className="map-focus-toggle-row">
-              <span className="badge badge-warn" role="status">{gpsStatusMsg}</span>
+              <span className="badge badge-warn">{gpsStatusMsg}</span>
             </div>
           )}
         </div>
@@ -1442,9 +1448,15 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         )}
 
         {!useFallbackMap ? (
-          <div ref={mapContainerRef} className="map-canvas" aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal" />
+          <div
+            ref={mapContainerRef}
+            className="map-canvas"
+            role="group"
+            aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal. Tombol panah pindah antar stasiun, Enter membuka."
+            onKeyDownCapture={markerKeys}
+          />
         ) : (
-          <div className="map-fallback">
+          <div className="map-fallback" ref={fallbackRef}>
             <div className="map-fallback-head">
               <span className="badge badge-neutral">Peta Skematik Jaringan Rel</span>
               {!isRouteFocusActive && (
@@ -1454,7 +1466,14 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 </div>
               )}
             </div>
-            <svg ref={measureSchematic} viewBox={`0 0 ${svgW} ${svgH}`} className="map-fallback-svg" role="img" aria-label="Peta skematik stasiun dan posisi kereta">
+            <svg
+              ref={measureSchematic}
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              className="map-fallback-svg"
+              role="group"
+              aria-label="Peta skematik stasiun dan posisi kereta. Tombol panah pindah antar penanda, Enter membuka."
+              onKeyDownCapture={markerKeys}
+            >
               <rect x="0" y="0" width={svgW} height={svgH} fill={theme === 'dark' ? '#13171F' : '#F8FAFC'} />
               {!isRouteFocusActive &&
                 railGeometry?.features.map((feat, i) => {
@@ -1474,7 +1493,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   );
                 })}
               {plannedOverlay && (
-                <g data-testid="svg-planned-route">
+                <g data-testid="svg-planned-route" aria-hidden="true">
                   {plannedOverlay.railSegments.map((seg, idx) => (
                     <polyline
                       key={`plan-rail-${idx}`}
@@ -1505,7 +1524,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 if (sx < 0 || sx > svgW || sy < 0 || sy > svgH) return null;
                 const isPlanHighlight = Boolean(isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id));
                 return (
-                  <g key={st.id} data-testid={`station-marker-${st.id}`} role="button" tabIndex={0} aria-label={isDesktop ? st.name : undefined} onClick={() => onSelectStation(st.id)} style={{ cursor: 'pointer' }}>
+                  <g key={st.id} className="map-marker" data-testid={`station-marker-${st.id}`} data-marker="" role="button" tabIndex={-1} aria-label={`Stasiun ${st.name}`} onClick={() => onSelectStation(st.id)}>
+                    <title>{`Stasiun ${st.name}`}</title>
                     <circle cx={sx} cy={sy} r={isPlanHighlight ? 7 : 4} fill="#fff" stroke={isPlanHighlight ? brandRed : '#64748B'} strokeWidth={isPlanHighlight ? 3 : 1.6} />
                     {!isDesktop && (isPlanHighlight || LABELED_STATION_IDS.has(st.id)) && (
                       <text x={sx + 9} y={sy + 3} fontSize="10" fontWeight="700" fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}>
@@ -1518,7 +1538,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               {userLocation && (() => {
                 const [ux, uy] = projectToSvg(userLocation.lng, userLocation.lat);
                 return (
-                  <g transform={`translate(${ux}, ${uy})`} data-testid="user-location-marker">
+                  <g transform={`translate(${ux}, ${uy})`} data-testid="user-location-marker" role="img" aria-label="Lokasi Anda">
                     <circle r="13" fill="rgba(37, 99, 235, 0.25)" />
                     <circle r="6" fill="#2563EB" stroke="#fff" strokeWidth="2" />
                   </g>
@@ -1532,14 +1552,21 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 const showTag = hasTrainTag(train);
                 const fromCode = train.currentOrLastStationId || '';
                 const toCode = train.nextStationId || train.headsign;
+                const nameOf = (id: string) => stations.find((s) => s.id === id)?.name || id;
+                const trainName = `${formatTrainCode(train.trainNo)} · ${nameOf(fromCode)} → ${nameOf(toCode)}`;
                 return (
                   <g
                     key={train.trainNo}
+                    className="map-marker"
                     data-testid={`train-marker-${train.trainNo}`}
+                    data-marker=""
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={trainName}
                     transform={`translate(${tx}, ${ty})`}
                     onClick={() => onSelectTrain(train.trainNo)}
-                    style={{ cursor: 'pointer' }}
                   >
+                    <title>{trainName}</title>
                     <circle r={isSelected ? 11 : 9} fill={fill} stroke={train.isCrowdsourced ? '#22C55E' : '#fff'} strokeWidth="2" />
                     <polygon points="0,-6.5 4.8,4.8 0,2.2 -4.8,4.8" fill="#fff" transform={`rotate(${train.bearing})`} />
                     {!isDesktop && showTag && (
@@ -1559,6 +1586,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               {isDesktop && desktopLabels().map((label) => (
                 <text
                   key={label.key}
+                  aria-hidden="true"
+                  className="map-label-link"
                   x={label.textX}
                   y={label.y + label.fontSize * 0.35}
                   textAnchor={label.anchor}
@@ -1569,7 +1598,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   strokeWidth="3"
                   strokeLinejoin="round"
                   paintOrder="stroke"
-                  style={{ cursor: 'pointer' }}
                   onClick={() => (label.trainNo ? onSelectTrain(label.trainNo) : onSelectStation(label.key))}
                 >
                   {label.text}
@@ -1603,7 +1631,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               <div className="map-floating-card" data-testid="nearest-station-card">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div>
-                    <div style={{ fontSize: 11, color: 'var(--ink-secondary)', fontWeight: 600 }}>
+                    <div style={{ fontSize: 12, color: 'var(--ink-secondary)', fontWeight: 600 }}>
                       {nearestInfo.usedFallbackGps ? 'Terdekat (Pusat Jakarta)' : 'Stasiun Terdekat dari Anda'}
                     </div>
                     <div style={{ fontSize: 13.5, fontWeight: 800 }}>
@@ -1640,7 +1668,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                     <div>
                       <div className="chip-row">
-                        <span className="line-pill" style={{ backgroundColor: selectedTrain.colorHex || brandRed }}>
+                        <span className="line-pill" style={{ backgroundColor: underWhiteText(selectedTrain.colorHex || brandRed) }}>
                           <TrainFront size={11} aria-hidden="true" />
                           <span>{selectedTrain.lineName}</span>
                         </span>
@@ -1713,12 +1741,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   </div>
 
                   {checkinMsg && (
-                    <div role="status" className={`badge ${checkinMsg.type === 'ok' ? 'badge-safe' : 'badge-warn'}`} style={{ whiteSpace: 'normal' }} data-testid="checkin-status-msg">
+                    <div className={`badge ${checkinMsg.type === 'ok' ? 'badge-safe' : 'badge-warn'}`} style={{ whiteSpace: 'normal' }} data-testid="checkin-status-msg">
                       {checkinMsg.text}
                     </div>
                   )}
 
-                  <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--ink-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <span>
                       {selectedTrain.isCrowdsourced
                         ? `Update ${selectedTrain.lastCheckinAgoMin ?? 0} mnt lalu`

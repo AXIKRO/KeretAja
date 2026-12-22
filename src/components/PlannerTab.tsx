@@ -48,10 +48,14 @@ import {
   sendDepartureNotification,
 } from '../lib/calendarExport';
 import { addRoutineTrip } from '../lib/storage';
+import { useKept } from '../lib/navigation';
+import { announce, scrollBehavior, tabListKeys, useAnnounce } from '../lib/interaction';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
 import { AlightAlarm } from './AlightAlarm';
 import { FavoriteRoutesCard, LastTrainNote, SaveRouteChips, wibServiceSecondsNow } from './FavoriteRoutes';
+import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
 
 export interface PlannerTabProps {
   stations: Station[];
@@ -231,6 +235,9 @@ function getCurrentWibHHMM(): string {
   return formatted;
 }
 
+// A shared link fills the form once per page load, not again after each tab switch.
+let sharedLinkRead = false;
+
 export const PlannerTab: React.FC<PlannerTabProps> = ({
   stations,
   savedPlaces,
@@ -247,31 +254,35 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   onShowOnMap,
 }) => {
   // Start empty: the user picks where they go. Nothing is planned until they ask.
-  const [origin, setOrigin] = useState<LocationInputValue | null>(null);
-  const [destination, setDestination] = useState<LocationInputValue | null>(null);
-  const [mode, setMode] = useState<PlanTimeMode>('DEPART_NOW');
-  const [targetTime, setTargetTime] = useState<string>(() => getDefaultArriveByHHMM());
-  const [arrivalBufferMin, setArrivalBufferMin] = useState<number>(
+  const [origin, setOrigin] = useKept<LocationInputValue | null>('planner.origin', null);
+  const [destination, setDestination] = useKept<LocationInputValue | null>('planner.destination', null);
+  const [mode, setMode] = useKept<PlanTimeMode>('planner.mode', 'DEPART_NOW');
+  const [targetTime, setTargetTime] = useKept<string>('planner.time', () => getDefaultArriveByHHMM());
+  const [arrivalBufferMin, setArrivalBufferMin] = useKept<number>(
+    'planner.arrivalBuffer',
     preferences.arrivalBufferMin,
   );
-  const [entryBufferMin, setEntryBufferMin] = useState<number>(
+  const [entryBufferMin, setEntryBufferMin] = useKept<number>(
+    'planner.entryBuffer',
     preferences.entryBufferMin,
   );
-  const [accessMode, setAccessMode] = useState<AccessMode>(preferences.accessMode);
-  const [showBufferPanel, setShowBufferPanel] = useState<boolean>(false);
+  const [accessMode, setAccessMode] = useKept<AccessMode>('planner.accessMode', preferences.accessMode);
+  const [showBufferPanel, setShowBufferPanel] = useKept<boolean>('planner.bufferPanel', false);
 
-  const [overrideOriginStationId, setOverrideOriginStationId] = useState<
+  const [overrideOriginStationId, setOverrideOriginStationId] = useKept<
     string | undefined
-  >(undefined);
-  const [overrideDestStationId, setOverrideDestStationId] = useState<
+  >('planner.originStation', undefined);
+  const [overrideDestStationId, setOverrideDestStationId] = useKept<
     string | undefined
-  >(undefined);
+  >('planner.destStation', undefined);
 
-  const [selectedVariantMode, setSelectedVariantMode] = useState<SafetyMode>('N-1');
+  const [selectedVariantMode, setSelectedVariantMode] = useKept<SafetyMode>('planner.variant', 'N-1');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  useAnnounce(toastMsg);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -286,7 +297,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     }, 3200);
   }, []);
 
-  const [reminderActive, setReminderActive] = useState<boolean>(false);
+  const [reminderActive, setReminderActive] = useKept<boolean>('planner.reminder', false);
   const [countdownTick, setCountdownTick] = useState<number>(0);
   const notifiedFlagsRef = useRef<{ tenMin: boolean; leaveNow: boolean }>({
     tenMin: false,
@@ -294,7 +305,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   });
 
   // Desktop collapses the searched form to a summary (CSS hides the summary below 960px).
-  const [editing, setEditing] = useState<boolean>(false);
+  const [editing, setEditing] = useKept<boolean>('planner.editing', false);
   const formRef = useRef<HTMLFormElement | null>(null);
   const summaryRef = useRef<HTMLDivElement | null>(null);
   const editBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -302,8 +313,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const planCounterRef = useRef<number>(0);
   const heroCardRef = useRef<HTMLElement | null>(null);
   const shouldScrollToHeroRef = useRef<boolean>(false);
-  const urlInitializedRef = useRef<boolean>(false);
-
+  
   const runPlan = useCallback(
     async (opts?: {
       orig?: LocationInputValue | null;
@@ -372,6 +382,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           setSelectedVariantMode(res.recommendedMode);
         }
         notifiedFlagsRef.current = { tenMin: false, leaveNow: false };
+        const shown = res.variants[preferred && res.variants[preferred] ? preferred : res.recommendedMode];
+        if (shown) announce(`Rute siap. Berangkat ${shown.leaveOriginAt}, ${shown.totalDurationMin} menit.`);
       } catch (err) {
         if (reqId !== planCounterRef.current) return;
         shouldScrollToHeroRef.current = false;
@@ -413,16 +425,23 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         }
       }
       // With the form collapsed the result already fits at the top of the panel.
-      if (summary) summary.closest('.split-panel')?.scrollTo({ top: 0, behavior: 'smooth' });
-      else heroCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (summary) summary.closest('.split-panel')?.scrollTo({ top: 0, behavior: scrollBehavior() });
+      else heroCardRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     }, 60);
   }, [activePlan]);
 
-  // Sync preferences when changed externally
+  // Sync preferences when changed externally. Remounting after a tab switch is not a change.
+  const [seenPrefs, setSeenPrefs] = useKept<string>('planner.prefs', () =>
+    [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode].join(),
+  );
   useEffect(() => {
+    const next = [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode].join();
+    if (next === seenPrefs) return;
+    setSeenPrefs(next);
     setArrivalBufferMin(preferences.arrivalBufferMin);
     setEntryBufferMin(preferences.entryBufferMin);
     setAccessMode(preferences.accessMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode]);
 
   // Handle prefill from pin picker or schedule station action
@@ -681,11 +700,6 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     try {
-      window.history.replaceState(null, '', `?${params.toString()}`);
-    } catch {
-      // ignore history errors
-    }
-    try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl);
         showToast('Tautan rute disalin ke clipboard.');
@@ -694,12 +708,14 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     } catch {
       // fallback below
     }
+    // No clipboard: the address bar is the only place left to copy the link from.
+    window.history.replaceState(window.history.state, '', `?${params.toString()}${window.location.hash}`);
     showToast('Tautan rute siap dibagikan dari bilah alamat.');
   };
 
   useEffect(() => {
-    if (urlInitializedRef.current || typeof window === 'undefined') return;
-    urlInitializedRef.current = true;
+    if (sharedLinkRead) return;
+    sharedLinkRead = true;
     const sp = new URLSearchParams(window.location.search);
     // Number(null) is 0, so a bare URL used to plan a trip from 0,0 on first load.
     const hasRoute = ['from_lat', 'from_lng', 'to_lat', 'to_lng'].every(
@@ -802,7 +818,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       </header>
 
       {/* 1-Tap Commuter Shortcuts & Quick Presets */}
-      <div className="scroll-chip-row planner-presets" aria-label="Pintasan perjalanan & contoh rute populer">
+      <ScrollStrip className="scroll-chip-row planner-presets" aria-label="Pintasan perjalanan & contoh rute populer">
         {commuteShortcuts.length === 0 && (
           <span className="chip-row-label" aria-hidden="true">Coba</span>
         )}
@@ -849,7 +865,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             {preset.label}
           </button>
         ))}
-      </div>
+      </ScrollStrip>
 
       {collapsed && activePlan && (
         <div ref={summaryRef} className="card card-tight planner-summary" data-testid="planner-summary">
@@ -995,7 +1011,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             id="toggle-buffer-panel-btn"
             data-testid="toggle-buffer-panel-btn"
             className="btn btn-ghost btn-sm"
-            style={{ paddingLeft: 0 }}
+            style={{ paddingLeft: 0, whiteSpace: 'normal', textAlign: 'left' }}
             onClick={() => setShowBufferPanel((v) => !v)}
             aria-expanded={showBufferPanel}
           >
@@ -1087,7 +1103,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         </button>
 
         {errorMsg && (
-          <div role="alert" className="warning-banner delay" data-testid="planner-error">
+          <div className="warning-banner delay" data-testid="planner-error">
             <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{errorMsg}</span>
           </div>
@@ -1167,7 +1183,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {reminderActive && countdownState && (
             <div className="countdown-bar" data-testid="countdown-reminder-bar">
               <div>
-                <div style={{ fontSize: 11.5, opacity: 0.85, fontWeight: 600 }}>
+                <div style={{ fontSize: 12, opacity: 0.85, fontWeight: 600 }}>
                   {countdownState.isPast
                     ? 'Waktunya berangkat sekarang'
                     : `Hitung mundur berangkat (${activeVariant.leaveOriginAt} WIB)`}
@@ -1251,7 +1267,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           </article>
 
           {/* Variant Tabs: N / N-1 / N-2 */}
-          <div className="variant-tabs" role="tablist" aria-label="Pilihan opsi kereta">
+          <div className="variant-tabs" role="tablist" aria-label="Pilihan opsi kereta" onKeyDown={tabListKeys}>
             {(['N', 'N-1', 'N-2'] as SafetyMode[]).map((vMode) => {
               const variant = activePlan.variants[vMode];
               if (!variant) return null;
@@ -1264,6 +1280,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                   id={`variant-tab-${vMode}`}
                   data-testid={`variant-tab-${vMode}`}
                   aria-selected={isSelected}
+                  aria-controls="variant-panel"
+                  tabIndex={isSelected ? 0 : -1}
                   className={`variant-tab${isSelected ? ' active' : ''}`}
                   onClick={() => {
                     setSelectedVariantMode(vMode);
@@ -1390,7 +1408,13 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           )}
 
           {/* Vertical Multimodal Timeline */}
-          <div className="card card-padded" data-testid="multimodal-timeline-card">
+          <div
+            className="card card-padded"
+            data-testid="multimodal-timeline-card"
+            id="variant-panel"
+            role="tabpanel"
+            aria-labelledby={`variant-tab-${activeVariant.safetyMode}`}
+          >
             <div className="section-title">Rincian perjalanan</div>
             <div className="timeline">
               {/* Step 1: First-mile */}
@@ -1486,7 +1510,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                       <div className="timeline-title">
                         <span
                           className="line-pill"
-                          style={{ backgroundColor: leg.colorHex }}
+                          style={{ backgroundColor: underWhiteText(leg.colorHex) }}
                         >
                           <TrainFront size={12} aria-hidden="true" />
                           {leg.lineName}
@@ -1505,7 +1529,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                             : 'sudah termasuk tap KRL'
                           : formatIdr(leg.fareIdr)}
                       </div>
-                      <div className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                      <div className="timeline-sub" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                         Arah {leg.headsign} · {leg.dataSource}
                         {leg.delayMinutes > 0 ? ` · Terlambat +${leg.delayMinutes} mnt` : ''}
                       </div>
@@ -1779,7 +1803,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       )}
 
       {toastMsg && (
-        <div role="status" className="toast-banner" data-testid="planner-toast">
+        <div className="toast-banner" data-testid="planner-toast">
           <Check size={15} color="#22C55E" aria-hidden="true" />
           <span>{toastMsg}</span>
         </div>

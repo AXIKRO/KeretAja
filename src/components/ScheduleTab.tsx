@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   Crosshair,
@@ -31,8 +32,12 @@ import {
   getFavoriteStationIds,
   toggleFavoriteStationId,
 } from '../lib/storage';
+import { useKept } from '../lib/navigation';
+import { announce, useCombobox, useDialog, useDragToClose, useAnnounce } from '../lib/interaction';
 import { Time24Input } from './Time24Input';
 import { StationInfoRibbon } from './StationGuidePanels';
+import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
 
 const QUICK_LOKAL_STATION_IDS = ['KRC', 'CLG', 'SRG', 'MER', 'RK', 'PWK'];
 
@@ -117,25 +122,25 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
     getFavoriteStationIds(),
   );
-  const [selectedStationId, setSelectedStationId] = useState<string>(() => {
+  const [selectedStationId, setSelectedStationId] = useKept<string>('schedule.station', () => {
     if (initialStationId) return initialStationId;
     const favs = getFavoriteStationIds();
     return favs[0] || 'THB';
   });
 
-  const [stationSearch, setStationSearch] = useState<string>('');
+  const [stationSearch, setStationSearch] = useKept<string>('schedule.search', '');
   const [searchFocused, setSearchFocused] = useState<boolean>(false);
-  const [nearbyStations, setNearbyStations] = useState<Station[]>([]);
+  const [nearbyStations, setNearbyStations] = useKept<Station[]>('schedule.nearby', []);
   const [loadingNearby, setLoadingNearby] = useState<boolean>(false);
 
-  const [queryTime, setQueryTime] = useState<string>(() => formatWibClockHHMM());
+  const [queryTime, setQueryTime] = useKept<string>('schedule.time', () => formatWibClockHHMM());
   // Live mode follows the WIB clock until the rider types a time of their own.
-  const [isLive, setIsLive] = useState<boolean>(true);
+  const [isLive, setIsLive] = useKept<boolean>('schedule.live', true);
   // True when the next load comes from the clock, so it must not blank the board.
   const clockTickRef = useRef<boolean>(false);
   const requestRef = useRef<number>(0);
   const boardStationRef = useRef<string>('');
-  const [selectedDirection, setSelectedDirection] = useState<string>('ALL');
+  const [selectedDirection, setSelectedDirection] = useKept<string>('schedule.direction', 'ALL');
 
   const [departures, setDepartures] = useState<TrainDeparture[]>([]);
   const [servedFromCache, setServedFromCache] = useState<boolean>(false);
@@ -143,10 +148,16 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const [hasCacheCopy, setHasCacheCopy] = useState<boolean>(false);
   const [loadingDeps, setLoadingDeps] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
 
   const [selectedTrip, setSelectedTrip] = useState<TripDetail | null>(null);
   const [loadingTrip, setLoadingTrip] = useState<boolean>(false);
   const [tripError, setTripError] = useState<string | null>(null);
+  useAnnounce(tripError);
+
+  const closeTrip = useCallback(() => setSelectedTrip(null), []);
+  const tripRef = useDialog<HTMLDivElement>(Boolean(selectedTrip), closeTrip);
+  const tripDrag = useDragToClose(tripRef, closeTrip);
 
   const lineMap = useMemo(() => new Map(lines.map((l) => [l.id, l])), [lines]);
   const stationMap = useMemo(
@@ -195,6 +206,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         if (requestId !== requestRef.current) return;
         boardStationRef.current = stationId;
         setDepartures(res.departures);
+        // The 30-second clock refresh stays silent.
+        if (!quiet) announce(`${res.departures.length} keberangkatan dari ${res.station.name}.`);
         setServedFromCache(isOffline);
         setCachedSavedAt(null);
         await cacheStationDepartures(stationId, {
@@ -243,6 +256,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       clockTickRef.current = true;
       setQueryTime(now);
     };
+    // A live board reopened after a tab switch catches up at once.
+    followClock();
     const id = window.setInterval(followClock, 30000);
     document.addEventListener('visibilitychange', followClock);
     return () => {
@@ -324,7 +339,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
     try {
       const detail = await fetchTripDetail(dep.trainNo);
-      setSelectedTrip(detail);
+      // A dialog closed while loading stays closed.
+      setSelectedTrip((open) => (open?.trainNo === dep.trainNo ? detail : open));
     } catch (err) {
       setTripError(
         err instanceof Error
@@ -351,6 +367,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       .slice(0, 14);
   }, [stations, stationSearch]);
 
+  const searchOpen = searchFocused && matchingStations.length > 0;
+  const combo = useCombobox('schedule-station-listbox', searchOpen, setSearchFocused);
+
+  useEffect(() => {
+    if (!searchFocused || !stationSearch.trim()) return;
+    announce(matchingStations.length ? `${matchingStations.length} stasiun cocok.` : 'Stasiun tidak ditemukan.');
+  }, [matchingStations, searchFocused, stationSearch]);
+
   const directionGroups = useMemo(() => {
     const groups = new Set<string>();
     for (const dep of departures) {
@@ -361,7 +385,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
   // "Turun di": on shared lines (e.g. Tanah Abang toward Cikarang) only some trains
   // reach a given station, so let the rider pick where they get off.
-  const [alightStationId, setAlightStationId] = useState<string>('');
+  const [alightStationId, setAlightStationId] = useKept<string>('schedule.alight', '');
 
   const reachableStations = useMemo(() => {
     const ids = new Set<string>();
@@ -371,9 +395,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       .sort((a, b) => a.name.localeCompare(b.name, 'id'));
   }, [departures, stations]);
 
+  // Reset "Turun di" when the station changes, not when the tab is opened again.
+  const alightForRef = useRef(selectedStation?.id);
   useEffect(() => {
-    setAlightStationId('');
-  }, [selectedStation?.id]);
+    if (alightForRef.current && alightForRef.current !== selectedStation?.id) setAlightStationId('');
+    alightForRef.current = selectedStation?.id;
+  }, [selectedStation?.id, setAlightStationId]);
 
   const alightStationName = useMemo(
     () => stations.find((st) => st.id === alightStationId)?.name ?? '',
@@ -457,13 +484,17 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               className="input-field"
               placeholder="Cari stasiun (mis. Krenceng, Cilegon, Merak, Kebayoran)..."
               value={stationSearch}
+              autoComplete="off"
+              {...combo.inputProps}
               onFocus={() => setSearchFocused(true)}
+              onClick={() => setSearchFocused(true)}
               onBlur={() => {
                 window.setTimeout(() => setSearchFocused(false), 180);
               }}
               onChange={(e) => {
                 setStationSearch(e.target.value);
                 setSearchFocused(true);
+                combo.reset();
               }}
             />
             <div className="location-inline-actions" style={{ right: 12 }}>
@@ -471,8 +502,9 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             </div>
           </div>
 
-          {searchFocused && matchingStations.length > 0 && (
+          {searchOpen && (
             <div
+              id="schedule-station-listbox"
               className="location-dropdown"
               role="listbox"
               aria-label="Daftar stasiun"
@@ -488,12 +520,14 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                     key={st.id}
                     type="button"
                     id={`schedule-station-opt-${st.id}`}
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={combo.activeId === `schedule-station-opt-${st.id}`}
                     data-testid={`schedule-station-opt-${st.id}`}
                     className="location-option"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      handleSelectStation(st.id);
-                    }}
+                    // Keeps the text box focused, so the blur timer does not eat the click.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectStation(st.id)}
                   >
                     <div>
                       <div className="location-option-title">
@@ -517,7 +551,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         </div>
 
         {/* Single-Row Favorite, KA Lokal Quick-Jump & Nearby Station Chips */}
-        <div className="scroll-chip-row" aria-label="Stasiun favorit dan KA Lokal">
+        <ScrollStrip className="scroll-chip-row" aria-label="Stasiun favorit dan KA Lokal">
           {favoriteIds.map((favId) => {
             const st = stationMap.get(favId);
             if (!st) return null;
@@ -572,7 +606,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   : ''}
               </button>
             ))}
-        </div>
+        </ScrollStrip>
       </div>
 
       {/* Selected Station Header & Controls */}
@@ -707,7 +741,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
           {/* Single-Row Scrollable Direction Filter Chips */}
           {directionGroups.length > 0 && (
-            <div className="scroll-chip-row" role="group" aria-label="Filter arah perjalanan">
+            <ScrollStrip className="scroll-chip-row" role="group" aria-label="Filter arah perjalanan">
               <button
                 type="button"
                 id="schedule-dir-all"
@@ -751,7 +785,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   </button>
                 );
               })}
-            </div>
+            </ScrollStrip>
           )}
         </div>
       )}
@@ -774,7 +808,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       )}
 
       {errorMsg && (
-        <div role="alert" className="warning-banner delay" data-testid="schedule-error">
+        <div className="warning-banner delay" data-testid="schedule-error">
           {errorMsg}
         </div>
       )}
@@ -837,7 +871,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                         className="tabular-nums"
                         style={{
                           marginLeft: 6,
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: 500,
                           color: 'var(--ink-muted)',
                           textDecoration: 'line-through',
@@ -887,7 +921,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       </div>
 
       {/* Trip Stop-by-Stop Modal */}
-      {selectedTrip && (
+      {selectedTrip && createPortal(
         <div
           className="modal-overlay"
           role="dialog"
@@ -896,13 +930,13 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           data-testid="trip-detail-modal"
           onClick={() => setSelectedTrip(null)}
         >
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
+          <div className="modal" ref={tripRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header drag-grip" {...tripDrag}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span
                     className="line-pill"
-                    style={{ backgroundColor: selectedTrip.colorHex }}
+                    style={{ backgroundColor: underWhiteText(selectedTrip.colorHex) }}
                   >
                     {selectedTrip.lineName}
                   </span>
@@ -1041,7 +1075,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   );
