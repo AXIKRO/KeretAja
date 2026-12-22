@@ -4,7 +4,7 @@ import type { FavoriteRoute, FavoriteRouteKind, LastTrainInfo, NextTrainsRespons
 import { fetchNextTrains } from '../lib/api';
 import { deleteFavoriteRoute, FAVORITE_ROUTES_EVENT, getFavoriteRoutes, saveFavoriteRoute } from '../lib/storage';
 
-/** Seconds since 00:00 WIB on the device clock. Before 04:00 counts as the previous service day. */
+/** Seconds since 00:00 WIB on the device clock. Before 03:00 counts as the previous service day (as in railEngine.js). */
 export function wibServiceSecondsNow(): number {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
@@ -15,7 +15,7 @@ export function wibServiceSecondsNow(): number {
   }).formatToParts(new Date());
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value || 0);
   const sec = (get('hour') % 24) * 3600 + get('minute') * 60 + get('second');
-  return sec < 4 * 3600 ? sec + 86400 : sec;
+  return sec < 3 * 3600 ? sec + 86400 : sec;
 }
 
 export function minutesUntil(departureSec: number, nowSec = wibServiceSecondsNow()): number {
@@ -116,10 +116,16 @@ const FavoriteRouteRow: React.FC<{
   }, [load]);
 
   // Drop trains that have left since the last fetch; refetch when the list runs dry.
-  const upcoming = useMemo(() => (data?.next || []).filter((t) => t.departureSec >= now - 30), [data, now]);
+  // A wait of a day or more means the list was fetched before the service day rolled over.
+  const upcoming = useMemo(
+    () => (data?.next || []).filter((t) => t.departureSec >= now - 30 && t.departureSec - now < 86400),
+    [data, now],
+  );
+  // Keyed on the tick only, so a list that stays dry cannot refetch in a loop.
   useEffect(() => {
     if (data && data.next.length > 0 && upcoming.length === 0) load();
-  }, [data, upcoming.length, load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now]);
 
   if (!from || !to) return null;
   const meta = KIND_META[route.kind];

@@ -86,6 +86,21 @@ export function getCurrentWibHHMM() {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+// The service day runs past 24:00 (last arrival about 01:23, first departure 03:45), so before
+// 03:00 the running service day is still yesterday's. Keep in step with src/components/FavoriteRoutes.tsx.
+const SERVICE_DAY_CUTOFF_SEC = 3 * 3600;
+
+/** Add to clock seconds to get seconds counted from the current service day's 00:00. */
+function serviceShiftSec(clockSec) {
+  return clockSec < SERVICE_DAY_CUTOFF_SEC ? 86400 : 0;
+}
+
+/** Next clock second, on the caller's calendar day, at which a timetable time comes round; null if gone. */
+function nextOccurrenceSec(serviceSec, fromSec) {
+  if (serviceSec - 86400 >= fromSec) return serviceSec - 86400; // yesterday's run, due after midnight
+  return serviceSec >= fromSec ? serviceSec : null;
+}
+
 const MAX_CHECKIN_OFFSET_M = 3000;
 
 export function haversineMeters(lat1, lng1, lat2, lng2) {
@@ -279,8 +294,8 @@ export function getStationDepartures(
   if (!entries) return [];
 
   const nowSec = parseTimeToSec(timeWib || getCurrentWibHHMM());
+  const shiftSec = serviceShiftSec(nowSec);
   const dirNeedle = direction ? String(direction).trim().toLowerCase() : null;
-  const endOfDaySec = 23 * 3600 + 59 * 60 + 59;
 
   const lastDepByBucket = new Map();
   for (const entry of entries) {
@@ -292,7 +307,7 @@ export function getStationDepartures(
   }
 
   const results = [];
-  const pushResult = (entry, dayOffsetSec = 0) => {
+  const pushResult = (entry, isNextDay = false) => {
     const trip = trips[entry.tripIdx];
     const line = lineMap.get(trip.lineId);
     if (!line) return;
@@ -307,16 +322,16 @@ export function getStationDepartures(
     const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
     const delaySec = delayMinutes * 60;
     const schedDepSec = entry.depSec;
-    const effDepSec = schedDepSec + delaySec + dayOffsetSec;
+    const serviceDepSec = schedDepSec + delaySec;
+    const effDepSec = isNextDay ? serviceDepSec + 86400 : nextOccurrenceSec(serviceDepSec, nowSec);
 
-    if (effDepSec < nowSec) return;
-    if (dayOffsetSec === 0 && effDepSec > endOfDaySec + 3600) return;
+    if (effDepSec === null || effDepSec < nowSec) return;
+    const dayOffsetSec = effDepSec - serviceDepSec;
 
     const lastStop = trip.stops[trip.stops.length - 1];
     const effTerminusArrSec = lastStop[1] + delaySec;
     const isLastTrain =
-      dayOffsetSec === 0 &&
-      Math.abs((schedDepSec + delaySec) - (lastDepByBucket.get(entry.bucketKey) ?? -1)) <= 1;
+      !isNextDay && Math.abs(serviceDepSec - (lastDepByBucket.get(entry.bucketKey) ?? -1)) <= 1;
 
     results.push({
       trainNo: trip.trainNo,
@@ -328,7 +343,7 @@ export function getStationDepartures(
       directionGroup: trip.directionGroup,
       scheduledDeparture: formatSecToHHMM(schedDepSec),
       effectiveDeparture: formatSecToHHMM(effDepSec),
-      departureSec: effDepSec,
+      departureSec: effDepSec + shiftSec,
       countdownMin: Math.max(0, Math.round((effDepSec - nowSec) / 60)),
       stopsCount: trip.stops.length - entry.stopIdx - 1,
       // Downstream stops, so the board can show only trains that reach a chosen station.
@@ -340,19 +355,19 @@ export function getStationDepartures(
       dataSource: formatDataSource(delayMinutes),
       isDelayed: delayMinutes > 0,
       ...(isLastTrain ? { isLastTrain: true } : {}),
-      ...(dayOffsetSec > 0 ? { isNextDay: true } : {}),
+      ...(isNextDay ? { isNextDay: true } : {}),
     });
   };
 
   for (const entry of entries) {
-    pushResult(entry, 0);
+    pushResult(entry);
   }
 
   // After 22:00 WIB, append early-morning departures (+24h) if remaining today trips are few
   if (nowSec >= 22 * 3600 && results.length < 15) {
     for (const entry of entries) {
       if (entry.depSec <= 7 * 3600) {
-        pushResult(entry, 86400);
+        pushResult(entry, true);
       }
     }
   }
@@ -366,9 +381,13 @@ export function getTripDetail(trainNo, nowWib = null, activeDelaysByLine = {}) {
   if (!trip) return null;
 
   const line = lineMap.get(trip.lineId);
-  const nowSec = parseTimeToSec(nowWib || getCurrentWibHHMM());
+  let nowSec = parseTimeToSec(nowWib || getCurrentWibHHMM());
   const delayMinutes = resolveDelayMinutes(activeDelaysByLine, trip.lineId);
   const delaySec = delayMinutes * 60;
+  // Same rule as getActiveTrains: after midnight an evening trip is still on times above 24:00.
+  if (nowSec < trip.stops[0][2] + delaySec && nowSec + 86400 <= trip.stops[trip.stops.length - 1][1] + delaySec) {
+    nowSec += 86400;
+  }
 
   const stops = trip.stops.map(([stationId, arrSec, depSec, cumKm], idx) => {
     const st = stationMap.get(stationId);
@@ -619,7 +638,7 @@ function buildRailLeg(segment, delayMinutes, transferWaitBeforeMin, transferStat
   return leg;
 }
 
-function finalizeItinerary(segments, activeDelaysByLine) {
+function finalizeItinerary(segments, activeDelaysByLine, offsetSec = 0) {
   const legs = [];
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
@@ -665,8 +684,8 @@ function finalizeItinerary(segments, activeDelaysByLine) {
 
   return {
     legs,
-    railDepartureSec,
-    railArrivalSec,
+    railDepartureSec: railDepartureSec + offsetSec,
+    railArrivalSec: railArrivalSec + offsetSec,
     railDurationMin: Math.max(1, Math.round((railArrivalSec - railDepartureSec) / 60)),
     transfersCount: segments.length - 1,
     fareBreakdown: {
@@ -897,7 +916,10 @@ export function planRailJourneys({
 }) {
   const originSt = getStationById(originStationId);
   const destSt = getStationById(destStationId);
-  const targetSec = parseTimeToSec(targetTimeWib);
+  const clockSec = parseTimeToSec(targetTimeWib);
+  // Both modes count from the service day's 00:00, so "00:45" means after tonight's trains.
+  const shiftSec = serviceShiftSec(clockSec);
+  const targetSec = clockSec + shiftSec;
 
   const effectiveRailArriveLimitSec =
     mode === 'ARRIVE_BY'
@@ -907,10 +929,13 @@ export function planRailJourneys({
         Number(lastMileDurationMin || 0) * 60
       : targetSec;
 
+  // Clock seconds, not service-day seconds: compared with nextOccurrenceSec below.
   const minRailDepSec =
     mode === 'DEPART_NOW'
-      ? targetSec + Math.max(0, Number(minRailDepartureBufferMin || 0)) * 60
+      ? clockSec + Math.max(0, Number(minRailDepartureBufferMin || 0)) * 60
       : 0;
+  // DEPART_NOW trains that belong to the service day after the one now running.
+  const nextServiceRuns = new WeakSet();
 
   // Build delay summary if any line has active delay
   const delayEntries = Object.keys(activeDelaysByLine || {})
@@ -981,10 +1006,16 @@ export function planRailJourneys({
   } else {
     // DEPART_NOW: earliest departures >= minRailDepSec, removing strictly dominated departures
     const candidates = entriesWithEff
-      .filter((x) => x.effDep >= minRailDepSec)
-      .sort((a, b) => a.effDep - b.effDep);
+      .map(({ entry, effDep }) => {
+        const occSec = nextOccurrenceSec(effDep, minRailDepSec);
+        if (occSec === null) return null;
+        const offsetSec = occSec + shiftSec - effDep;
+        return { entry, offsetSec, depSec: effDep + offsetSec };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.depSec - b.depSec);
 
-    for (const { entry, effDep } of candidates) {
+    for (const { entry, offsetSec, depSec } of candidates) {
       const found = findBestJourneyFromDeparture(
         originStationId,
         destStationId,
@@ -995,9 +1026,9 @@ export function planRailJourneys({
       if (!found) continue;
 
       const last = rawCandidates[rawCandidates.length - 1];
-      if (last && last.railDepartureSec === effDep) {
+      if (last && last.railDepartureSec === depSec) {
         if (found.score < last._score) {
-          const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+          const fin = finalizeItinerary(found.segments, activeDelaysByLine, offsetSec);
           fin._score = found.score;
           rawCandidates[rawCandidates.length - 1] = fin;
         }
@@ -1007,14 +1038,15 @@ export function planRailJourneys({
       // If previous earlier departure(s) arrived at >= this arrival, they are dominated by this later departure
       while (
         rawCandidates.length > 0 &&
-        rawCandidates[rawCandidates.length - 1].railArrivalSec >= found.arrEff
+        rawCandidates[rawCandidates.length - 1].railArrivalSec >= found.arrEff + offsetSec
       ) {
         rawCandidates.pop();
       }
 
-      const fin = finalizeItinerary(found.segments, activeDelaysByLine);
+      const fin = finalizeItinerary(found.segments, activeDelaysByLine, offsetSec);
       fin._score = found.score;
       rawCandidates.push(fin);
+      if (offsetSec > 0) nextServiceRuns.add(fin);
 
       // Keep scanning slightly past 3 in case the 4th departure dominates the 3rd
       if (rawCandidates.length >= 5) break;
@@ -1101,7 +1133,8 @@ export function planRailJourneys({
   const longHeadwayWarning =
     typeof headwayGapMin === 'number' && headwayGapMin > 45;
 
-  const isLastTrain = mode === 'DEPART_NOW' && ordered.length === 1;
+  const thisServiceCount = rawCandidates.slice(0, 3).filter((v) => !nextServiceRuns.has(v)).length;
+  const isLastTrain = mode === 'DEPART_NOW' && (thisServiceCount || ordered.length) === 1;
 
   return {
     status: 'OK',

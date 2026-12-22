@@ -617,7 +617,7 @@ export async function planJourney(req, activeDelaysByLine = {}) {
   // Past the last train: plan from the first train tomorrow instead of dead-ending.
   const isNextDay = mode === 'DEPART_NOW' && finalRailPlan.status === 'NO_SERVICE_TODAY';
   if (isNextDay) {
-    const tomorrowPlan = planRailJourneys({ ...railArgs, targetTimeWib: '00:00', minRailDepartureBufferMin: 0 });
+    const tomorrowPlan = planRailJourneys({ ...railArgs, targetTimeWib: '03:00', minRailDepartureBufferMin: 0 });
     if (tomorrowPlan.status === 'OK') finalRailPlan = tomorrowPlan;
   }
   const plannedForTomorrow = isNextDay && finalRailPlan.status === 'OK';

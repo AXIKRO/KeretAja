@@ -85,7 +85,8 @@ const TripTrackingSummary: React.FC<{ trip: TripDetail; focusStationId: string |
   let focusLine: string | null = null;
   if (focus) {
     const depTime = focus.effectiveDepartureTime || focus.effectiveArrivalTime;
-    const minsLeft = hhmmToMinutes(depTime) - nowMin;
+    let minsLeft = hhmmToMinutes(depTime) - nowMin;
+    if (minsLeft < -720) minsLeft += 1440; // a 00:07 stop seen at 23:50 is ahead, not behind
     focusLine = focus.passed
       ? `Kereta ini sudah lewat ${focus.stationName}.`
       : minsLeft <= 0
