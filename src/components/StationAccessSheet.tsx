@@ -213,7 +213,11 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
           </button>
         </header>
 
-        {stationId && <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />}
+        {stationId && (
+          <div style={{ padding: '10px 18px 0', flexShrink: 0 }}>
+            <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />
+          </div>
+        )}
 
         <ScrollStrip className="sheet-tabs" role="tablist" aria-label="Detail stasiun" onKeyDown={tabListKeys}>
           {SHEET_TABS.map((tab) => (
