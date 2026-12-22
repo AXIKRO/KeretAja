@@ -853,6 +853,10 @@
   gap: 11px;
 }
 
+.planner-summary {
+  display: none;
+}
+
 /* Desktop layout hooks: transparent wrappers below 960px. */
 .profile-stack {
   display: flex;
@@ -3035,6 +3039,36 @@
 
   .split-panel .profile-secondary {
     display: flex;
+  }
+
+  /* Planner: once searched, the form gives way to a one-line summary above the result. */
+  .planner-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .planner-view.is-collapsed .planner-search,
+  .planner-view.is-collapsed .planner-presets,
+  .planner-view.is-collapsed .view-subtitle {
+    display: none;
+  }
+
+  .planner-summary-text {
+    min-width: 0;
+  }
+
+  .planner-summary-route {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .planner-summary-meta {
+    font-size: 12px;
+    color: var(--ink-secondary);
   }
 
   /* A narrow map column: line filters get their own row above the location buttons. */

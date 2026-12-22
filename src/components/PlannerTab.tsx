@@ -293,6 +293,12 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     leaveNow: false,
   });
 
+  // Desktop collapses the searched form to a summary (CSS hides the summary below 960px).
+  const [editing, setEditing] = useState<boolean>(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const summaryRef = useRef<HTMLDivElement | null>(null);
+  const editBtnRef = useRef<HTMLButtonElement | null>(null);
+
   const planCounterRef = useRef<number>(0);
   const heroCardRef = useRef<HTMLElement | null>(null);
   const shouldScrollToHeroRef = useRef<boolean>(false);
@@ -358,6 +364,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         const res = await postPlanJourney(payload);
         if (reqId !== planCounterRef.current) return;
         onPlanChange(res);
+        setEditing(false);
         const preferred = opts?.preferredSafety;
         if (preferred && res.variants[preferred]) {
           setSelectedVariantMode(preferred);
@@ -396,7 +403,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     if (!activePlan || !shouldScrollToHeroRef.current) return;
     shouldScrollToHeroRef.current = false;
     window.setTimeout(() => {
-      heroCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // offsetParent is null while the summary is hidden (below 960px).
+      const summary = summaryRef.current?.offsetParent ? summaryRef.current : null;
+      if (summary) {
+        // The control that was used is now hidden: keep keyboard focus on its replacement.
+        const focused = document.activeElement;
+        if (!focused || focused === document.body || formRef.current?.contains(focused) || focused.closest('.planner-presets')) {
+          editBtnRef.current?.focus({ preventScroll: true });
+        }
+      }
+      // With the form collapsed the result already fits at the top of the panel.
+      if (summary) summary.closest('.split-panel')?.scrollTo({ top: 0, behavior: 'smooth' });
+      else heroCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }, [activePlan]);
 
@@ -410,6 +428,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   // Handle prefill from pin picker or schedule station action
   useEffect(() => {
     if (!prefillOrigin && !prefillDest) return;
+    setEditing(true);
     if (prefillOrigin) {
       setOrigin(prefillOrigin);
       setOverrideOriginStationId(undefined);
@@ -769,8 +788,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     return payload ? buildGoogleCalendarUrl(payload) : '#';
   })();
 
+  const collapsed = Boolean(activePlan && origin && destination && !editing && !errorMsg);
+
   return (
-    <section aria-labelledby="planner-heading" className="planner-form-stack">
+    <section aria-labelledby="planner-heading" className={`planner-form-stack planner-view${collapsed ? ' is-collapsed' : ''}`}>
       <header className="view-header">
         <h1 id="planner-heading" className="view-title">
           Mau ke mana?
@@ -781,7 +802,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       </header>
 
       {/* 1-Tap Commuter Shortcuts & Quick Presets */}
-      <div className="scroll-chip-row" aria-label="Pintasan perjalanan & contoh rute populer">
+      <div className="scroll-chip-row planner-presets" aria-label="Pintasan perjalanan & contoh rute populer">
         {commuteShortcuts.length === 0 && (
           <span className="chip-row-label" aria-hidden="true">Coba</span>
         )}
@@ -830,9 +851,43 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         ))}
       </div>
 
+      {collapsed && activePlan && (
+        <div ref={summaryRef} className="card card-tight planner-summary" data-testid="planner-summary">
+          <div className="planner-summary-text">
+            <div className="planner-summary-route">
+              {activePlan.query.origin.label} → {activePlan.query.destination.label}
+            </div>
+            <div className="planner-summary-meta tabular-nums">
+              {activePlan.query.mode === 'ARRIVE_BY'
+                ? `Tiba sebelum ${activePlan.query.targetTime} WIB`
+                : 'Berangkat sekarang'}
+              {' · '}
+              {accessModeLabel(accessMode)}
+            </div>
+          </div>
+          <button
+            ref={editBtnRef}
+            type="button"
+            id="edit-search-btn"
+            data-testid="edit-search-btn"
+            className="btn btn-secondary btn-sm"
+            aria-label="Ubah pencarian"
+            onClick={() => {
+              setEditing(true);
+              // Focus the form, not an input: focusing one would open its suggestions over the other.
+              requestAnimationFrame(() => formRef.current?.focus({ preventScroll: true }));
+            }}
+          >
+            Ubah
+          </button>
+        </div>
+      )}
+
       {/* Main Planner Form Card */}
       <form
-        className="card card-padded planner-form-stack"
+        ref={formRef}
+        tabIndex={-1}
+        className="card card-padded planner-form-stack planner-search"
         onSubmit={(e) => {
           e.preventDefault();
           void runPlan({ scrollToResult: true });
