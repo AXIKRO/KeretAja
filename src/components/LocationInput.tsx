@@ -430,6 +430,8 @@ export const LocationInput: React.FC<LocationInputProps> = ({
             className="location-option"
             onClick={() => {
               setOpen(false);
+              // This option disappears with the list, so the picker returns focus to the pin button.
+              document.getElementById(`${id}-pin-toolbar-btn`)?.focus();
               onOpenPinPicker();
             }}
           >

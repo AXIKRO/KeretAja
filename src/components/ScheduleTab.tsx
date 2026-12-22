@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   Crosshair,
@@ -32,6 +33,7 @@ import {
   toggleFavoriteStationId,
 } from '../lib/storage';
 import { useKept } from '../lib/navigation';
+import { useDialog, useDragToClose } from '../lib/interaction';
 import { Time24Input } from './Time24Input';
 import { StationInfoRibbon } from './StationGuidePanels';
 
@@ -148,6 +150,10 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const [selectedTrip, setSelectedTrip] = useState<TripDetail | null>(null);
   const [loadingTrip, setLoadingTrip] = useState<boolean>(false);
   const [tripError, setTripError] = useState<string | null>(null);
+
+  const closeTrip = useCallback(() => setSelectedTrip(null), []);
+  const tripRef = useDialog<HTMLDivElement>(Boolean(selectedTrip), closeTrip);
+  const tripDrag = useDragToClose(tripRef, closeTrip);
 
   const lineMap = useMemo(() => new Map(lines.map((l) => [l.id, l])), [lines]);
   const stationMap = useMemo(
@@ -327,7 +333,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
     try {
       const detail = await fetchTripDetail(dep.trainNo);
-      setSelectedTrip(detail);
+      // A dialog closed while loading stays closed.
+      setSelectedTrip((open) => (open?.trainNo === dep.trainNo ? detail : open));
     } catch (err) {
       setTripError(
         err instanceof Error
@@ -893,7 +900,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       </div>
 
       {/* Trip Stop-by-Stop Modal */}
-      {selectedTrip && (
+      {selectedTrip && createPortal(
         <div
           className="modal-overlay"
           role="dialog"
@@ -902,8 +909,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           data-testid="trip-detail-modal"
           onClick={() => setSelectedTrip(null)}
         >
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
+          <div className="modal" ref={tripRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header drag-grip" {...tripDrag}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span
@@ -1047,7 +1054,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   );

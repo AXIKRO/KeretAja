@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import { Crosshair, LocateFixed, MapPin, X } from 'lucide-react';
 import type { LocationInputValue } from '@shared/types';
+import { useDialog } from '../lib/interaction';
 
 export interface PinPickerModalProps {
   isOpen: boolean;
@@ -125,6 +126,8 @@ export const PinPickerModal: React.FC<PinPickerModalProps> = ({
     };
   }, [isOpen, initialCenter]);
 
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleMoveTo = (lat: number, lng: number) => {
@@ -194,7 +197,7 @@ export const PinPickerModal: React.FC<PinPickerModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal">
+      <div className="modal" ref={dialogRef} tabIndex={-1}>
         <header className="modal-header">
           <div>
             <h2

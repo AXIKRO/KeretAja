@@ -2272,6 +2272,28 @@
   gap: 6px;
 }
 
+/* Dialog gestures: the grip and header drag down to close; the sheet body swipes between tabs. */
+.sheet-grip,
+.drag-grip {
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.sheet-body {
+  touch-action: pan-y pinch-zoom;
+}
+
+.sheet-body,
+.modal-body {
+  overscroll-behavior: contain;
+}
+
+/* The panel takes focus when a dialog opens; a ring around the whole dialog says nothing. */
+.sheet:focus,
+.modal:focus {
+  outline: none;
+}
+
 /* Modals */
 
 .modal-overlay {

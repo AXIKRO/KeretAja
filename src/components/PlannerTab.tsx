@@ -49,6 +49,7 @@ import {
 } from '../lib/calendarExport';
 import { addRoutineTrip } from '../lib/storage';
 import { useKept } from '../lib/navigation';
+import { tabListKeys } from '../lib/interaction';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
 import { AlightAlarm } from './AlightAlarm';
@@ -1260,7 +1261,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           </article>
 
           {/* Variant Tabs: N / N-1 / N-2 */}
-          <div className="variant-tabs" role="tablist" aria-label="Pilihan opsi kereta">
+          <div className="variant-tabs" role="tablist" aria-label="Pilihan opsi kereta" onKeyDown={tabListKeys}>
             {(['N', 'N-1', 'N-2'] as SafetyMode[]).map((vMode) => {
               const variant = activePlan.variants[vMode];
               if (!variant) return null;
@@ -1273,6 +1274,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                   id={`variant-tab-${vMode}`}
                   data-testid={`variant-tab-${vMode}`}
                   aria-selected={isSelected}
+                  aria-controls="variant-panel"
+                  tabIndex={isSelected ? 0 : -1}
                   className={`variant-tab${isSelected ? ' active' : ''}`}
                   onClick={() => {
                     setSelectedVariantMode(vMode);
@@ -1399,7 +1402,13 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           )}
 
           {/* Vertical Multimodal Timeline */}
-          <div className="card card-padded" data-testid="multimodal-timeline-card">
+          <div
+            className="card card-padded"
+            data-testid="multimodal-timeline-card"
+            id="variant-panel"
+            role="tabpanel"
+            aria-labelledby={`variant-tab-${activeVariant.safetyMode}`}
+          >
             <div className="section-title">Rincian perjalanan</div>
             <div className="timeline">
               {/* Step 1: First-mile */}
