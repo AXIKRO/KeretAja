@@ -33,10 +33,11 @@ import {
   toggleFavoriteStationId,
 } from '../lib/storage';
 import { useKept } from '../lib/navigation';
-import { announce, useCombobox, useDialog, useDragToClose } from '../lib/interaction';
+import { announce, useCombobox, useDialog, useDragToClose, useAnnounce } from '../lib/interaction';
 import { Time24Input } from './Time24Input';
 import { StationInfoRibbon } from './StationGuidePanels';
 import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
 
 const QUICK_LOKAL_STATION_IDS = ['KRC', 'CLG', 'SRG', 'MER', 'RK', 'PWK'];
 
@@ -147,10 +148,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const [hasCacheCopy, setHasCacheCopy] = useState<boolean>(false);
   const [loadingDeps, setLoadingDeps] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
 
   const [selectedTrip, setSelectedTrip] = useState<TripDetail | null>(null);
   const [loadingTrip, setLoadingTrip] = useState<boolean>(false);
   const [tripError, setTripError] = useState<string | null>(null);
+  useAnnounce(tripError);
 
   const closeTrip = useCallback(() => setSelectedTrip(null), []);
   const tripRef = useDialog<HTMLDivElement>(Boolean(selectedTrip), closeTrip);
@@ -203,6 +206,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         if (requestId !== requestRef.current) return;
         boardStationRef.current = stationId;
         setDepartures(res.departures);
+        // The 30-second clock refresh stays silent.
+        if (!quiet) announce(`${res.departures.length} keberangkatan dari ${res.station.name}.`);
         setServedFromCache(isOffline);
         setCachedSavedAt(null);
         await cacheStationDepartures(stationId, {
@@ -803,7 +808,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       )}
 
       {errorMsg && (
-        <div role="alert" className="warning-banner delay" data-testid="schedule-error">
+        <div className="warning-banner delay" data-testid="schedule-error">
           {errorMsg}
         </div>
       )}
@@ -866,7 +871,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                         className="tabular-nums"
                         style={{
                           marginLeft: 6,
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: 500,
                           color: 'var(--ink-muted)',
                           textDecoration: 'line-through',
@@ -931,7 +936,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span
                     className="line-pill"
-                    style={{ backgroundColor: selectedTrip.colorHex }}
+                    style={{ backgroundColor: underWhiteText(selectedTrip.colorHex) }}
                   >
                     {selectedTrip.lineName}
                   </span>

@@ -239,6 +239,13 @@ export function announce(message: string) {
   }, 100);
 }
 
+/** Announce a message each time it changes to something new. */
+export function useAnnounce(message: string | null | undefined) {
+  useEffect(() => {
+    if (message) announce(message);
+  }, [message]);
+}
+
 /** For scrolls started from code: CSS cannot override the behaviour passed to scrollTo(). */
 export function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';

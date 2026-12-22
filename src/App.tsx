@@ -33,6 +33,7 @@ import { PlannerTab } from './components/PlannerTab';
 import { ScheduleTab } from './components/ScheduleTab';
 import { StationAccessSheet } from './components/StationAccessSheet';
 import { InfoProfileTab } from './components/InfoProfileTab';
+import { useAnnounce } from './lib/interaction';
 
 const LiveMapView = React.lazy(() => import('./components/LiveMapView'));
 const PinPickerModal = React.lazy(() => import('./components/PinPickerModal'));
@@ -115,6 +116,7 @@ export const App: React.FC = () => {
   const [stations, setStations] = useState<Station[]>([]);
   const [lines, setLines] = useState<RailLine[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  useAnnounce(catalogError);
 
   const [savedPlaces, setSavedPlaces] = useState<SavedPlace[]>(() =>
     getSavedPlaces()
@@ -407,7 +409,7 @@ export const App: React.FC = () => {
       )}
 
       {catalogError && (
-        <div className="warning-banner delay" style={{ margin: '12px 16px 0' }} role="alert">
+        <div className="warning-banner delay" style={{ margin: '12px 16px 0' }}>
           {catalogError}
         </div>
       )}

@@ -19,9 +19,10 @@ import type {
   TransitConnector,
 } from '@shared/types';
 import { fetchStationAccess, fetchStationDepartures } from '../lib/api';
-import { tabListKeys, useDialog, useDragToClose, useSwipe } from '../lib/interaction';
+import { tabListKeys, useDialog, useDragToClose, useSwipe, useAnnounce } from '../lib/interaction';
 import { NearbyPanel, PlatformPanel, StationInfoRibbon, hasPlatformInfo } from './StationGuidePanels';
 import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
 
 export interface StationAccessSheetProps {
   stationId: string | null;
@@ -77,6 +78,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
   const [timeWib, setTimeWib] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
 
   useEffect(() => {
     if (!stationId) {
@@ -251,7 +253,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
           )}
 
           {!loading && errorMsg && (activeTab === 'access' || activeTab === 'schedule') && (
-            <div className="warning-banner delay" role="alert">
+            <div className="warning-banner delay">
               {errorMsg}
             </div>
           )}
@@ -585,7 +587,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
                     >
                       <span
                         className="line-pill"
-                        style={{ backgroundColor: dep.colorHex }}
+                        style={{ backgroundColor: underWhiteText(dep.colorHex) }}
                       >
                         {dep.lineName.replace('Commuter Line ', '')}
                       </span>

@@ -35,6 +35,8 @@ import { placeLabels } from '../lib/placeLabels';
 import { ensureTabStop, markerKeys } from '../lib/markerNav';
 import { legStopIds } from '../lib/routeCorridor';
 import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
+import { useAnnounce } from '../lib/interaction';
 
 export interface LiveMapViewProps {
   theme?: 'light' | 'dark';
@@ -59,7 +61,7 @@ const MAP_STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
 const MAP_STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
 
 const BRAND_RED = '#D91B33';
-const BRAND_RED_DARK = '#EF233C';
+const BRAND_RED_DARK = '#E31F39';
 
 // Ordered by importance: when schematic labels collide, the earlier one wins.
 const LABELED_STATION_IDS = new Set([
@@ -212,6 +214,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const [locatingUser, setLocatingUser] = useState<boolean>(false);
   const [gpsStatusMsg, setGpsStatusMsg] = useState<string | null>(null);
+  useAnnounce(gpsStatusMsg);
 
   const [nearestInfo, setNearestInfo] = useState<{
     station: Station;
@@ -224,6 +227,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const [checkingIn, setCheckingIn] = useState<boolean>(false);
   const [checkinMsg, setCheckinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  useAnnounce(checkinMsg?.text);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -1279,12 +1283,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       .sort((a, b) => rank(a.id) - rank(b.id))
       .map((st) => {
         const [x, y] = projectToSvg(st.lng, st.lat);
-        return { key: st.id, x, y, text: formatStationShortLabel(st), fontSize: 11.5, trainNo: '' };
+        return { key: st.id, x, y, text: formatStationShortLabel(st), fontSize: 12, trainNo: '' };
       });
     const tags = visibleTrains.filter(hasTrainTag).map((t) => {
       const [x, y] = projectToSvg(t.lng, t.lat);
       const route = `${t.currentOrLastStationId || ''}→${t.nextStationId || t.headsign}`;
-      return { key: `train-${t.trainNo}`, x, y, text: `${formatTrainCode(t.trainNo)} · ${route}`, fontSize: 10, trainNo: t.trainNo };
+      return { key: `train-${t.trainNo}`, x, y, text: `${formatTrainCode(t.trainNo)} · ${route}`, fontSize: 12, trainNo: t.trainNo };
     });
     const markers =
       isRouteFocusActive && plannedOverlay
@@ -1379,7 +1383,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                     id={`map-line-filter-${line.id}`}
                     data-testid={`map-line-filter-${line.id}`}
                     className={`chip ${active ? 'active' : ''}`}
-                    style={active ? { backgroundColor: line.colorHex, borderColor: line.colorHex } : undefined}
+                    style={active ? { backgroundColor: underWhiteText(line.colorHex), borderColor: underWhiteText(line.colorHex) } : undefined}
                     onClick={() => handleSelectLineFilter(line.id)}
                   >
                     <span
@@ -1431,7 +1435,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
           {gpsStatusMsg && (
             <div className="map-focus-toggle-row">
-              <span className="badge badge-warn" role="status">{gpsStatusMsg}</span>
+              <span className="badge badge-warn">{gpsStatusMsg}</span>
             </div>
           )}
         </div>
@@ -1627,7 +1631,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               <div className="map-floating-card" data-testid="nearest-station-card">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div>
-                    <div style={{ fontSize: 11, color: 'var(--ink-secondary)', fontWeight: 600 }}>
+                    <div style={{ fontSize: 12, color: 'var(--ink-secondary)', fontWeight: 600 }}>
                       {nearestInfo.usedFallbackGps ? 'Terdekat (Pusat Jakarta)' : 'Stasiun Terdekat dari Anda'}
                     </div>
                     <div style={{ fontSize: 13.5, fontWeight: 800 }}>
@@ -1664,7 +1668,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                     <div>
                       <div className="chip-row">
-                        <span className="line-pill" style={{ backgroundColor: selectedTrain.colorHex || brandRed }}>
+                        <span className="line-pill" style={{ backgroundColor: underWhiteText(selectedTrain.colorHex || brandRed) }}>
                           <TrainFront size={11} aria-hidden="true" />
                           <span>{selectedTrain.lineName}</span>
                         </span>
@@ -1737,12 +1741,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   </div>
 
                   {checkinMsg && (
-                    <div role="status" className={`badge ${checkinMsg.type === 'ok' ? 'badge-safe' : 'badge-warn'}`} style={{ whiteSpace: 'normal' }} data-testid="checkin-status-msg">
+                    <div className={`badge ${checkinMsg.type === 'ok' ? 'badge-safe' : 'badge-warn'}`} style={{ whiteSpace: 'normal' }} data-testid="checkin-status-msg">
                       {checkinMsg.text}
                     </div>
                   )}
 
-                  <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--ink-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <span>
                       {selectedTrain.isCrowdsourced
                         ? `Update ${selectedTrain.lastCheckinAgoMin ?? 0} mnt lalu`

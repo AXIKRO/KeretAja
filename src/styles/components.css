@@ -41,7 +41,7 @@
   height: 32px;
   border-radius: 9px;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -62,11 +62,11 @@
 }
 
 .brand-title-accent {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .brand-sub {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink-muted);
   line-height: 1.2;
@@ -105,11 +105,6 @@
   font-weight: 600;
   transition: background-color var(--transition-fast), color var(--transition-fast),
     border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.theme-toggle-btn:hover {
-  background: var(--bg-hover);
-  color: var(--ink-primary);
 }
 
 .theme-toggle-btn:active {
@@ -209,7 +204,7 @@
   justify-content: center;
   gap: 3px;
   padding: 6px 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
   position: relative;
@@ -218,10 +213,6 @@
 
 .nav-item:active {
   transform: scale(0.95);
-}
-
-.nav-item:hover {
-  color: var(--ink-primary);
 }
 
 .nav-item.active {
@@ -241,7 +232,7 @@
 }
 
 .bottom-nav .nav-item.active svg {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .nav-item.active svg {
@@ -295,7 +286,7 @@
   }
 
   .desktop-nav .nav-item.active {
-    color: var(--brand);
+    color: var(--brand-ink);
     font-weight: 700;
   }
 
@@ -451,7 +442,7 @@
   gap: 5px;
   padding: 4px 8px;
   border-radius: var(--radius-xs);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
@@ -523,18 +514,10 @@
   color: #FFFFFF;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--brand-hover);
-}
-
 .btn-secondary {
   background: var(--bg-surface);
   border-color: var(--border-strong);
   color: var(--ink-primary);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-subtle);
 }
 
 .btn-ghost {
@@ -542,19 +525,10 @@
   color: var(--ink-secondary);
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background: var(--bg-subtle);
-  color: var(--ink-primary);
-}
-
 .btn-danger {
   background: var(--accent-danger-bg);
   border-color: var(--accent-danger-border);
   color: var(--accent-danger);
-}
-
-.btn-danger:hover:not(:disabled) {
-  filter: brightness(0.96);
 }
 
 .btn-sm {
@@ -585,7 +559,7 @@
 }
 
 .input-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-secondary);
   display: flex;
@@ -677,7 +651,7 @@
 
 .time24-unit {
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-muted);
   user-select: none;
@@ -792,12 +766,6 @@
   transform: scale(0.96);
 }
 
-.chip:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-strong);
-  color: var(--ink-primary);
-}
-
 .chip.active {
   background: var(--ink-primary);
   border-color: var(--ink-primary);
@@ -810,7 +778,7 @@
   gap: 4px;
   padding: 3px 7px;
   border-radius: var(--radius-xs);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
@@ -843,7 +811,7 @@
 
 .badge-live {
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
   border: 1px solid var(--brand-border);
 }
 
@@ -859,7 +827,7 @@
   gap: 5px;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #FFFFFF;
   background-color: var(--brand);
@@ -889,10 +857,6 @@
   white-space: nowrap;
   transition: background-color var(--transition-fast), color var(--transition-fast),
     box-shadow var(--transition-fast);
-}
-
-.segmented-btn:hover {
-  color: var(--ink-primary);
 }
 
 .segmented-btn.active {
@@ -960,7 +924,7 @@
 }
 
 .route-field-kicker {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
   line-height: 1.1;
@@ -1008,10 +972,6 @@
   place-items: center;
   box-shadow: var(--shadow-xs);
   transition: background-color var(--transition-fast), transform 160ms var(--ease-out);
-}
-
-.route-swap-float:hover {
-  background: var(--bg-subtle);
 }
 
 .route-swap-float:active {
@@ -1074,11 +1034,6 @@
   color: var(--ink-muted);
 }
 
-.location-inline-actions .btn-icon:hover {
-  color: var(--ink-primary);
-  background: var(--bg-hover);
-}
-
 .location-dropdown {
   position: absolute;
   left: -38px;
@@ -1114,7 +1069,6 @@
   transition: background-color var(--transition-fast);
 }
 
-.location-option:hover,
 .location-option:focus-visible {
   background: var(--bg-subtle);
 }
@@ -1132,7 +1086,7 @@
 }
 
 .location-option-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-secondary);
   margin-top: 1px;
 }
@@ -1180,11 +1134,6 @@
   transform: scale(0.97);
 }
 
-.variant-tab:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-surface-2);
-}
-
 .variant-tab.active {
   border-color: var(--ink-primary);
   background: var(--bg-surface);
@@ -1213,12 +1162,10 @@
 }
 
 .variant-tab-sub {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Wraps rather than cutting off the duration. */
 }
 
 /* Warning Banners */
@@ -1358,7 +1305,7 @@
   border-radius: var(--radius-xs);
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-primary);
   display: flex;
   align-items: center;
@@ -1414,7 +1361,7 @@
 }
 
 .mode-card-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-secondary);
   margin-top: 2px;
   line-height: 1.4;
@@ -1442,7 +1389,7 @@
 }
 
 .fare-cell-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-secondary);
 }
@@ -1491,18 +1438,13 @@
   transform: scale(0.985);
 }
 
-.departure-row:hover {
-  border-color: var(--brand-border);
-  background: var(--bg-surface-2);
-}
-
 .departure-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1527,7 +1469,7 @@
 }
 
 .departure-row .departure-dest {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .departure-card-main {
@@ -1716,15 +1658,10 @@
 .map-filter-strip .chip {
   flex-shrink: 0;
   padding: 5px 11px;
-  font-size: 11.5px;
+  font-size: 12px;
   border-color: transparent;
   background: transparent;
   color: var(--ink-secondary);
-}
-
-.map-filter-strip .chip:hover {
-  background: var(--bg-subtle);
-  color: var(--ink-primary);
 }
 
 .map-filter-strip .chip.active {
@@ -1795,7 +1732,7 @@
   border: 1px solid var(--brand);
   background: var(--brand);
   color: #FFFFFF;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   box-shadow: var(--shadow-md);
   white-space: nowrap;
@@ -1856,7 +1793,7 @@
   background: var(--hero-bg);
   color: #FFFFFF;
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1930,7 +1867,7 @@
   display: grid;
   place-items: center;
   color: #FFFFFF;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1947,7 +1884,7 @@
 
 .stop-stepper-name {
   margin-top: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-primary);
   white-space: nowrap;
@@ -1959,13 +1896,13 @@
 .stop-stepper-time {
   font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
 }
 
 .stop-stepper-time.is-live {
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 
 .stop-telemetry-foot {
@@ -1978,7 +1915,7 @@
   border-radius: var(--radius-xs);
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -2159,7 +2096,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -2599,7 +2536,7 @@
 .chip-meta {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-  opacity: 0.72;
+  opacity: 0.9;
 }
 
 .empty-hint {
@@ -2697,7 +2634,7 @@
 }
 
 .guide-source {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   line-height: 1.45;
 }
@@ -2805,7 +2742,7 @@
 }
 
 .trip-tracking-note {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -2881,7 +2818,7 @@
     background: transparent;
     color: var(--ink-secondary);
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
@@ -2905,7 +2842,7 @@
 
   .rail-item.active {
     background: var(--brand-soft);
-    color: var(--brand);
+    color: var(--brand-ink);
   }
 
   .rail-item:focus-visible {
@@ -2980,10 +2917,15 @@
     transition: background-color 150ms ease;
   }
 
-  .split-handle:hover::after,
   .split-layout.is-dragging .split-handle::after,
   .split-handle:focus-visible::after {
     background: var(--brand);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .split-handle:hover::after {
+      background: var(--brand);
+    }
   }
 
   .split-handle:focus-visible {
@@ -3269,7 +3211,7 @@
 @media (hover: hover) and (pointer: fine) {
   .ribbon-chip:not(:disabled):hover { background: var(--bg-subtle); border-color: var(--border-strong, var(--border)); }
 }
-.ribbon-chip svg { color: var(--brand); flex-shrink: 0; }
+.ribbon-chip svg { color: var(--brand-ink); flex-shrink: 0; }
 .ribbon-label { font-weight: 600; color: var(--ink-primary); }
 .ribbon-value { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-weight: 600; }
 
@@ -3355,7 +3297,7 @@
   display: grid;
   place-items: center;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 .fav-route-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fav-route-title { font-size: 13.5px; font-weight: 650; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3370,7 +3312,7 @@
   letter-spacing: -0.02em;
   color: var(--ink-primary);
 }
-.fav-route-wait.is-now { color: var(--brand); }
+.fav-route-wait.is-now { color: var(--brand-ink); }
 .fav-route-remove {
   flex-shrink: 0;
   width: 40px;
@@ -3388,5 +3330,201 @@
 
 .save-route-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ribbon-chip.is-active { background: var(--brand-soft); border-color: var(--brand); }
-.ribbon-chip.is-active .ribbon-label { color: var(--brand); }
-.fav-route-wait small { font-size: 11px; font-weight: 600; color: var(--ink-muted); letter-spacing: 0; }
+.ribbon-chip.is-active .ribbon-label { color: var(--brand-ink); }
+.fav-route-wait small { font-size: 12px; font-weight: 600; color: var(--ink-muted); letter-spacing: 0; }
+
+/* --- Hover: mouse and trackpad only, so it never sticks after a tap. --- */
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle-btn:hover,
+  .location-inline-actions .btn-icon:hover {
+    background: var(--bg-hover);
+    color: var(--ink-primary);
+  }
+
+  .nav-item:not(.active):hover {
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--brand-hover);
+  }
+
+  .btn-secondary:hover:not(:disabled),
+  .btn-ghost:hover:not(:disabled),
+  .route-swap-float:hover,
+  .map-action-pill:hover,
+  .map-focus-pill.is-all:hover,
+  .strip-btn:hover,
+  .location-option:hover,
+  .map-filter-strip .chip:not(.active):hover,
+  .chip:not(.active):not(:disabled):hover {
+    background: var(--bg-hover);
+    border-color: var(--ink-muted);
+    color: var(--ink-primary);
+  }
+
+  .location-option:hover,
+  .map-filter-strip .chip:not(.active):hover {
+    border-color: transparent;
+  }
+
+  .btn-danger:hover:not(:disabled),
+  .map-focus-pill:not(.is-all):hover,
+  .chip.active:hover {
+    filter: brightness(1.12);
+  }
+
+  .segmented-btn:not(.active):not(:disabled):hover {
+    background: var(--bg-hover);
+    color: var(--ink-primary);
+  }
+
+  .variant-tab:not(.active):hover,
+  .departure-row:hover {
+    border-color: var(--ink-muted);
+    background: var(--bg-subtle);
+  }
+
+  summary:hover,
+  .guide-source a:hover,
+  .amenity-dist:hover,
+  .map-label-link:hover {
+    text-decoration: underline;
+  }
+
+  .map-marker:hover circle,
+  .station-marker-wrap:hover .station-pin {
+    stroke: var(--ink-primary);
+    stroke-width: 4;
+    box-shadow: 0 0 0 3px var(--ink-primary);
+  }
+}
+
+/* --- Pressed: visible on touch too --- */
+.btn-secondary:active:not(:disabled),
+.btn-ghost:active:not(:disabled),
+.chip:not(.active):active,
+.ribbon-chip:not(:disabled):active,
+.segmented-btn:not(.active):active,
+.location-option:active,
+.variant-tab:not(.active):active,
+.departure-row:active,
+.map-action-pill:active {
+  background: var(--bg-press);
+}
+
+/* --- Selected: an outline as well as a fill, so it reads in both themes --- */
+.segmented-btn.active {
+  box-shadow: inset 0 0 0 1.5px var(--ink-primary);
+}
+
+/* --- Target size: at least 32px for a mouse, 44px for a finger --- */
+:root {
+  --hit: 32px;
+}
+
+/* The control keeps its size; an invisible pad centred on it takes the taps. */
+.btn,
+.chip,
+.ribbon-chip,
+.segmented-btn,
+.theme-toggle-btn,
+.map-action-pill,
+.map-focus-pill,
+.amenity-dist {
+  position: relative;
+}
+
+.btn::after,
+.chip::after,
+.ribbon-chip::after,
+.segmented-btn::after,
+.theme-toggle-btn::after,
+.route-swap-float::after,
+.strip-btn::after,
+.map-action-pill::after,
+.map-focus-pill::after,
+.amenity-dist::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: var(--hit);
+  min-height: var(--hit);
+  translate: -50% -50%;
+}
+
+/* Inline links: vertical padding widens the target without moving any line. */
+.guide-source a,
+.map-floating-card a {
+  padding-block: 14px;
+}
+
+/* The shortest buttons sit close to other controls, so they grow a little for real. */
+.btn-sm {
+  min-height: 32px;
+}
+
+.location-inline-actions .btn-icon {
+  width: 32px;
+}
+
+/* Only when the clear button makes it three. */
+.location-field.is-compact .location-input-wrap:has(.location-inline-actions > :nth-child(3)) .input-field {
+  padding-right: 134px;
+}
+
+.maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in,
+.maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out {
+  width: var(--hit);
+  height: var(--hit);
+}
+
+.input-field,
+.select-field,
+.time24-input,
+select,
+input[type='range'] {
+  min-height: var(--hit);
+}
+
+/* The compact route fields stay compact; the input reaches into the card's padding. */
+.location-field.is-compact .location-input-wrap .input-field {
+  padding-block: 2px;
+  margin-block: -2px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --hit: 44px;
+  }
+
+  .location-field.is-compact .location-input-wrap .input-field {
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+  }
+
+  .strip > .station-ribbon {
+    margin-block: -4px;
+  }
+
+  /* Wrapped chips need room between rows for both pads. */
+  .chip-row {
+    row-gap: 14px;
+  }
+
+  .map-filter-strip {
+    padding-block: 7px;
+  }
+
+  .amenity-row {
+    min-height: 44px;
+  }
+}

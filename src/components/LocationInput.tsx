@@ -296,7 +296,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
         <span
           className="badge badge-info"
           data-testid={`${baseTestId}-source-badge`}
-          style={{ alignSelf: 'flex-start', marginTop: 2, fontSize: 10, padding: '2px 7px' }}
+          style={{ alignSelf: 'flex-start', marginTop: 2, fontSize: 12, padding: '2px 7px' }}
         >
           {value.source === 'google_maps_link' && <Link2 size={10} aria-hidden="true" />}
           {sourceTagLabel(value.source)}

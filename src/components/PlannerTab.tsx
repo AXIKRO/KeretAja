@@ -49,12 +49,13 @@ import {
 } from '../lib/calendarExport';
 import { addRoutineTrip } from '../lib/storage';
 import { useKept } from '../lib/navigation';
-import { announce, scrollBehavior, tabListKeys } from '../lib/interaction';
+import { announce, scrollBehavior, tabListKeys, useAnnounce } from '../lib/interaction';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
 import { AlightAlarm } from './AlightAlarm';
 import { FavoriteRoutesCard, LastTrainNote, SaveRouteChips, wibServiceSecondsNow } from './FavoriteRoutes';
 import { ScrollStrip } from './ScrollStrip';
+import { underWhiteText } from '../lib/color';
 
 export interface PlannerTabProps {
   stations: Station[];
@@ -278,8 +279,10 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const [selectedVariantMode, setSelectedVariantMode] = useKept<SafetyMode>('planner.variant', 'N-1');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  useAnnounce(errorMsg);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  useAnnounce(toastMsg);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -379,6 +382,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           setSelectedVariantMode(res.recommendedMode);
         }
         notifiedFlagsRef.current = { tenMin: false, leaveNow: false };
+        const shown = res.variants[preferred && res.variants[preferred] ? preferred : res.recommendedMode];
+        if (shown) announce(`Rute siap. Berangkat ${shown.leaveOriginAt}, ${shown.totalDurationMin} menit.`);
       } catch (err) {
         if (reqId !== planCounterRef.current) return;
         shouldScrollToHeroRef.current = false;
@@ -1006,7 +1011,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             id="toggle-buffer-panel-btn"
             data-testid="toggle-buffer-panel-btn"
             className="btn btn-ghost btn-sm"
-            style={{ paddingLeft: 0 }}
+            style={{ paddingLeft: 0, whiteSpace: 'normal', textAlign: 'left' }}
             onClick={() => setShowBufferPanel((v) => !v)}
             aria-expanded={showBufferPanel}
           >
@@ -1098,7 +1103,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         </button>
 
         {errorMsg && (
-          <div role="alert" className="warning-banner delay" data-testid="planner-error">
+          <div className="warning-banner delay" data-testid="planner-error">
             <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{errorMsg}</span>
           </div>
@@ -1178,7 +1183,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           {reminderActive && countdownState && (
             <div className="countdown-bar" data-testid="countdown-reminder-bar">
               <div>
-                <div style={{ fontSize: 11.5, opacity: 0.85, fontWeight: 600 }}>
+                <div style={{ fontSize: 12, opacity: 0.85, fontWeight: 600 }}>
                   {countdownState.isPast
                     ? 'Waktunya berangkat sekarang'
                     : `Hitung mundur berangkat (${activeVariant.leaveOriginAt} WIB)`}
@@ -1505,7 +1510,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                       <div className="timeline-title">
                         <span
                           className="line-pill"
-                          style={{ backgroundColor: leg.colorHex }}
+                          style={{ backgroundColor: underWhiteText(leg.colorHex) }}
                         >
                           <TrainFront size={12} aria-hidden="true" />
                           {leg.lineName}
@@ -1524,7 +1529,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
                             : 'sudah termasuk tap KRL'
                           : formatIdr(leg.fareIdr)}
                       </div>
-                      <div className="timeline-sub" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                      <div className="timeline-sub" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                         Arah {leg.headsign} · {leg.dataSource}
                         {leg.delayMinutes > 0 ? ` · Terlambat +${leg.delayMinutes} mnt` : ''}
                       </div>
@@ -1798,7 +1803,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       )}
 
       {toastMsg && (
-        <div role="status" className="toast-banner" data-testid="planner-toast">
+        <div className="toast-banner" data-testid="planner-toast">
           <Check size={15} color="#22C55E" aria-hidden="true" />
           <span>{toastMsg}</span>
         </div>

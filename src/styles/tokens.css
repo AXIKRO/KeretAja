@@ -6,6 +6,7 @@
   --bg-subtle: #EFF1F4;
   --bg-elevated: #FFFFFF;
   --bg-hover: #E7EBF0;
+  --bg-press: #DCE2EA;
   --bg-glass: rgba(255, 255, 255, 0.90);
 
   /* Hairline Borders */
@@ -15,13 +16,15 @@
   /* Ink Hierarchy */
   --ink-primary: #11151C;
   --ink-secondary: #525B6B;
-  --ink-muted: #717C8E;
+  --ink-muted: #5F6979;
   --ink-inverse: #FFFFFF;
 
   /* Brand red: taken from the KRL Commuter Line livery. Reserved for the
      one main action per screen and the Bogor line, nothing decorative. */
   --brand: #D91B33;
   --brand-hover: #BE152B;
+  /* Brand red used as text; the fill colour is too light or dark for that on tinted surfaces. */
+  --brand-ink: #C4162D;
   --brand-soft: rgba(217, 27, 51, 0.09);
   --brand-border: rgba(217, 27, 51, 0.28);
   --brand-glow: rgba(217, 27, 51, 0.26);
@@ -103,6 +106,7 @@
   --bg-subtle: #1D222C;
   --bg-elevated: #191D25;
   --bg-hover: #242A36;
+  --bg-press: #2C3341;
   --bg-glass: rgba(19, 22, 28, 0.88);
 
   --border: #252A34;
@@ -110,11 +114,12 @@
 
   --ink-primary: #F4F6F9;
   --ink-secondary: #A1ACBE;
-  --ink-muted: #6E7A8F;
+  --ink-muted: #8793A8;
   --ink-inverse: #FFFFFF;
 
-  --brand: #EF233C;
-  --brand-hover: #D91B33;
+  --brand: #E31F39;
+  --brand-hover: #C9182F;
+  --brand-ink: #FF6273;
   --brand-soft: rgba(239, 35, 60, 0.16);
   --brand-border: rgba(239, 35, 60, 0.38);
   --brand-glow: rgba(239, 35, 60, 0.36);
@@ -124,8 +129,8 @@
   --hero-border: rgba(255, 255, 255, 0.08);
   --hero-muted: #9AA5B8;
 
-  --accent-dark: #EF233C;
-  --accent-dark-hover: #D91B33;
+  --accent-dark: #E31F39;
+  --accent-dark-hover: #C9182F;
   --accent-gps: #3B82F6;
   --accent-gps-soft: rgba(59, 130, 246, 0.24);
   --accent-ok: #22C55E;

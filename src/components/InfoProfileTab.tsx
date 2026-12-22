@@ -31,6 +31,8 @@ import {
   getClientId,
   savePreferences,
 } from '../lib/storage';
+import { underWhiteText } from '../lib/color';
+import { useAnnounce } from '../lib/interaction';
 
 export interface InfoProfileTabProps {
   stations: Station[];
@@ -96,7 +98,9 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
   const [reports, setReports] = useState<CommunityReport[]>([]);
   const [loadingReports, setLoadingReports] = useState<boolean>(true);
   const [reportsError, setReportsError] = useState<string | null>(null);
+  useAnnounce(reportsError);
   const [voteFeedback, setVoteFeedback] = useState<string | null>(null);
+  useAnnounce(voteFeedback);
   const [votingId, setVotingId] = useState<string | null>(null);
 
   // Report creation form state
@@ -115,13 +119,16 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
   const [reportNote, setReportNote] = useState<string>('');
   const [submittingReport, setSubmittingReport] = useState<boolean>(false);
   const [submitReportError, setSubmitReportError] = useState<string | null>(null);
+  useAnnounce(submitReportError);
   const [submitReportSuccess, setSubmitReportSuccess] = useState<string | null>(null);
+  useAnnounce(submitReportSuccess);
 
   // Saved Place form state
   const [placeLabel, setPlaceLabel] = useState<string>('Rumah');
   const [placeStationId, setPlaceStationId] = useState<string>('');
   const [pickedCoords, setPickedCoords] = useState<LocationInputValue | null>(null);
   const [placeError, setPlaceError] = useState<string | null>(null);
+  useAnnounce(placeError);
 
   // Preferences draft state
   const [prefState, setPrefState] = useState<UserPreferences>(preferences);
@@ -366,7 +373,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
                   className={`chip ${active ? 'active' : ''}`}
                   style={
                     active
-                      ? { backgroundColor: line.colorHex, borderColor: line.colorHex }
+                      ? { backgroundColor: underWhiteText(line.colorHex), borderColor: underWhiteText(line.colorHex) }
                       : undefined
                   }
                   onClick={() => setLineFilter(line.id)}
@@ -395,7 +402,6 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
                 color: 'hsl(149, 68%, 22%)',
                 marginBottom: 12,
               }}
-              role="status"
             >
               <CheckCircle2 size={16} aria-hidden="true" />
               <span>{submitReportSuccess}</span>
@@ -406,7 +412,6 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
             <div
               className="warning-banner delay"
               style={{ marginBottom: 12 }}
-              role="alert"
               data-testid="report-submit-error"
             >
               <AlertTriangle size={16} aria-hidden="true" />
@@ -570,7 +575,6 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
             <div
               className="warning-banner"
               style={{ marginBottom: 12 }}
-              role="status"
               data-testid="report-vote-feedback"
             >
               <span>{voteFeedback}</span>
@@ -587,7 +591,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
               <span>Memuat laporan komunitas...</span>
             </div>
           ) : reportsError ? (
-            <div className="warning-banner delay" role="alert">
+            <div className="warning-banner delay">
               {reportsError}
             </div>
           ) : reports.length === 0 ? (
@@ -623,7 +627,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
                         <span
                           className="line-pill"
                           style={{
-                            backgroundColor: report.colorHex || 'var(--accent-dark)',
+                            backgroundColor: underWhiteText(report.colorHex || 'var(--accent-dark)'),
                           }}
                         >
                           {report.lineName || report.lineId}
@@ -873,7 +877,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
             </div>
 
             {placeError && (
-              <p style={{ fontSize: 12.5, color: 'var(--accent-danger)' }} role="alert">
+              <p style={{ fontSize: 12.5, color: 'var(--accent-danger)' }}>
                 {placeError}
               </p>
             )}
@@ -1007,6 +1011,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
               </div>
               <input
                 id="pref-arrival-buffer"
+                aria-label="Buffer Tiba Sebelum Target"
                 data-testid="pref-arrival-buffer"
                 type="range"
                 min={0}
@@ -1027,6 +1032,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
               </div>
               <input
                 id="pref-entry-buffer"
+                aria-label="Buffer Masuk Stasiun (Parkir & Tap-In)"
                 data-testid="pref-entry-buffer"
                 type="range"
                 min={5}
