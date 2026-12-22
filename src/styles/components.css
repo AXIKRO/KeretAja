@@ -701,9 +701,66 @@
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding: 1px 16px 2px 1px;
-  -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+  /* Room for focus rings and touch areas, without moving the neighbours. */
+  padding: var(--strip-pad) 4px;
+  margin: calc(-1 * var(--strip-pad)) -4px;
+}
+
+/* --- Horizontal strips (ScrollStrip): fade only where something is hidden --- */
+
+:root {
+  --strip-pad: 4px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --strip-pad: 8px;
+  }
+}
+
+.strip {
+  position: relative;
+  min-width: 0;
+}
+
+.scroll-chip-row,
+.station-ribbon,
+.map-filter-strip,
+.sheet-tabs {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
+}
+
+.strip-btn {
+  display: none;
+  place-items: center;
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-sm);
+  pointer-events: auto;
+}
+
+.strip-btn.is-left {
+  left: 0;
+}
+
+.strip-btn.is-right {
+  right: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .strip-btn {
+    display: grid;
+  }
 }
 
 .scroll-chip-row::-webkit-scrollbar {
@@ -1631,7 +1688,6 @@
 }
 
 .map-filter-strip {
-  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-wrap: nowrap;
@@ -1639,7 +1695,7 @@
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 4px 20px 4px 5px;
+  padding: 4px 5px;
   border-radius: var(--radius-pill);
   background: var(--map-overlay-bg);
   backdrop-filter: blur(14px);
@@ -1647,8 +1703,10 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
   pointer-events: auto;
-  -webkit-mask-image: linear-gradient(to right, #000 92%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+}
+
+.map-top-bar > .strip {
+  flex: 1 1 auto;
 }
 
 .map-filter-strip::-webkit-scrollbar {
@@ -2633,11 +2691,6 @@
   text-decoration: underline;
 }
 
-.sheet-tabs {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
 /* --- Station pins on the map --- */
 
 .station-pin {
@@ -3090,7 +3143,7 @@
   }
 
   .planner-view.is-collapsed .planner-search,
-  .planner-view.is-collapsed .planner-presets,
+  .planner-view.is-collapsed .strip:has(> .planner-presets),
   .planner-view.is-collapsed .view-subtitle {
     display: none;
   }
@@ -3138,7 +3191,7 @@
       flex-wrap: wrap;
     }
 
-    .map-top-bar .map-filter-strip {
+    .map-top-bar > .strip {
       flex-basis: 100%;
     }
 
@@ -3169,8 +3222,9 @@
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 1px 4px;
-  margin: 0 -1px;
+  padding: var(--strip-pad) 4px;
+  margin: calc(-1 * var(--strip-pad)) -4px;
+  scroll-padding-inline: 4px;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
 }

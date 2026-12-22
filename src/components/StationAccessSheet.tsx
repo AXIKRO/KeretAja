@@ -21,6 +21,7 @@ import type {
 import { fetchStationAccess, fetchStationDepartures } from '../lib/api';
 import { tabListKeys, useDialog, useDragToClose, useSwipe } from '../lib/interaction';
 import { NearbyPanel, PlatformPanel, StationInfoRibbon, hasPlatformInfo } from './StationGuidePanels';
+import { ScrollStrip } from './ScrollStrip';
 
 export interface StationAccessSheetProps {
   stationId: string | null;
@@ -208,7 +209,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
 
         {stationId && <StationInfoRibbon stationId={stationId} onOpen={(t) => setActiveTab(t)} />}
 
-        <div className="sheet-tabs" role="tablist" aria-label="Detail stasiun" onKeyDown={tabListKeys}>
+        <ScrollStrip className="sheet-tabs" role="tablist" aria-label="Detail stasiun" onKeyDown={tabListKeys}>
           {SHEET_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -226,7 +227,7 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
               <span>{tab.label}</span>
             </button>
           ))}
-        </div>
+        </ScrollStrip>
 
         {/* key: each tab starts scrolled to its top */}
         <div

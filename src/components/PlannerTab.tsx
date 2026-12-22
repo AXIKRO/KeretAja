@@ -49,11 +49,12 @@ import {
 } from '../lib/calendarExport';
 import { addRoutineTrip } from '../lib/storage';
 import { useKept } from '../lib/navigation';
-import { tabListKeys } from '../lib/interaction';
+import { announce, scrollBehavior, tabListKeys } from '../lib/interaction';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
 import { AlightAlarm } from './AlightAlarm';
 import { FavoriteRoutesCard, LastTrainNote, SaveRouteChips, wibServiceSecondsNow } from './FavoriteRoutes';
+import { ScrollStrip } from './ScrollStrip';
 
 export interface PlannerTabProps {
   stations: Station[];
@@ -419,8 +420,8 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
         }
       }
       // With the form collapsed the result already fits at the top of the panel.
-      if (summary) summary.closest('.split-panel')?.scrollTo({ top: 0, behavior: 'smooth' });
-      else heroCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (summary) summary.closest('.split-panel')?.scrollTo({ top: 0, behavior: scrollBehavior() });
+      else heroCardRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     }, 60);
   }, [activePlan]);
 
@@ -812,7 +813,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       </header>
 
       {/* 1-Tap Commuter Shortcuts & Quick Presets */}
-      <div className="scroll-chip-row planner-presets" aria-label="Pintasan perjalanan & contoh rute populer">
+      <ScrollStrip className="scroll-chip-row planner-presets" aria-label="Pintasan perjalanan & contoh rute populer">
         {commuteShortcuts.length === 0 && (
           <span className="chip-row-label" aria-hidden="true">Coba</span>
         )}
@@ -859,7 +860,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
             {preset.label}
           </button>
         ))}
-      </div>
+      </ScrollStrip>
 
       {collapsed && activePlan && (
         <div ref={summaryRef} className="card card-tight planner-summary" data-testid="planner-summary">

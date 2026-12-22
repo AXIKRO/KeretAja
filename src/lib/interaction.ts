@@ -238,3 +238,8 @@ export function announce(message: string) {
     liveRegion.textContent = message;
   }, 100);
 }
+
+/** For scrolls started from code: CSS cannot override the behaviour passed to scrollTo(). */
+export function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}

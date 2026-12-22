@@ -3,6 +3,7 @@ import { ArrowUpDown, Banknote, ExternalLink, Info, ParkingSquare, ShoppingBaske
 import platformsData from '../../data/station_platforms.json';
 import amenitiesData from '../../data/station_amenities.json';
 import facilitiesData from '../../data/station_facilities.json';
+import { ScrollStrip } from './ScrollStrip';
 
 interface TrackInfo {
   track: string;
@@ -210,7 +211,7 @@ export const StationInfoRibbon: React.FC<{
 
   if (chips.length === 0) return null;
   return (
-    <div className={`station-ribbon${compact ? ' is-compact' : ''}`} aria-label="Info stasiun" data-testid="station-ribbon">
+    <ScrollStrip className={`station-ribbon${compact ? ' is-compact' : ''}`} aria-label="Info stasiun" data-testid="station-ribbon">
       {chips.map((c) => (
         <button
           key={c.key}
@@ -224,6 +225,6 @@ export const StationInfoRibbon: React.FC<{
           <span className="ribbon-value">{c.value}</span>
         </button>
       ))}
-    </div>
+    </ScrollStrip>
   );
 };

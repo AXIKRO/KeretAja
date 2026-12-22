@@ -36,6 +36,7 @@ import { useKept } from '../lib/navigation';
 import { announce, useCombobox, useDialog, useDragToClose } from '../lib/interaction';
 import { Time24Input } from './Time24Input';
 import { StationInfoRibbon } from './StationGuidePanels';
+import { ScrollStrip } from './ScrollStrip';
 
 const QUICK_LOKAL_STATION_IDS = ['KRC', 'CLG', 'SRG', 'MER', 'RK', 'PWK'];
 
@@ -545,7 +546,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         </div>
 
         {/* Single-Row Favorite, KA Lokal Quick-Jump & Nearby Station Chips */}
-        <div className="scroll-chip-row" aria-label="Stasiun favorit dan KA Lokal">
+        <ScrollStrip className="scroll-chip-row" aria-label="Stasiun favorit dan KA Lokal">
           {favoriteIds.map((favId) => {
             const st = stationMap.get(favId);
             if (!st) return null;
@@ -600,7 +601,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   : ''}
               </button>
             ))}
-        </div>
+        </ScrollStrip>
       </div>
 
       {/* Selected Station Header & Controls */}
@@ -735,7 +736,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
           {/* Single-Row Scrollable Direction Filter Chips */}
           {directionGroups.length > 0 && (
-            <div className="scroll-chip-row" role="group" aria-label="Filter arah perjalanan">
+            <ScrollStrip className="scroll-chip-row" role="group" aria-label="Filter arah perjalanan">
               <button
                 type="button"
                 id="schedule-dir-all"
@@ -779,7 +780,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                   </button>
                 );
               })}
-            </div>
+            </ScrollStrip>
           )}
         </div>
       )}

@@ -33,6 +33,7 @@ import {
 import { getClientId } from '../lib/storage';
 import { placeLabels } from '../lib/placeLabels';
 import { legStopIds } from '../lib/routeCorridor';
+import { ScrollStrip } from './ScrollStrip';
 
 export interface LiveMapViewProps {
   theme?: 'light' | 'dark';
@@ -1338,7 +1339,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
         <div className="map-controls-top">
           <div className="map-top-bar">
-            <div className="map-filter-strip" role="group" aria-label="Filter lintas kereta">
+            <ScrollStrip className="map-filter-strip" role="group" aria-label="Filter lintas kereta">
               <button
                 type="button"
                 id="map-line-filter-ALL"
@@ -1374,7 +1375,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   </button>
                 );
               })}
-            </div>
+            </ScrollStrip>
 
             <div className="map-top-actions">
               <button

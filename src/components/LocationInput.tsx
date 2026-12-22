@@ -4,6 +4,7 @@ import type { GeoSearchResult, LocationInputValue, SavedPlace } from '@shared/ty
 import { parseGoogleMapsUrl, searchGeoPlaces } from '../lib/api';
 import { useKept } from '../lib/navigation';
 import { announce, useCombobox } from '../lib/interaction';
+import { ScrollStrip } from './ScrollStrip';
 
 export interface LocationInputProps {
   id: string;
@@ -366,7 +367,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
       </div>
 
       {!compact && savedPlaces.length > 0 && (
-        <div className="scroll-chip-row" style={{ marginTop: 2 }}>
+        <ScrollStrip className="scroll-chip-row">
           {savedPlaces.slice(0, 4).map((place) => {
             const isActive =
               value?.source === 'saved' &&
@@ -385,7 +386,7 @@ export const LocationInput: React.FC<LocationInputProps> = ({
               </button>
             );
           })}
-        </div>
+        </ScrollStrip>
       )}
 
       {resolvingLink && (
