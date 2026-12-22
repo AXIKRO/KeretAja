@@ -105,6 +105,14 @@ const reportsWriteRateLimit = createInIsolateRateLimiter({
   keyPrefix: 'reports',
 });
 
+function decodeSegment(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    throw httpError(400, 'Alamat permintaan tidak valid.');
+  }
+}
+
 async function readJsonBody(request) {
   const contentLength = Number(request.headers.get('content-length') || '0');
   if (Number.isFinite(contentLength) && contentLength > MAX_JSON_BYTES) {
@@ -172,7 +180,7 @@ export async function onRequest(context) {
     // Station access detail: /api/v1/stations/:id/access
     const accessMatch = pathname.match(/^\/api\/v1\/stations\/([^/]+)\/access$/);
     if (method === 'GET' && accessMatch) {
-      const stationId = decodeURIComponent(accessMatch[1]);
+      const stationId = decodeSegment(accessMatch[1]);
       const detail = getStationAccess(stationId);
       if (!detail) {
         throw httpError(404, `Stasiun "${stationId}" tidak ditemukan.`);
@@ -183,7 +191,7 @@ export async function onRequest(context) {
     // Station departures: /api/v1/stations/:id/departures
     const departuresMatch = pathname.match(/^\/api\/v1\/stations\/([^/]+)\/departures$/);
     if (method === 'GET' && departuresMatch) {
-      const stationId = decodeURIComponent(departuresMatch[1]);
+      const stationId = decodeSegment(departuresMatch[1]);
       const station = getStationById(stationId);
       if (!station) {
         throw httpError(404, `Stasiun "${stationId}" tidak ditemukan.`);
@@ -210,7 +218,7 @@ export async function onRequest(context) {
     // Trip detail: /api/v1/trips/:trainNo
     const tripMatch = pathname.match(/^\/api\/v1\/trips\/([^/]+)$/);
     if (method === 'GET' && tripMatch) {
-      const trainNo = decodeURIComponent(tripMatch[1]);
+      const trainNo = decodeSegment(tripMatch[1]);
       const rawTime = url.searchParams.get('time') || '';
       const nowWib = /^\d{1,2}:\d{2}$/.test(rawTime.trim())
         ? rawTime.trim().padStart(5, '0')
@@ -330,7 +338,7 @@ export async function onRequest(context) {
       const limited = reportsWriteRateLimit(request);
       if (limited) return limited;
       const body = await readJsonBody(request);
-      const reportId = decodeURIComponent(voteMatch[1]);
+      const reportId = decodeSegment(voteMatch[1]);
       // Identity comes from the network address, never from the request body,
       // so one person cannot pose as several voters.
       const clientId = serverClientKey(request);
