@@ -48,6 +48,7 @@ import {
   sendDepartureNotification,
 } from '../lib/calendarExport';
 import { addRoutineTrip } from '../lib/storage';
+import { useKept } from '../lib/navigation';
 import { LocationInput } from './LocationInput';
 import { Time24Input } from './Time24Input';
 import { AlightAlarm } from './AlightAlarm';
@@ -231,6 +232,9 @@ function getCurrentWibHHMM(): string {
   return formatted;
 }
 
+// A shared link fills the form once per page load, not again after each tab switch.
+let sharedLinkRead = false;
+
 export const PlannerTab: React.FC<PlannerTabProps> = ({
   stations,
   savedPlaces,
@@ -247,27 +251,29 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   onShowOnMap,
 }) => {
   // Start empty: the user picks where they go. Nothing is planned until they ask.
-  const [origin, setOrigin] = useState<LocationInputValue | null>(null);
-  const [destination, setDestination] = useState<LocationInputValue | null>(null);
-  const [mode, setMode] = useState<PlanTimeMode>('DEPART_NOW');
-  const [targetTime, setTargetTime] = useState<string>(() => getDefaultArriveByHHMM());
-  const [arrivalBufferMin, setArrivalBufferMin] = useState<number>(
+  const [origin, setOrigin] = useKept<LocationInputValue | null>('planner.origin', null);
+  const [destination, setDestination] = useKept<LocationInputValue | null>('planner.destination', null);
+  const [mode, setMode] = useKept<PlanTimeMode>('planner.mode', 'DEPART_NOW');
+  const [targetTime, setTargetTime] = useKept<string>('planner.time', () => getDefaultArriveByHHMM());
+  const [arrivalBufferMin, setArrivalBufferMin] = useKept<number>(
+    'planner.arrivalBuffer',
     preferences.arrivalBufferMin,
   );
-  const [entryBufferMin, setEntryBufferMin] = useState<number>(
+  const [entryBufferMin, setEntryBufferMin] = useKept<number>(
+    'planner.entryBuffer',
     preferences.entryBufferMin,
   );
-  const [accessMode, setAccessMode] = useState<AccessMode>(preferences.accessMode);
-  const [showBufferPanel, setShowBufferPanel] = useState<boolean>(false);
+  const [accessMode, setAccessMode] = useKept<AccessMode>('planner.accessMode', preferences.accessMode);
+  const [showBufferPanel, setShowBufferPanel] = useKept<boolean>('planner.bufferPanel', false);
 
-  const [overrideOriginStationId, setOverrideOriginStationId] = useState<
+  const [overrideOriginStationId, setOverrideOriginStationId] = useKept<
     string | undefined
-  >(undefined);
-  const [overrideDestStationId, setOverrideDestStationId] = useState<
+  >('planner.originStation', undefined);
+  const [overrideDestStationId, setOverrideDestStationId] = useKept<
     string | undefined
-  >(undefined);
+  >('planner.destStation', undefined);
 
-  const [selectedVariantMode, setSelectedVariantMode] = useState<SafetyMode>('N-1');
+  const [selectedVariantMode, setSelectedVariantMode] = useKept<SafetyMode>('planner.variant', 'N-1');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
@@ -286,7 +292,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     }, 3200);
   }, []);
 
-  const [reminderActive, setReminderActive] = useState<boolean>(false);
+  const [reminderActive, setReminderActive] = useKept<boolean>('planner.reminder', false);
   const [countdownTick, setCountdownTick] = useState<number>(0);
   const notifiedFlagsRef = useRef<{ tenMin: boolean; leaveNow: boolean }>({
     tenMin: false,
@@ -294,7 +300,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   });
 
   // Desktop collapses the searched form to a summary (CSS hides the summary below 960px).
-  const [editing, setEditing] = useState<boolean>(false);
+  const [editing, setEditing] = useKept<boolean>('planner.editing', false);
   const formRef = useRef<HTMLFormElement | null>(null);
   const summaryRef = useRef<HTMLDivElement | null>(null);
   const editBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -302,8 +308,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const planCounterRef = useRef<number>(0);
   const heroCardRef = useRef<HTMLElement | null>(null);
   const shouldScrollToHeroRef = useRef<boolean>(false);
-  const urlInitializedRef = useRef<boolean>(false);
-
+  
   const runPlan = useCallback(
     async (opts?: {
       orig?: LocationInputValue | null;
@@ -418,11 +423,18 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     }, 60);
   }, [activePlan]);
 
-  // Sync preferences when changed externally
+  // Sync preferences when changed externally. Remounting after a tab switch is not a change.
+  const [seenPrefs, setSeenPrefs] = useKept<string>('planner.prefs', () =>
+    [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode].join(),
+  );
   useEffect(() => {
+    const next = [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode].join();
+    if (next === seenPrefs) return;
+    setSeenPrefs(next);
     setArrivalBufferMin(preferences.arrivalBufferMin);
     setEntryBufferMin(preferences.entryBufferMin);
     setAccessMode(preferences.accessMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferences.arrivalBufferMin, preferences.entryBufferMin, preferences.accessMode]);
 
   // Handle prefill from pin picker or schedule station action
@@ -681,11 +693,6 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
 
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     try {
-      window.history.replaceState(null, '', `?${params.toString()}`);
-    } catch {
-      // ignore history errors
-    }
-    try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl);
         showToast('Tautan rute disalin ke clipboard.');
@@ -694,12 +701,14 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
     } catch {
       // fallback below
     }
+    // No clipboard: the address bar is the only place left to copy the link from.
+    window.history.replaceState(window.history.state, '', `?${params.toString()}${window.location.hash}`);
     showToast('Tautan rute siap dibagikan dari bilah alamat.');
   };
 
   useEffect(() => {
-    if (urlInitializedRef.current || typeof window === 'undefined') return;
-    urlInitializedRef.current = true;
+    if (sharedLinkRead) return;
+    sharedLinkRead = true;
     const sp = new URLSearchParams(window.location.search);
     // Number(null) is 0, so a bare URL used to plan a trip from 0,0 on first load.
     const hasRoute = ['from_lat', 'from_lng', 'to_lat', 'to_lng'].every(

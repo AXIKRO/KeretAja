@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Crosshair, Link2, MapPin, Navigation, Search, X } from 'lucide-react';
 import type { GeoSearchResult, LocationInputValue, SavedPlace } from '@shared/types';
 import { parseGoogleMapsUrl, searchGeoPlaces } from '../lib/api';
+import { useKept } from '../lib/navigation';
 
 export interface LocationInputProps {
   id: string;
@@ -55,7 +56,8 @@ export const LocationInput: React.FC<LocationInputProps> = ({
 }) => {
   const baseTestId = testId || id;
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [query, setQuery] = useState<string>(value?.label || '');
+  // Kept so text typed but not yet picked survives a tab switch.
+  const [query, setQuery] = useKept<string>(`location.${id}`, value?.label || '');
   const [open, setOpen] = useState<boolean>(false);
   const [results, setResults] = useState<GeoSearchResult[]>([]);
   const [searching, setSearching] = useState<boolean>(false);
@@ -66,13 +68,15 @@ export const LocationInput: React.FC<LocationInputProps> = ({
   // Mirror a chosen value into the box. When the value is cleared because the user
   // started typing, keep their text: resetting it here wiped the first keystroke.
   const clearedByTypingRef = useRef(false);
+  const hadValueRef = useRef(Boolean(value));
   useEffect(() => {
     if (value) {
       setQuery(value.label);
       setErrorMsg(null);
-    } else if (!clearedByTypingRef.current) {
+    } else if (hadValueRef.current && !clearedByTypingRef.current) {
       setQuery('');
     }
+    hadValueRef.current = Boolean(value);
     clearedByTypingRef.current = false;
   }, [value?.label, value?.lat, value?.lng, value?.stationId]);
 

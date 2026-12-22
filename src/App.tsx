@@ -28,6 +28,7 @@ import {
   getRoutineTrips,
   getSavedPlaces,
 } from './lib/storage';
+import { useTabRoute, type AppTab } from './lib/navigation';
 import { PlannerTab } from './components/PlannerTab';
 import { ScheduleTab } from './components/ScheduleTab';
 import { StationAccessSheet } from './components/StationAccessSheet';
@@ -36,7 +37,6 @@ import { InfoProfileTab } from './components/InfoProfileTab';
 const LiveMapView = React.lazy(() => import('./components/LiveMapView'));
 const PinPickerModal = React.lazy(() => import('./components/PinPickerModal'));
 
-type AppTab = 'plan' | 'schedule' | 'map' | 'info';
 type AppTheme = 'light' | 'dark';
 type PinTarget = 'origin' | 'destination' | 'savedPlace' | null;
 
@@ -90,7 +90,7 @@ const NAV_ITEMS: { id: AppTab; label: string; icon: React.ReactNode }[] = [
 export const App: React.FC = () => {
   const isDesktop = useIsDesktop();
   const [theme, setTheme] = useState<AppTheme>(() => readInitialTheme());
-  const [activeTab, setActiveTab] = useState<AppTab>('plan');
+  const [activeTab, setActiveTab] = useTabRoute();
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
