@@ -417,6 +417,7 @@ export const App: React.FC = () => {
       >
         {isDesktop ? (
           <ResizableSplit
+            lead={activeTab === 'schedule' || activeTab === 'info' ? 'content' : 'map'}
             collapsed={activeTab === 'map'}
             onExpand={() => setActiveTab('plan')}
             panel={
@@ -492,6 +493,7 @@ export const App: React.FC = () => {
               onSelectStation={setSelectedStationId}
               onSelectTrain={setSelectedTrainNo}
               isPanelMode={isDesktop && activeTab !== 'map'}
+              isDesktop
             />
           </Suspense>
             }

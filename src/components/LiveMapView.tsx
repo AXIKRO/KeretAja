@@ -31,6 +31,7 @@ import {
   type RailGeometryCollection,
 } from '../lib/api';
 import { getClientId } from '../lib/storage';
+import { placeLabels } from '../lib/placeLabels';
 
 export interface LiveMapViewProps {
   theme?: 'light' | 'dark';
@@ -44,6 +45,8 @@ export interface LiveMapViewProps {
   onSelectStation: (stationId: string) => void;
   onSelectTrain: (trainNo: string | null) => void;
   isPanelMode?: boolean;
+  /** Desktop only: the schematic map fills its box and keeps labels apart. */
+  isDesktop?: boolean;
 }
 
 const DEFAULT_CENTER: [number, number] = [106.827, -6.208];
@@ -55,9 +58,10 @@ const MAP_STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
 const BRAND_RED = '#D91B33';
 const BRAND_RED_DARK = '#EF233C';
 
+// Ordered by importance: when schematic labels collide, the earlier one wins.
 const LABELED_STATION_IDS = new Set([
-  'MER', 'KRC', 'CLG', 'SRG', 'RK', 'KBY', 'THB', 'MRI',
-  'SUD', 'BOO', 'BKS', 'CKR', 'PWK', 'TNG', 'JAKK', 'KWG',
+  'MRI', 'THB', 'JAKK', 'BOO', 'BKS', 'RK', 'CKR', 'TNG',
+  'PWK', 'MER', 'KWG', 'SRG', 'CLG', 'KRC', 'KBY', 'SUD',
 ]);
 
 const KA_LOKAL_LINES = new Set(['MERAK', 'WALAHAR', 'JATILUHUR']);
@@ -225,6 +229,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   onSelectStation,
   onSelectTrain,
   isPanelMode = false,
+  isDesktop = false,
 }) => {
   const brandRed = theme === 'dark' ? BRAND_RED_DARK : BRAND_RED;
 
@@ -1211,16 +1216,41 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     return { minLng: 106.48, maxLng: 107.2, maxLat: -6.08, minLat: -6.63 };
   }, [svgScope, activeLineFilter, isRouteFocusActive, plannedOverlay]);
 
+  // Desktop draws the schematic at its real pixel size, so type stays readable.
+  const [boxSize, setBoxSize] = useState<{ w: number; h: number } | null>(null);
+  const measureSchematic = useCallback(
+    (el: SVGSVGElement | null) => {
+      if (!el || !isDesktop) return;
+      const ro = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        if (width && height) setBoxSize({ w: Math.round(width), h: Math.round(height) });
+      });
+      ro.observe(el);
+      return () => ro.disconnect();
+    },
+    [isDesktop]
+  );
+  const { w: svgW, h: svgH } = (isDesktop && boxSize) || { w: 800, h: 520 };
+
   const projectToSvg = useCallback(
     (lng: number, lat: number): [number, number] => {
-      const w = 800;
-      const h = 520;
       const pad = 34;
-      const x = pad + ((lng - svgBounds.minLng) / (svgBounds.maxLng - svgBounds.minLng)) * (w - pad * 2);
-      const y = pad + ((svgBounds.maxLat - lat) / (svgBounds.maxLat - svgBounds.minLat)) * (h - pad * 2);
+      const lngSpan = svgBounds.maxLng - svgBounds.minLng;
+      const latSpan = svgBounds.maxLat - svgBounds.minLat;
+      let innerW = svgW - pad * 2;
+      let innerH = svgH - pad * 2;
+      if (isDesktop) {
+        // Fill the box, but never stretch one axis far past the other.
+        const kx = innerW / lngSpan;
+        const ky = innerH / latSpan;
+        innerW = Math.min(kx, ky * 1.4) * lngSpan;
+        innerH = Math.min(ky, kx * 1.4) * latSpan;
+      }
+      const x = (svgW - innerW) / 2 + ((lng - svgBounds.minLng) / lngSpan) * innerW;
+      const y = (svgH - innerH) / 2 + ((svgBounds.maxLat - lat) / latSpan) * innerH;
       return [x, y];
     },
-    [svgBounds]
+    [svgBounds, svgW, svgH, isDesktop]
   );
 
   const progressPct =
@@ -1229,6 +1259,41 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       : selectedTrain?.status === 'BERHENTI'
         ? 0
         : 50;
+
+  const hasTrainTag = (train: (typeof visibleTrains)[number]) =>
+    train.trainNo === selectedTrainNo ||
+    (visibleTrains.length <= MAX_TAGGED_TRAINS &&
+      (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
+
+  // Desktop schematic labels, drawn above the trains: route ends, then route stops, hubs, train tags.
+  const desktopLabels = () => {
+    const highlight = (isRouteFocusActive && plannedOverlay?.highlightStationIds) || null;
+    const ends = [activePlan?.selectedOriginStation.id, activePlan?.selectedDestStation.id];
+    const order = [...LABELED_STATION_IDS];
+    const rank = (id: string) =>
+      highlight?.has(id) ? (ends.includes(id) ? 0 : 1) : 2 + order.indexOf(id);
+    const stops = visibleStations
+      .filter((st) => highlight?.has(st.id) || LABELED_STATION_IDS.has(st.id))
+      .sort((a, b) => rank(a.id) - rank(b.id))
+      .map((st) => {
+        const [x, y] = projectToSvg(st.lng, st.lat);
+        return { key: st.id, x, y, text: formatStationShortLabel(st), fontSize: 11.5, trainNo: '' };
+      });
+    const tags = visibleTrains.filter(hasTrainTag).map((t) => {
+      const [x, y] = projectToSvg(t.lng, t.lat);
+      const route = `${t.currentOrLastStationId || ''}→${t.nextStationId || t.headsign}`;
+      return { key: `train-${t.trainNo}`, x, y, text: `${formatTrainCode(t.trainNo)} · ${route}`, fontSize: 10, trainNo: t.trainNo };
+    });
+    const markers =
+      isRouteFocusActive && plannedOverlay
+        ? [plannedOverlay.originPt, plannedOverlay.destPt].map((pt) => {
+            const [x, y] = projectToSvg(...pt);
+            return { x, y, r: 9 };
+          })
+        : [];
+    const dots = [...stops.map((s) => ({ x: s.x, y: s.y, r: 5 })), ...markers];
+    return placeLabels([...stops, ...tags], svgW, svgH, dots);
+  };
 
   const headerSubtitle = selectedTrain
     ? `${formatTrainCode(selectedTrain.trainNo)} · Menuju ${selectedTrain.headsign}`
@@ -1380,7 +1445,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
           <div ref={mapContainerRef} className="map-canvas" aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal" />
         ) : (
           <div className="map-fallback">
-            <div style={{ width: '100%', maxWidth: 820, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 48, marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+            <div className="map-fallback-head">
               <span className="badge badge-neutral">Peta Skematik Jaringan Rel</span>
               {!isRouteFocusActive && (
                 <div className="chip-row">
@@ -1389,8 +1454,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 </div>
               )}
             </div>
-            <svg viewBox="0 0 800 520" className="map-fallback-svg" role="img" aria-label="Peta skematik stasiun dan posisi kereta">
-              <rect x="0" y="0" width="800" height="520" fill={theme === 'dark' ? '#13171F' : '#F8FAFC'} />
+            <svg ref={measureSchematic} viewBox={`0 0 ${svgW} ${svgH}`} className="map-fallback-svg" role="img" aria-label="Peta skematik stasiun dan posisi kereta">
+              <rect x="0" y="0" width={svgW} height={svgH} fill={theme === 'dark' ? '#13171F' : '#F8FAFC'} />
               {!isRouteFocusActive &&
                 railGeometry?.features.map((feat, i) => {
                   const pts = feat.geometry.coordinates.map(([lng, lat]) => projectToSvg(lng, lat).join(',')).join(' ');
@@ -1437,12 +1502,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               )}
               {visibleStations.map((st) => {
                 const [sx, sy] = projectToSvg(st.lng, st.lat);
-                if (sx < 0 || sx > 800 || sy < 0 || sy > 520) return null;
+                if (sx < 0 || sx > svgW || sy < 0 || sy > svgH) return null;
                 const isPlanHighlight = Boolean(isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id));
                 return (
-                  <g key={st.id} data-testid={`station-marker-${st.id}`} role="button" tabIndex={0} onClick={() => onSelectStation(st.id)} style={{ cursor: 'pointer' }}>
+                  <g key={st.id} data-testid={`station-marker-${st.id}`} role="button" tabIndex={0} aria-label={isDesktop ? st.name : undefined} onClick={() => onSelectStation(st.id)} style={{ cursor: 'pointer' }}>
                     <circle cx={sx} cy={sy} r={isPlanHighlight ? 7 : 4} fill="#fff" stroke={isPlanHighlight ? brandRed : '#64748B'} strokeWidth={isPlanHighlight ? 3 : 1.6} />
-                    {(isPlanHighlight || LABELED_STATION_IDS.has(st.id)) && (
+                    {!isDesktop && (isPlanHighlight || LABELED_STATION_IDS.has(st.id)) && (
                       <text x={sx + 9} y={sy + 3} fontSize="10" fontWeight="700" fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}>
                         {formatStationShortLabel(st)}
                       </text>
@@ -1461,13 +1526,10 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               })()}
               {visibleTrains.map((train) => {
                 const [tx, ty] = projectToSvg(train.lng, train.lat);
-                if (tx < 0 || tx > 800 || ty < 0 || ty > 520) return null;
+                if (tx < 0 || tx > svgW || ty < 0 || ty > svgH) return null;
                 const isSelected = train.trainNo === selectedTrainNo;
                 const fill = isRouteFocusActive ? brandRed : train.colorHex;
-                const showTag =
-                  isSelected ||
-                  (visibleTrains.length <= MAX_TAGGED_TRAINS &&
-                    (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
+                const showTag = hasTrainTag(train);
                 const fromCode = train.currentOrLastStationId || '';
                 const toCode = train.nextStationId || train.headsign;
                 return (
@@ -1480,7 +1542,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   >
                     <circle r={isSelected ? 11 : 9} fill={fill} stroke={train.isCrowdsourced ? '#22C55E' : '#fff'} strokeWidth="2" />
                     <polygon points="0,-6.5 4.8,4.8 0,2.2 -4.8,4.8" fill="#fff" transform={`rotate(${train.bearing})`} />
-                    {showTag && (
+                    {!isDesktop && showTag && (
                       <text
                         x="13"
                         y="3.5"
@@ -1494,6 +1556,25 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   </g>
                 );
               })}
+              {isDesktop && desktopLabels().map((label) => (
+                <text
+                  key={label.key}
+                  x={label.textX}
+                  y={label.y + label.fontSize * 0.35}
+                  textAnchor={label.anchor}
+                  fontSize={label.fontSize}
+                  fontWeight="700"
+                  fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}
+                  stroke={theme === 'dark' ? '#13171F' : '#F8FAFC'}
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => (label.trainNo ? onSelectTrain(label.trainNo) : onSelectStation(label.key))}
+                >
+                  {label.text}
+                </text>
+              ))}
             </svg>
           </div>
         )}

@@ -304,7 +304,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
         </p>
       </header>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="profile-stack profile-columns">
         {/* SECTION 1: Laporan komunitas */}
         <section className="card card-padded" aria-labelledby="sec-community-reports">
           <div
@@ -716,6 +716,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
           )}
         </section>
 
+        <div className="profile-stack profile-secondary">
         {/* SECTION 2: Tempat Favorit */}
         <section className="card card-padded profile-section" aria-labelledby="sec-saved-places">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1066,6 +1067,7 @@ export const InfoProfileTab: React.FC<InfoProfileTabProps> = ({
             </div>
           </div>
         </section>
+        </div>
       </div>
     </div>
   );

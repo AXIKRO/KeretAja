@@ -1,24 +1,39 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
-const STORAGE_KEY = 'keretaja.panelWidth';
-const DEFAULT_W = 420;
+/** Rencanakan keeps the map prominent; Jadwal and Profil give the panel the room. */
+type Lead = 'map' | 'content';
+const STORAGE_KEYS: Record<Lead, string> = {
+  map: 'keretaja.panelWidth',
+  content: 'keretaja.panelWidth.content',
+};
 const MIN_W = 320;
+const RAIL_W = 92; // keep in step with .app-shell.has-rail
 
-function maxWidth(): number {
-  return Math.max(MIN_W, Math.min(680, Math.round(window.innerWidth * 0.55)));
+function maxWidth(lead: Lead): number {
+  const limit =
+    lead === 'map'
+      ? Math.min(680, Math.round(window.innerWidth * 0.55))
+      : Math.min(960, window.innerWidth - RAIL_W - 360);
+  return Math.max(MIN_W, limit);
 }
 
-function clamp(w: number): number {
-  return Math.min(maxWidth(), Math.max(MIN_W, Math.round(w)));
+function clamp(w: number, lead: Lead): number {
+  return Math.min(maxWidth(lead), Math.max(MIN_W, Math.round(w)));
 }
 
-function readStored(): number {
+function defaultWidth(lead: Lead): number {
+  return lead === 'map'
+    ? clamp(Math.min(480, Math.max(420, window.innerWidth * 0.29)), lead)
+    : clamp((window.innerWidth - RAIL_W) * 0.6, lead);
+}
+
+function readStored(lead: Lead): number | null {
   try {
-    const v = Number(window.localStorage.getItem(STORAGE_KEY));
-    return Number.isFinite(v) && v > 0 ? clamp(v) : DEFAULT_W;
+    const v = Number(window.localStorage.getItem(STORAGE_KEYS[lead]));
+    return Number.isFinite(v) && v > 0 ? v : null;
   } catch {
-    return DEFAULT_W;
+    return null;
   }
 }
 
@@ -30,6 +45,7 @@ function nudgeMap() {
 interface Props {
   panel: React.ReactNode;
   map: React.ReactNode;
+  lead: Lead;
   /** The map tab hides the panel; the toggle brings it back. */
   collapsed?: boolean;
   onExpand?: () => void;
@@ -39,29 +55,36 @@ interface Props {
  * Desktop layout: a side panel the user can drag wider or narrower (or fold away),
  * beside one map that stays mounted, so switching tabs never reloads it.
  */
-export const ResizableSplit: React.FC<Props> = ({ panel, map, collapsed = false, onExpand }) => {
+export const ResizableSplit: React.FC<Props> = ({ panel, map, lead, collapsed = false, onExpand }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState<number>(() => (typeof window === 'undefined' ? DEFAULT_W : readStored()));
+  // Widths the user chose by hand; null means "use the default for this window".
+  const [chosen, setChosen] = useState(() => ({ map: readStored('map'), content: readStored('content') }));
+  // A content tab with no width of its own still honours the one chosen on Rencanakan.
+  const width = clamp(chosen[lead] ?? chosen.map ?? defaultWidth(lead), lead);
+  const [, setWindowWidth] = useState(() => window.innerWidth);
   const [folded, setFolded] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startW: number; w: number } | null>(null);
   const hidden = collapsed || folded;
 
-  const commit = useCallback((w: number) => {
-    const next = clamp(w);
-    setWidth(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, String(next));
-    } catch {}
-    requestAnimationFrame(nudgeMap);
-  }, []);
+  const commit = useCallback(
+    (w: number) => {
+      const next = clamp(w, lead);
+      setChosen((c) => ({ ...c, [lead]: next }));
+      try {
+        window.localStorage.setItem(STORAGE_KEYS[lead], String(next));
+      } catch {}
+      requestAnimationFrame(nudgeMap);
+    },
+    [lead]
+  );
 
   useEffect(() => {
     requestAnimationFrame(nudgeMap);
-  }, [hidden]);
+  }, [hidden, width]);
 
   useEffect(() => {
-    const onResize = () => setWidth((w) => clamp(w));
+    const onResize = () => setWindowWidth(window.innerWidth);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -76,7 +99,7 @@ export const ResizableSplit: React.FC<Props> = ({ panel, map, collapsed = false,
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = dragRef.current;
     if (!d) return;
-    d.w = clamp(d.startW + e.clientX - d.startX);
+    d.w = clamp(d.startW + e.clientX - d.startX, lead);
     // Write the width straight to the element while dragging: no React render per pixel.
     rootRef.current?.style.setProperty('--panel-w', `${d.w}px`);
   };
@@ -95,7 +118,7 @@ export const ResizableSplit: React.FC<Props> = ({ panel, map, collapsed = false,
     if (e.key === 'ArrowLeft') commit(width - step);
     else if (e.key === 'ArrowRight') commit(width + step);
     else if (e.key === 'Home') commit(MIN_W);
-    else if (e.key === 'End') commit(maxWidth());
+    else if (e.key === 'End') commit(maxWidth(lead));
     else return;
     e.preventDefault();
   };
@@ -124,14 +147,14 @@ export const ResizableSplit: React.FC<Props> = ({ panel, map, collapsed = false,
         aria-orientation="vertical"
         aria-label="Ubah lebar panel"
         aria-valuemin={MIN_W}
-        aria-valuemax={typeof window === 'undefined' ? 680 : maxWidth()}
+        aria-valuemax={maxWidth(lead)}
         aria-valuenow={hidden ? 0 : width}
         tabIndex={hidden ? -1 : 0}
         onPointerDown={hidden ? undefined : onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onDoubleClick={() => commit(DEFAULT_W)}
+        onDoubleClick={() => commit(defaultWidth(lead))}
         onKeyDown={onKeyDown}
         title="Geser untuk mengubah lebar, klik dua kali untuk ukuran awal"
       />
