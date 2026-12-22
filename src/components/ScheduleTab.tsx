@@ -306,7 +306,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           );
           setNearbyStations(res.stations || []);
           if (res.stations[0]) {
-            handleSelectStation(res.stations[0].id);
+            handleSelectStation((res.stations.find((s) => !s.noTrips) ?? res.stations[0]).id);
           }
         } catch {
           setErrorMsg('Gagal mencari stasiun terdekat.');
@@ -825,11 +825,15 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         <div className="empty-state" data-testid="schedule-empty">
           <TrainFront size={24} color="var(--ink-muted)" aria-hidden="true" />
           <div style={{ fontWeight: 700, color: 'var(--ink-primary)' }}>
-            Tidak ada jadwal keberangkatan setelah pukul {queryTime} WIB
+            {selectedStation?.noTrips
+              ? 'Tidak ada jadwal kereta di stasiun ini'
+              : `Tidak ada jadwal keberangkatan setelah pukul ${queryTime} WIB`}
           </div>
-          <p style={{ fontSize: 13 }}>
-            Coba ubah jam mulai ke pagi hari (mis. 05:00) atau pilih arah lain.
-          </p>
+          {!selectedStation?.noTrips && (
+            <p style={{ fontSize: 13 }}>
+              Coba ubah jam mulai ke pagi hari (mis. 05:00) atau pilih arah lain.
+            </p>
+          )}
         </div>
       ) : (
         <div className="departure-group" data-testid="schedule-departure-board">

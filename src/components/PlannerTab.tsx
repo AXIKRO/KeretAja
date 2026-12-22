@@ -1120,7 +1120,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
           <div className="warning-banner delay">
             <AlertTriangle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <strong>Tidak ada kereta yang sampai tepat waktu hari ini</strong>
+              <strong>
+                {activePlan.selectedOriginStation.noTrips || activePlan.selectedDestStation.noTrips
+                  ? 'Tidak ada jadwal kereta di stasiun ini'
+                  : 'Tidak ada kereta yang sampai tepat waktu hari ini'}
+              </strong>
               <p style={{ marginTop: 4 }}>
                 {activePlan.message ||
                   'Jadwal kereta hari ini tidak mencukupi target waktu Anda. Coba majukan jam tiba atau gunakan perjalanan langsung.'}

@@ -425,7 +425,9 @@ export const StationAccessSheet: React.FC<StationAccessSheetProps> = ({
 
               {departures.length === 0 ? (
                 <div className="empty-state">
-                  Tidak ada jadwal keberangkatan tersisa hari ini dari stasiun ini.
+                  {station?.noTrips
+                    ? 'Tidak ada jadwal kereta di stasiun ini'
+                    : 'Tidak ada jadwal keberangkatan tersisa hari ini dari stasiun ini.'}
                 </div>
               ) : (
                 <div className="departure-group">
