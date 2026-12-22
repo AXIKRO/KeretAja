@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findLastTrainToday, getNextTrainsBetween } from '../../server/railEngine.js';
+import { leavesNearLastTrain } from '../../src/lib/lastTrain.ts';
 
 test('last train Bogor to Jakarta Kota is the latest departure that still arrives', () => {
   const last = findLastTrainToday('BOO', 'JAKK');
@@ -27,4 +28,15 @@ test('next trains come in departure order and after the asked time', () => {
 test('next trains returns null for unknown or same station', () => {
   assert.equal(getNextTrainsBetween('BOO', 'BOO'), null);
   assert.equal(getNextTrainsBetween('XXX', 'BOO'), null);
+});
+
+test('last-train note: shown near the last train, also when a delay carries it past 03:00', () => {
+  const at = (h, m) => h * 3600 + m * 60; // service seconds, 24+ is after midnight
+  const near = leavesNearLastTrain;
+  assert.ok(near('23:10', at(24, 20), at(22, 0)));
+  assert.ok(near('00:05', at(24, 20), at(23, 50)));
+  assert.ok(near('03:03', at(27, 22), at(26, 50)), 'delayed past 03:00');
+  assert.ok(!near('18:00', at(24, 20), at(17, 0)), 'more than 3 h before');
+  assert.ok(!near('06:50', at(24, 20), at(20, 0)), 'planned for tomorrow morning');
+  assert.ok(!near('21:00', at(24, 20), at(22, 0)), 'already left');
 });

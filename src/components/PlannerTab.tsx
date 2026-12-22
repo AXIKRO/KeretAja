@@ -47,6 +47,7 @@ import {
   requestBrowserNotificationPermission,
   sendDepartureNotification,
 } from '../lib/calendarExport';
+import { leavesNearLastTrain } from '../lib/lastTrain';
 import { addRoutineTrip } from '../lib/storage';
 import { useKept } from '../lib/navigation';
 import { announce, scrollBehavior, tabListKeys, useAnnounce } from '../lib/interaction';
@@ -542,11 +543,7 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
   const showLastTrain = useMemo(() => {
     const last = activePlan?.lastTrain;
     if (!last || !activeVariant || activePlan?.plannedForTomorrow) return false;
-    const [h, m] = activeVariant.railDepartureAt.split(':').map(Number);
-    let depSec = (h || 0) * 3600 + (m || 0) * 60;
-    if (depSec < 3 * 3600) depSec += 86400;
-    const now = wibServiceSecondsNow();
-    return depSec >= now - 60 && last.departureSec - depSec <= 3 * 3600;
+    return leavesNearLastTrain(activeVariant.railDepartureAt, last.departureSec, wibServiceSecondsNow());
   }, [activePlan, activeVariant]);
 
 
