@@ -493,6 +493,7 @@ export const App: React.FC = () => {
               onSelectStation={setSelectedStationId}
               onSelectTrain={setSelectedTrainNo}
               isPanelMode={isDesktop && activeTab !== 'map'}
+              isDesktop
             />
           </Suspense>
             }
