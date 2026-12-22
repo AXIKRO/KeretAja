@@ -32,6 +32,7 @@ import {
 } from '../lib/api';
 import { getClientId } from '../lib/storage';
 import { placeLabels } from '../lib/placeLabels';
+import { ensureTabStop, markerKeys } from '../lib/markerNav';
 import { legStopIds } from '../lib/routeCorridor';
 import { ScrollStrip } from './ScrollStrip';
 
@@ -725,6 +726,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
     const makeEndpointEl = (letter: string, bg: string, title: string) => {
       const el = document.createElement('div');
       el.title = title;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', title);
       el.style.cssText = `width:26px;height:26px;border-radius:9999px;background:${bg};color:#fff;border:2.5px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,0.34);`;
       el.textContent = letter;
       return el;
@@ -792,6 +795,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       btn.className = 'station-marker-wrap';
       btn.setAttribute('data-testid', `station-marker-${st.id}`);
       btn.setAttribute('aria-label', `Stasiun ${st.name}`);
+      btn.setAttribute('data-marker', '');
+      btn.tabIndex = -1;
       btn.title = `Stasiun ${formatStationShortLabel(st)}`;
       btn.style.opacity = matchesFilter ? '1' : '0.2';
 
@@ -823,6 +828,13 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         .addTo(map);
       stationMarkersRef.current.set(st.id, marker);
     }
+    const container = map.getContainer();
+    const retarget = () => ensureTabStop(container);
+    retarget();
+    map.on('moveend', retarget);
+    return () => {
+      map.off('moveend', retarget);
+    };
   }, [mapReady, styleVersion, visibleStations, activeLineFilter, isRouteFocusActive, plannedOverlay, brandRed, theme]);
 
   // Live trains as one GeoJSON layer: the GPU draws them, so zooming and panning stay smooth,
@@ -950,6 +962,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       const wrap = document.createElement('div');
       wrap.className = 'user-gps-marker';
       wrap.setAttribute('data-testid', 'user-location-marker');
+      wrap.setAttribute('role', 'img');
       wrap.setAttribute('aria-label', 'Lokasi Anda saat ini');
       wrap.title = 'Lokasi Anda';
       wrap.innerHTML = `<div class="user-gps-halo"></div><div class="user-gps-dot"></div>`;
@@ -977,6 +990,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       focusMarkerRef.current?.remove();
       const el = document.createElement('div');
       el.title = focusCoords.label;
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', focusCoords.label);
       el.style.cssText = `width:18px;height:18px;border-radius:9999px;background:${brandRed};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.35);`;
       focusMarkerRef.current = new maplibregl.Marker({ element: el })
         .setLngLat([focusCoords.lng, focusCoords.lat])
@@ -1247,6 +1262,12 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       (isRouteFocusActive || activeLineFilter !== 'ALL' || KA_LOKAL_LINES.has(train.lineId)));
 
   // Desktop schematic labels, drawn above the trains: route ends, then route stops, hubs, train tags.
+  const fallbackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const svg = fallbackRef.current?.querySelector('.map-fallback-svg');
+    if (svg) ensureTabStop(svg);
+  });
+
   const desktopLabels = () => {
     const highlight = (isRouteFocusActive && plannedOverlay?.highlightStationIds) || null;
     const ends = [activePlan?.selectedOriginStation.id, activePlan?.selectedDestStation.id];
@@ -1423,9 +1444,15 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
         )}
 
         {!useFallbackMap ? (
-          <div ref={mapContainerRef} className="map-canvas" aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal" />
+          <div
+            ref={mapContainerRef}
+            className="map-canvas"
+            role="group"
+            aria-label="Peta interaktif jaringan KRL Jabodetabek dan KA Lokal. Tombol panah pindah antar stasiun, Enter membuka."
+            onKeyDownCapture={markerKeys}
+          />
         ) : (
-          <div className="map-fallback">
+          <div className="map-fallback" ref={fallbackRef}>
             <div className="map-fallback-head">
               <span className="badge badge-neutral">Peta Skematik Jaringan Rel</span>
               {!isRouteFocusActive && (
@@ -1435,7 +1462,14 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 </div>
               )}
             </div>
-            <svg ref={measureSchematic} viewBox={`0 0 ${svgW} ${svgH}`} className="map-fallback-svg" role="img" aria-label="Peta skematik stasiun dan posisi kereta">
+            <svg
+              ref={measureSchematic}
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              className="map-fallback-svg"
+              role="group"
+              aria-label="Peta skematik stasiun dan posisi kereta. Tombol panah pindah antar penanda, Enter membuka."
+              onKeyDownCapture={markerKeys}
+            >
               <rect x="0" y="0" width={svgW} height={svgH} fill={theme === 'dark' ? '#13171F' : '#F8FAFC'} />
               {!isRouteFocusActive &&
                 railGeometry?.features.map((feat, i) => {
@@ -1455,7 +1489,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   );
                 })}
               {plannedOverlay && (
-                <g data-testid="svg-planned-route">
+                <g data-testid="svg-planned-route" aria-hidden="true">
                   {plannedOverlay.railSegments.map((seg, idx) => (
                     <polyline
                       key={`plan-rail-${idx}`}
@@ -1486,7 +1520,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 if (sx < 0 || sx > svgW || sy < 0 || sy > svgH) return null;
                 const isPlanHighlight = Boolean(isRouteFocusActive && plannedOverlay?.highlightStationIds.has(st.id));
                 return (
-                  <g key={st.id} data-testid={`station-marker-${st.id}`} role="button" tabIndex={0} aria-label={isDesktop ? st.name : undefined} onClick={() => onSelectStation(st.id)} style={{ cursor: 'pointer' }}>
+                  <g key={st.id} className="map-marker" data-testid={`station-marker-${st.id}`} data-marker="" role="button" tabIndex={-1} aria-label={`Stasiun ${st.name}`} onClick={() => onSelectStation(st.id)}>
+                    <title>{`Stasiun ${st.name}`}</title>
                     <circle cx={sx} cy={sy} r={isPlanHighlight ? 7 : 4} fill="#fff" stroke={isPlanHighlight ? brandRed : '#64748B'} strokeWidth={isPlanHighlight ? 3 : 1.6} />
                     {!isDesktop && (isPlanHighlight || LABELED_STATION_IDS.has(st.id)) && (
                       <text x={sx + 9} y={sy + 3} fontSize="10" fontWeight="700" fill={theme === 'dark' ? '#F4F6F9' : '#14171F'}>
@@ -1499,7 +1534,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               {userLocation && (() => {
                 const [ux, uy] = projectToSvg(userLocation.lng, userLocation.lat);
                 return (
-                  <g transform={`translate(${ux}, ${uy})`} data-testid="user-location-marker">
+                  <g transform={`translate(${ux}, ${uy})`} data-testid="user-location-marker" role="img" aria-label="Lokasi Anda">
                     <circle r="13" fill="rgba(37, 99, 235, 0.25)" />
                     <circle r="6" fill="#2563EB" stroke="#fff" strokeWidth="2" />
                   </g>
@@ -1513,14 +1548,21 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                 const showTag = hasTrainTag(train);
                 const fromCode = train.currentOrLastStationId || '';
                 const toCode = train.nextStationId || train.headsign;
+                const nameOf = (id: string) => stations.find((s) => s.id === id)?.name || id;
+                const trainName = `${formatTrainCode(train.trainNo)} · ${nameOf(fromCode)} → ${nameOf(toCode)}`;
                 return (
                   <g
                     key={train.trainNo}
+                    className="map-marker"
                     data-testid={`train-marker-${train.trainNo}`}
+                    data-marker=""
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={trainName}
                     transform={`translate(${tx}, ${ty})`}
                     onClick={() => onSelectTrain(train.trainNo)}
-                    style={{ cursor: 'pointer' }}
                   >
+                    <title>{trainName}</title>
                     <circle r={isSelected ? 11 : 9} fill={fill} stroke={train.isCrowdsourced ? '#22C55E' : '#fff'} strokeWidth="2" />
                     <polygon points="0,-6.5 4.8,4.8 0,2.2 -4.8,4.8" fill="#fff" transform={`rotate(${train.bearing})`} />
                     {!isDesktop && showTag && (
@@ -1540,6 +1582,8 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
               {isDesktop && desktopLabels().map((label) => (
                 <text
                   key={label.key}
+                  aria-hidden="true"
+                  className="map-label-link"
                   x={label.textX}
                   y={label.y + label.fontSize * 0.35}
                   textAnchor={label.anchor}
@@ -1550,7 +1594,6 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                   strokeWidth="3"
                   strokeLinejoin="round"
                   paintOrder="stroke"
-                  style={{ cursor: 'pointer' }}
                   onClick={() => (label.trainNo ? onSelectTrain(label.trainNo) : onSelectStation(label.key))}
                 >
                   {label.text}

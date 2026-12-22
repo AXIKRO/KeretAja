@@ -2215,6 +2215,21 @@
   box-shadow: var(--shadow-md);
 }
 
+.map-marker,
+.map-label-link {
+  cursor: pointer;
+}
+
+.map-marker:focus {
+  outline: none;
+}
+
+/* A ring on the dot itself: an outline would box in the label too. */
+.map-marker:focus-visible circle {
+  stroke: var(--ink-primary);
+  stroke-width: 5;
+}
+
 .map-fallback-head {
   width: 100%;
   max-width: 820px;
