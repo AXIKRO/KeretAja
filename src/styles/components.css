@@ -2691,7 +2691,7 @@
 @media (min-width: 960px) {
   .app-shell.has-rail {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-columns: 92px minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     height: 100dvh;
     overflow: hidden;
@@ -2700,6 +2700,8 @@
   .app-shell.has-rail > .topbar {
     grid-column: 1 / -1;
     grid-row: 1;
+    /* Centres the brand icon over the rail. */
+    padding-left: 30px;
   }
 
   .app-shell.has-rail > .offline-banner,
@@ -2903,6 +2905,25 @@
   .split-panel > section,
   .split-panel > div {
     max-width: none;
+  }
+
+  /* A narrow map column: line filters get their own row above the location buttons. */
+  @container map (max-width: 600px) {
+    .map-top-bar {
+      flex-wrap: wrap;
+    }
+
+    .map-top-bar .map-filter-strip {
+      flex-basis: 100%;
+    }
+
+    .map-top-bar .map-top-actions {
+      margin-left: auto;
+    }
+
+    .stop-stepper-name {
+      white-space: normal;
+    }
   }
 }
 
