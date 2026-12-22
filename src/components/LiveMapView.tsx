@@ -17,10 +17,10 @@ import {
 import type {
   ActiveTrainPosition,
   JourneyPlanResponse,
-  RailLeg,
   RailLine,
   Station,
   TripDetail,
+  TripStop,
 } from '@shared/types';
 import {
   fetchActiveTrains,
@@ -32,6 +32,7 @@ import {
 } from '../lib/api';
 import { getClientId } from '../lib/storage';
 import { placeLabels } from '../lib/placeLabels';
+import { legStopIds } from '../lib/routeCorridor';
 
 export interface LiveMapViewProps {
   theme?: 'light' | 'dark';
@@ -151,45 +152,6 @@ function haversineMetersClient(lat1: number, lng1: number, lat2: number, lng2: n
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return Math.round(2 * R * Math.asin(Math.sqrt(a)));
-}
-
-function getLegCorridorStations(leg: RailLeg, stations: Station[]): Station[] {
-  const stationMap = new Map(stations.map((s) => [s.id, s]));
-  const fromSt = stationMap.get(leg.fromStationId);
-  const toSt = stationMap.get(leg.toStationId);
-  if (!fromSt || !toSt) return [];
-
-  const fromKm = fromSt.lineKm?.[leg.lineId];
-  const toKm = toSt.lineKm?.[leg.lineId];
-  if (typeof fromKm === 'number' && typeof toKm === 'number') {
-    const minKm = Math.min(fromKm, toKm);
-    const maxKm = Math.max(fromKm, toKm);
-    const ascending = fromKm <= toKm;
-    const namboBranch = new Set(['CBN', 'NMO']);
-    const involvesNambo = namboBranch.has(leg.fromStationId) || namboBranch.has(leg.toStationId);
-    const senenBranch = new Set(['PSE', 'GST', 'KMT', 'POK', 'MAT', 'KMO', 'RJW']);
-    const involvesSenen = senenBranch.has(leg.fromStationId) || senenBranch.has(leg.toStationId);
-    const manggaraiBranch = new Set(['MRI', 'SUD', 'BNI', 'KAT', 'THB', 'DU', 'AK']);
-    const involvesManggarai =
-      manggaraiBranch.has(leg.fromStationId) || manggaraiBranch.has(leg.toStationId);
-
-    const corridor = stations
-      .filter((s) => {
-        if (leg.lineId === 'BOGOR' && !involvesNambo && namboBranch.has(s.id)) return false;
-        if (leg.lineId === 'CIKARANG' && involvesManggarai && !involvesSenen && senenBranch.has(s.id)) return false;
-        if (leg.lineId === 'CIKARANG' && involvesSenen && !involvesManggarai && manggaraiBranch.has(s.id)) return false;
-        const km = s.lineKm?.[leg.lineId];
-        return typeof km === 'number' && km >= minKm && km <= maxKm;
-      })
-      .sort((a, b) => {
-        const ka = a.lineKm?.[leg.lineId] ?? 0;
-        const kb = b.lineKm?.[leg.lineId] ?? 0;
-        return ascending ? ka - kb : kb - ka;
-      });
-    if (corridor.length >= 2) return corridor;
-  }
-
-  return [fromSt, toSt];
 }
 
 function formatStationShortLabel(st: Station): string {
@@ -348,6 +310,22 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
 
   const isRouteFocusActive = Boolean(focusOnlyPlanned && activePlan && activeVariant);
 
+  // The drawn route follows each train's real stops.
+  const [tripStops, setTripStops] = useState<Record<string, TripStop[]>>({});
+  useEffect(() => {
+    let cancelled = false;
+    for (const { trainNo } of activeVariant?.legs ?? []) {
+      fetchTripDetail(trainNo)
+        .then((trip) => {
+          if (!cancelled) setTripStops((known) => ({ ...known, [trainNo]: trip.stops }));
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVariant]);
+
   const plannedOverlay = useMemo(() => {
     if (!activePlan || !activeVariant) return null;
 
@@ -389,7 +367,9 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       lineIds.add(leg.lineId);
       highlightStationIds.add(leg.fromStationId);
       highlightStationIds.add(leg.toStationId);
-      const corridor = getLegCorridorStations(leg, stations);
+      const corridor = legStopIds(tripStops[leg.trainNo] ?? [], leg)
+        .map((id) => stations.find((st) => st.id === id))
+        .filter((st): st is Station => Boolean(st));
       for (const st of corridor) {
         if (!stationIds.has(st.id)) {
           stationIds.add(st.id);
@@ -416,7 +396,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
       corridorStations,
       lineIds,
     };
-  }, [activePlan, activeVariant, stations]);
+  }, [activePlan, activeVariant, stations, tripStops]);
 
   const loadTrains = useCallback(async () => {
     try {
