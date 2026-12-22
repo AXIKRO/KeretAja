@@ -573,7 +573,7 @@
 .textarea-field {
   width: 100%;
   background: var(--bg-surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   font-size: 13.5px;
@@ -619,7 +619,7 @@
   display: inline-flex;
   align-items: center;
   background: var(--bg-surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   padding: 0 10px 0 0;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
@@ -753,7 +753,7 @@
   padding: 6px 11px;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-secondary);
@@ -905,7 +905,7 @@
   gap: 8px;
   align-items: center;
   background: var(--bg-surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   padding: 8px 6px 8px 12px;
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
@@ -2136,16 +2136,16 @@
   min-height: 360px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
   padding: 12px;
   background: var(--map-canvas-bg);
 }
 
+/* Takes the leftover height; the drawing is sized to whatever box this is. */
 .map-fallback-svg {
   width: 100%;
-  max-width: 820px;
-  height: auto;
+  flex: 1 1 0;
+  min-height: 240px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -2169,7 +2169,6 @@
 
 .map-fallback-head {
   width: 100%;
-  max-width: 820px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2704,7 +2703,7 @@
   height: 38px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--bg-surface);
   color: var(--ink-primary);
   font-weight: 600;
@@ -2904,6 +2903,20 @@
     margin-left: -6px;
     cursor: col-resize;
     touch-action: none;
+  }
+
+  /* A wider grab area than the 12px strip. With a mouse it only reaches into the map,
+     so the panel's scrollbar stays clickable. */
+  .split-handle::before {
+    content: '';
+    position: absolute;
+    inset: 0 -12px 0 0;
+  }
+
+  @media (pointer: coarse) {
+    .split-handle::before {
+      inset: 0 -16px;
+    }
   }
 
   .split-handle::after {
@@ -3126,20 +3139,9 @@
     container: map / inline-size;
   }
 
-  .split-map .map-fallback {
-    min-height: 0;
-    align-items: stretch;
-    justify-content: flex-start;
-  }
-
-  .split-map .map-fallback-head {
-    max-width: none;
-  }
-
+  .split-map .map-fallback,
   .split-map .map-fallback-svg {
-    flex: 1 1 0;
     min-height: 0;
-    max-width: none;
   }
 
   /* A narrow map column: line filters get their own row above the location buttons. */
@@ -3195,7 +3197,7 @@
   gap: 6px;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: 999px;
   background: var(--bg-surface);
   color: var(--ink-secondary);
@@ -3209,7 +3211,7 @@
 .ribbon-chip:not(:disabled):active { transform: scale(0.97); }
 .ribbon-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .ribbon-chip:not(:disabled):hover { background: var(--bg-subtle); border-color: var(--border-strong, var(--border)); }
+  .ribbon-chip:not(:disabled):hover { background: var(--bg-subtle); }
 }
 .ribbon-chip svg { color: var(--brand-ink); flex-shrink: 0; }
 .ribbon-label { font-weight: 600; color: var(--ink-primary); }
@@ -3460,7 +3462,12 @@
 /* Inline links: vertical padding widens the target without moving any line. */
 .guide-source a,
 .map-floating-card a {
-  padding-block: 14px;
+  padding-block: 15px;
+}
+
+/* Above the next line of text, which otherwise covers the lower padding. */
+.guide-source a {
+  position: relative;
 }
 
 /* The shortest buttons sit close to other controls, so they grow a little for real. */
@@ -3509,6 +3516,32 @@ input[type='range'] {
 
   .btn-sm {
     min-height: 36px;
+  }
+
+  /* Sits between a heading and a field, so its pad alone gets covered. */
+  .input-label .btn-sm {
+    min-height: var(--hit);
+  }
+
+  /* Side by side, the pads overlap: these need real width, and the text makes room. */
+  .location-inline-actions .btn-icon {
+    width: var(--hit);
+  }
+
+  .location-input-wrap .input-field {
+    padding-right: 96px;
+  }
+
+  .location-input-wrap:has(.location-inline-actions > :nth-child(3)) .input-field {
+    padding-right: 140px;
+  }
+
+  .location-field.is-compact .location-input-wrap .input-field {
+    padding-right: 124px;
+  }
+
+  .location-field.is-compact .location-input-wrap:has(.location-inline-actions > :nth-child(3)) .input-field {
+    padding-right: 168px;
   }
 
   .strip > .station-ribbon {

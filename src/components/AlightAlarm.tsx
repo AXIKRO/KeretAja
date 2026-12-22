@@ -6,6 +6,7 @@ import {
   requestBrowserNotificationPermission,
   sendDepartureNotification,
 } from '../lib/calendarExport';
+import { useAnnounce } from '../lib/interaction';
 
 /** Ring when the rider is this close to the station before their stop. */
 const ALERT_RADIUS_M = 600;
@@ -57,6 +58,8 @@ export const AlightAlarm: React.FC<Props> = ({ lastLeg, stations }) => {
   const [distance, setDistance] = useState<number | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  // Only a change of message is read out; the paragraph's distance updates every few seconds.
+  useAnnounce(message);
 
   const stop = useCallback(() => {
     if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
@@ -163,7 +166,7 @@ export const AlightAlarm: React.FC<Props> = ({ lastLeg, stations }) => {
         {active ? 'Matikan alarm turun' : `Alarm sebelum turun di ${lastLeg.toStationName}`}
       </button>
       {message && (
-        <p className={`alight-alarm-msg${state === 'error' ? ' is-error' : ''}`} role="status">
+        <p className={`alight-alarm-msg${state === 'error' ? ' is-error' : ''}`}>
           {message}
           {state === 'watching' && distance !== null ? ` Jarak sekarang ${(distance / 1000).toFixed(1)} km.` : ''}
           {active ? ' Biarkan layar menyala dan KeretAja tetap terbuka.' : ''}
