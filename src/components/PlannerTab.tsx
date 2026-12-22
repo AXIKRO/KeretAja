@@ -649,6 +649,11 @@ export const PlannerTab: React.FC<PlannerTabProps> = ({
       location: `Stasiun ${activePlan.selectedOriginStation.name}`,
       startHHMM: activeVariant.leaveOriginAt,
       endHHMM: activeVariant.arriveDestinationAt,
+      plan: {
+        arriveBy: activePlan.query.mode === 'ARRIVE_BY',
+        targetHHMM: activePlan.query.targetTime,
+        plannedAtHHMM: activePlan.generatedAtWib,
+      },
     };
   };
 
