@@ -18,6 +18,38 @@ describe('Station guide data', () => {
     }
   });
 
+  it('platform tracks are unique and every "(arah X)" is a neighbouring station', () => {
+    const { stations } = read('../../data/station_platforms.json');
+    const key = (name) => name.toLowerCase().replaceAll(' ', '');
+    const idByName = new Map(read('../../data/stations.json').map((s) => [key(s.name), s.id]));
+    const adjacent = new Set();
+    for (const { stops } of read('../../data/schedules.json').trips) {
+      for (let i = 1; i < stops.length; i++) {
+        adjacent.add(`${stops[i - 1][0]} ${stops[i][0]}`).add(`${stops[i][0]} ${stops[i - 1][0]}`);
+      }
+    }
+    // Airport trains (Basoetta) are not in the timetable and run past stations the KRL stops at.
+    const airportOnly = new Set(['MRI BNI', 'MRI DPB', 'DU BNI', 'BNI DU']);
+
+    for (const [id, entry] of Object.entries(stations)) {
+      assert.match(entry.sourceUrl, /^https:\/\/id\.wikipedia\.org\/wiki\//);
+      const seen = new Set();
+      for (const { track, direction } of entry.tracks) {
+        assert.ok(track.trim() && direction.trim(), `${id} has an empty track or direction`);
+        assert.ok(!seen.has(`${track}|${direction}`), `${id} repeats track ${track}`);
+        seen.add(`${track}|${direction}`);
+        for (const [, names] of direction.matchAll(/\(arah ([^)]+)\)/g)) {
+          for (const name of names.split('/')) {
+            const next = idByName.get(key(name));
+            assert.ok(next, `${id} track ${track}: unknown station "${name}"`);
+            const pair = `${id} ${next}`;
+            assert.ok(adjacent.has(pair) || airportOnly.has(pair), `${id} track ${track}: ${name} is not next to it`);
+          }
+        }
+      }
+    }
+  });
+
   it('amenities stay within 300 m of known stations', () => {
     const data = read('../../data/station_amenities.json');
     for (const [id, cats] of Object.entries(data.stations)) {
