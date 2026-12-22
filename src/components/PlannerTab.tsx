@@ -154,8 +154,8 @@ const PRESET_SCENARIOS: PresetScenario[] = [
     },
     destination: {
       label: 'Stasiun Krenceng',
-      lat: -6.0022,
-      lng: 106.0315,
+      lat: -6.0098,
+      lng: 106.0231,
       stationId: 'KRC',
       source: 'station',
     },
